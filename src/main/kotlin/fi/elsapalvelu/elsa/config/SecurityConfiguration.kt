@@ -210,6 +210,7 @@ class SecurityConfiguration(
                 .hasAnyAuthority(ERIKOISTUVA_LAAKARI, YEK_KOULUTETTAVA, KOULUTTAJA, VASTUUHENKILO, OPINTOHALLINNON_VIRKAILIJA, TEKNINEN_PAAKAYTTAJA)
                 .requestMatchers("/api/**").authenticated()
                 .requestMatchers("/management/health").permitAll()
+                .requestMatchers("/private/api/**").permitAll()
                 .requestMatchers("/management/info").denyAll()
                 .requestMatchers("/management/**").hasAuthority(ADMIN)
         }
