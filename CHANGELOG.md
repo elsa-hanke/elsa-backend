@@ -1,5 +1,7 @@
 # Changelog
 
+## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.0...HEAD)
+
 ## [v2.6.0](https://github.com/elsa-hanke/elsa-backend/compare/v2.5.2...v2.6.0) - 29 November 2026
 
 - Bump semver from 5.7.1 to 5.7.3 in /frontend [`#840`](https://github.com/elsa-hanke/elsa-backend/pull/840)(27 November 2026)
