@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.5.2...HEAD)
+## [v2.6.0](https://github.com/elsa-hanke/elsa-backend/compare/v2.5.2...v2.6.0) - 29 November 2026
 
 - Bump semver from 5.7.1 to 5.7.3 in /frontend [`#840`](https://github.com/elsa-hanke/elsa-backend/pull/840)(27 November 2026)
 - Bump loader-utils from 2.0.2 to 2.0.4 in /frontend [`#842`](https://github.com/elsa-hanke/elsa-backend/pull/842)(27 November 2026)
