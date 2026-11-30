@@ -1,5 +1,7 @@
 package fi.elsapalvelu.elsa.service.arkistointi.dynasty
 
+import com.fasterxml.jackson.core.JsonProcessingException
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import fi.elsapalvelu.elsa.service.arkistointi.http.ArchiveHttpFailure
 import fi.elsapalvelu.elsa.service.arkistointi.http.ArchiveHttpEndpointPolicy
@@ -17,16 +19,18 @@ import okhttp3.RequestBody
 import okhttp3.Response
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import java.time.Clock
 import java.time.Instant
 import java.util.concurrent.TimeUnit
 
-/** No redirects, HTTP logging, or transparent retries of non-idempotent POST requests. */
+/** No redirects, HTTP payload logging, or transparent retries of non-idempotent POST requests. */
 class DynastyClient internal constructor(
     private val settings: DynastyProperties,
     private val mapper: ObjectMapper,
-    private val transport: OkHttpClient?
+    private val transport: OkHttpClient?,
+    private val clock: Clock
 ) {
-    constructor(settings: DynastyProperties, mapper: ObjectMapper) : this(settings, mapper, null)
+    constructor(settings: DynastyProperties, mapper: ObjectMapper, clock: Clock) : this(settings, mapper, null, clock)
 
     private var token: String? = null
     private var expires = Instant.EPOCH
@@ -66,7 +70,7 @@ class DynastyClient internal constructor(
     @Synchronized
     private fun accessToken(): String {
         val cachedToken = token
-        if (cachedToken != null && expires.isAfter(Instant.now().plusSeconds(TOKEN_REFRESH_MARGIN_SECONDS))) {
+        if (cachedToken != null && expires.isAfter(Instant.now(clock).plusSeconds(TOKEN_REFRESH_MARGIN_SECONDS))) {
             return cachedToken
         }
         val received = fetchAccessToken()
@@ -75,10 +79,11 @@ class DynastyClient internal constructor(
         return received.tokenValue
     }
 
-    private fun fetchAccessToken(): AccessToken {
+    private fun fetchAccessToken(): AccessToken = diagnoseDynastyCall("oauth_token") {
         val request = tokenRequest()
         try {
-            return httpClient.newCall(request).execute().use { response ->
+            httpClient.newCall(request).execute().use { response ->
+                recordResponse(response)
                 if (!response.isSuccessful) {
                     val category = if (response.code >= 500 || response.code == 429) {
                         DynastyFailureCategory.AUTH_TEMPORARILY_REJECTED
@@ -91,7 +96,11 @@ class DynastyClient internal constructor(
             }
         } catch (exception: DynastyFailure) {
             throw exception
-        } catch (_: Exception) {
+        } catch (exception: JsonProcessingException) {
+            recordException(exception)
+            throw DynastyFailure(DynastyFailureCategory.AUTH_UNAVAILABLE, DynastyDiagnosticReason.INVALID_JSON)
+        } catch (exception: Exception) {
+            recordException(exception)
             throw DynastyFailure(DynastyFailureCategory.AUTH_UNAVAILABLE)
         }
     }
@@ -112,12 +121,14 @@ class DynastyClient internal constructor(
 
     private fun parseAccessToken(response: Response): AccessToken {
         val data = mapper.readTree(response.peekBody(MAX_TOKEN_RESPONSE_BYTES).string())
-        val tokenValue = data.path("access_token").takeIf { it.isTextual }?.textValue()?.takeIf { it.isNotBlank() } ?: throw DynastyFailure(DynastyFailureCategory.AUTH_FAILED)
-        val expiresInSeconds = data.path("expires_in").takeIf { it.isIntegralNumber }?.longValue() ?: throw DynastyFailure(DynastyFailureCategory.AUTH_FAILED)
+        val tokenValue = data.path("access_token").takeIf { it.isTextual }?.textValue()?.takeIf { it.isNotBlank() }
+            ?: throw DynastyFailure(DynastyFailureCategory.AUTH_FAILED, DynastyDiagnosticReason.INVALID_ACCESS_TOKEN)
+        val expiresInSeconds = data.path("expires_in").takeIf { it.isIntegralNumber }?.longValue()
+            ?: throw DynastyFailure(DynastyFailureCategory.AUTH_FAILED, DynastyDiagnosticReason.INVALID_EXPIRY)
         if (expiresInSeconds <= TOKEN_REFRESH_MARGIN_SECONDS || expiresInSeconds > MAX_TOKEN_LIFETIME_SECONDS) {
-            throw DynastyFailure(DynastyFailureCategory.AUTH_FAILED)
+            throw DynastyFailure(DynastyFailureCategory.AUTH_FAILED, DynastyDiagnosticReason.INVALID_EXPIRY)
         }
-        return AccessToken(tokenValue, Instant.now().plusSeconds(expiresInSeconds))
+        return AccessToken(tokenValue, Instant.now(clock).plusSeconds(expiresInSeconds))
     }
 
     // No generated toString(): the token must never appear in diagnostics.
@@ -130,55 +141,99 @@ class DynastyClient internal constructor(
     }
 
     fun createCase(tosClass: String, metadata: DynastyCaseRequest): DynastyCaseId =
-        post(endpoint("api/v1/cases").addQueryParameter("tosClass", tosClass).build(), json(metadata), DynastyResponseKind.CaseId)
+        post("create_case", endpoint("api/v1/cases").addQueryParameter("tosClass", tosClass).build(), json(metadata), DynastyResponseKind.CaseId)
 
-    fun createTask(caseId: DynastyCaseId, title: String): DynastyTaskId =
-        post(endpoint("api/v1/cases/$caseId/tasks").build(), json(DynastyTaskRequest(title)), DynastyResponseKind.TaskId)
-
-    fun createDocument(metadata: DynastyDocumentMetadata, options: DynastyDocumentOptions, document: LoadedArkistointiAsiakirja): DynastyDocumentId {
+    fun createDocument(
+        metadata: DynastyTosDocumentMetadata,
+        options: DynastyTosPhaseOptions,
+        document: LoadedArkistointiAsiakirja,
+        pascalCaseMultipartNames: Boolean
+    ): DynastyDocumentId {
+        val (metadataPart, optionsPart, filePart) = if (pascalCaseMultipartNames)
+            Triple("MetaData", "CaseAttachmentOptions", "File")
+        else
+            Triple("metaData", "caseAttachmentOptions", "file")
         val body = MultipartBody.Builder().setType(MultipartBody.FORM)
-            .addFormDataPart("MetaData", mapper.writeValueAsString(metadata)).addFormDataPart("CaseAttachmentOptions", mapper.writeValueAsString(options))
-            .addFormDataPart("File", document.filename, document.sisalto.toRequestBody(document.contentType.toMediaType())).build()
-        return post(endpoint("api/v1/documents").build(), body, DynastyResponseKind.DocumentId)
+            .addFormDataPart(metadataPart, mapper.writeValueAsString(metadata))
+            .addFormDataPart(optionsPart, mapper.writeValueAsString(options))
+            .addFormDataPart(filePart, document.filename, document.sisalto.toRequestBody(document.contentType.toMediaType()))
+            .build()
+        return post("create_document", endpoint("api/v1/documents").build(), body, DynastyResponseKind.DocumentId)
     }
 
-    fun archiveCase(caseId: DynastyCaseId) = post(endpoint("api/v1/cases/$caseId/state/Archived").build(), ByteArray(0).toRequestBody(), DynastyResponseKind.NoContent)
+    fun archiveCase(caseId: DynastyCaseId) = post(
+        "archive_case", endpoint("api/v1/cases/$caseId/state/Archived").build(),
+        ByteArray(0).toRequestBody(), DynastyResponseKind.NoContent
+    )
 
     private fun json(value: Any) = mapper.writeValueAsString(value).toRequestBody("application/json".toMediaType())
 
     private fun endpoint(path: String): HttpUrl.Builder = requireSetting(settings.baseUrl).trimEnd('/').toHttpUrl().newBuilder().addPathSegments(path)
 
-    private fun <T> post(url: HttpUrl, body: RequestBody, responseKind: DynastyResponseKind<T>): T {
+    internal fun <T> readResource(
+        path: String,
+        operation: String,
+        body: RequestBody? = null,
+        onIoFailure: (IOException) -> Exception = { it },
+        readResponse: DynastyCallDiagnostics.(Response, ObjectMapper) -> T
+    ): T {
+        val url = endpoint(path).build()
         repeat(2) { attempt ->
-            val bearer = accessToken() // Token failure cannot have created the requested object.
-            val request = Request.Builder().url(url)
-                .header("Organization", requireSetting(settings.organization)).header("Authorization", "Bearer $bearer")
-                .header("Accept", responseKind.accept).post(body).build()
-            val progress = ArchiveHttpRequestProgress()
-            val client = httpClient.newBuilder().eventListener(progress).build()
-            try {
-                client.newCall(request).execute().use { response ->
-                    if (retryAfterUnauthorized(response.code, attempt)) return@use
-                    validateMutationResponse(response)
-                    return responseKind.read(response)
+            val request = authorizedRequest(url, "application/json").method(if (body == null) "GET" else "POST", body).build()
+            diagnoseDynastyCall(operation) {
+                try {
+                    httpClient.newCall(request).execute().use { response ->
+                        recordResponse(response)
+                        if (retryAfterUnauthorized(response.code, attempt)) return@use
+                        return readResponse(response, mapper)
+                    }
+                } catch (exception: IOException) {
+                    recordException(exception)
+                    throw onIoFailure(exception)
                 }
-            } catch (e: DynastyFailure) {
-                throw e
-            }
-            catch (e: IOException) {
-                throw networkFailure(progress, e)
-            }
-            catch (_: Exception) {
-                throw DynastyFailure(DynastyFailureCategory.DELIVERY_UNCONFIRMED)
             }
         }
         throw DynastyFailure(DynastyFailureCategory.AUTH_FAILED)
     }
 
-    private fun retryAfterUnauthorized(statusCode: Int, attempt: Int): Boolean {
+    private fun authorizedRequest(url: HttpUrl, accept: String): Request.Builder =
+        Request.Builder().url(url)
+            .header("Organization", requireSetting(settings.organization))
+            .header("Authorization", "Bearer ${accessToken()}")
+            .header("Accept", accept)
+
+    private fun <T> post(operation: String, url: HttpUrl, body: RequestBody, responseKind: DynastyResponseKind<T>): T {
+        repeat(2) { attempt ->
+            val request = authorizedRequest(url, responseKind.accept).post(body).build()
+            val progress = ArchiveHttpRequestProgress()
+            val client = httpClient.newBuilder().eventListener(progress).build()
+            diagnoseDynastyCall(operation) {
+                try {
+                    client.newCall(request).execute().use { response ->
+                        recordResponse(response)
+                        if (retryAfterUnauthorized(response.code, attempt)) return@use
+                        validateMutationResponse(response)
+                        return responseKind.read(response)
+                    }
+                } catch (e: DynastyFailure) {
+                    throw e
+                } catch (e: IOException) {
+                    recordException(e)
+                    throw networkFailure(progress, e)
+                } catch (e: Exception) {
+                    recordException(e)
+                    throw DynastyFailure(DynastyFailureCategory.DELIVERY_UNCONFIRMED)
+                }
+            }
+        }
+        throw DynastyFailure(DynastyFailureCategory.AUTH_FAILED)
+    }
+
+    private fun DynastyCallDiagnostics.retryAfterUnauthorized(statusCode: Int, attempt: Int): Boolean {
         if (statusCode != 401) return false
         invalidate()
         if (attempt != 0) throw DynastyFailure(DynastyFailureCategory.AUTH_FAILED)
+        logUnauthorizedRetry()
         return true
     }
 
@@ -208,4 +263,32 @@ class DynastyClient internal constructor(
         const val MAX_TOKEN_RESPONSE_BYTES = 16384L
     }
 
+}
+
+private const val MAX_TOS_RESPONSE_BYTES = 1_048_576L
+
+internal fun <T> DynastyClient.readTos(path: String, operation: String, validate: (JsonNode) -> T): T =
+    readResource(path, operation, onIoFailure = { DynastyFailure(DynastyFailureCategory.TOS_UNAVAILABLE) }) { response, mapper ->
+        try {
+            validate(parseTosResponse(response, mapper))
+        } catch (exception: JsonProcessingException) {
+            recordException(exception)
+            throw DynastyFailure(DynastyFailureCategory.TOS_INVALID, DynastyDiagnosticReason.INVALID_JSON)
+        }
+    }
+
+private fun parseTosResponse(response: Response, mapper: ObjectMapper): JsonNode {
+    if (!response.isSuccessful) {
+        val category = if (response.code >= 500 || response.code in setOf(408, 429)) {
+            DynastyFailureCategory.TOS_UNAVAILABLE
+        } else {
+            DynastyFailureCategory.TOS_INVALID
+        }
+        throw DynastyFailure(category)
+    }
+    val body = response.peekBody(MAX_TOS_RESPONSE_BYTES + 1).bytes()
+    if (body.size > MAX_TOS_RESPONSE_BYTES) {
+        throw DynastyFailure(DynastyFailureCategory.TOS_INVALID, DynastyDiagnosticReason.RESPONSE_TOO_LARGE)
+    }
+    return mapper.readTree(body)
 }

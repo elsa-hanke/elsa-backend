@@ -13,10 +13,13 @@ import fi.elsapalvelu.elsa.service.arkistointi.support.AsyncArchiveItSupport
 import fi.elsapalvelu.elsa.service.dto.arkistointi.CaseType
 import fi.elsapalvelu.elsa.service.kayttaja.MailService
 import fi.elsapalvelu.elsa.service.pdf.PdfTestData
-import com.fasterxml.jackson.databind.JsonNode
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.cache.CacheManager
@@ -34,6 +37,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.boot.cache.autoconfigure.JCacheManagerCustomizer
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.TestConfiguration
@@ -54,12 +58,6 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
  "spring.datasource.url=jdbc:tc:postgresql:16.9:///dynastyDelivery?TC_TMPFS=/testtmpfs:rw&TC_DAEMON=true",
  "application.arkistointi.turku.kaytossa=true",
  "db-scheduler.heartbeat-interval=1h",
- "application.arkistointi.turku.metadata.cases.koejakso.async-enabled=true",
- "application.arkistointi.turku.metadata.cases.koejakso.documents.arviointi.retention-period=-1",
- "application.arkistointi.turku.metadata.cases.valmistuminen.async-enabled=true",
- "application.arkistointi.turku.metadata.cases.valmistuminen.documents.yhteenveto.retention-period=20",
- "application.arkistointi.turku.metadata.cases.valmistuminen.documents.liite.retention-period=20",
- "application.arkistointi.turku.metadata.cases.valmistuminen.documents.laillistamistodistus.retention-period=20",
  "application.arkistointi.turku.dynasty.client-id=test",
  "application.arkistointi.turku.dynasty.client-secret=test",
  "application.arkistointi.turku.dynasty.organization=0",
@@ -67,17 +65,24 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
  "application.arkistointi.turku.dynasty.document-schema-id=document",
  "application.arkistointi.turku.dynasty.allow-loopback-http-for-tests=true",
  "application.arkistointi.turku.dynasty.tutkintoasetukset[test]=Test regulation",
- "application.arkistointi.turku.dynasty.koejakso-publicity-class-id=test-secret",
- "application.arkistointi.turku.dynasty.koejakso-secrecy-fields[reason]=test-law",
- "application.arkistointi.turku.dynasty.koejakso-secrecy-fields[duration]=100",
- "application.arkistointi.turku.dynasty.koejakso-secrecy-fields[start]=approval"
+ "application.arkistointi.uef.kaytossa=true",
+ "application.arkistointi.uef.dynasty.client-id=test",
+ "application.arkistointi.uef.dynasty.client-secret=test",
+ "application.arkistointi.uef.dynasty.organization=0",
+ "application.arkistointi.uef.dynasty.case-schema-id=uef-case",
+ "application.arkistointi.uef.dynasty.document-schema-id=uef-document",
+ "application.arkistointi.uef.dynasty.allow-loopback-http-for-tests=true",
+ "application.arkistointi.uef.dynasty.tutkintoasetukset[test]=Test regulation"
 ])
 @Import(DynastyDeliveryIT.CacheConfig::class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class DynastyDeliveryIT : AsyncArchiveItSupport() {
 
  @Autowired private lateinit var properties: fi.elsapalvelu.elsa.config.ApplicationProperties
- @Autowired private lateinit var client: DynastyClient
+ @Autowired @Qualifier("turkuDynastyClient")
+ private lateinit var turkuClient: DynastyClient
+ @Autowired @Qualifier("uefDynastyClient")
+ private lateinit var uefClient: DynastyClient
  @Autowired private lateinit var task: com.github.kagkarlsson.scheduler.task.helper.OneTimeTask<Unit>
  @Autowired private lateinit var dataSource: javax.sql.DataSource
  @MockitoSpyBean private lateinit var processor: ArkistointiJobProcessorImpl
@@ -87,7 +92,7 @@ class DynastyDeliveryIT : AsyncArchiveItSupport() {
 
     @BeforeEach
     fun resetReceiver() {
-        ReflectionTestUtils.setField(client, "token", null)
+        listOf(turkuClient, uefClient).forEach { ReflectionTestUtils.setField(it, "token", null) }
         schedulerControl = ArchiveSchedulerTestControl(scheduler, processor)
         pollAndAwait()
 
@@ -108,24 +113,42 @@ class DynastyDeliveryIT : AsyncArchiveItSupport() {
     }
 
 
-    private fun job(): fi.elsapalvelu.elsa.domain.arkistointi.ArkistointiJob {
-        val id = approveKoejakso(CaseType.KOEJAKSO)
-        return jobs.findByKey("koejakso-arvio:TURUN_YLIOPISTO:$id")!!
+    private fun job(
+        university: YliopistoEnum = YliopistoEnum.TURUN_YLIOPISTO, accepted: Boolean = true
+    ): fi.elsapalvelu.elsa.domain.arkistointi.ArkistointiJob {
+        val id = approveKoejakso(university, accepted)
+        return jobs.findByKey("koejakso-arvio:$university:$id")!!
     }
     private fun enqueue(vararg bodies: String) = bodies.forEach { server.enqueue(MockResponse().setBody(it)) }
-    @Test fun `scheduler delivers through real adapter and commits every ledger step`() {
-        val job = job()
-        server.enqueueDynastySuccess(documentIds = listOf(1078))
+    @ParameterizedTest(name = "{0}, accepted = {1}")
+    @CsvSource("TURUN_YLIOPISTO,true", "TURUN_YLIOPISTO,false", "ITA_SUOMEN_YLIOPISTO,true", "ITA_SUOMEN_YLIOPISTO,false")
+    fun `final koejakso decision sends one confidential assessment before archiving the case`(university: YliopistoEnum, accepted: Boolean) {
+        val job = job(university, accepted)
+        assertThat(objectMapper.readTree(job.payload).path("koejaksoHyvaksytty")).isEqualTo(objectMapper.nodeFactory.booleanNode(accepted))
+
+        val turku = university == YliopistoEnum.TURUN_YLIOPISTO
+        val tosFixture = if (turku) DynastyTosFixture.ASSESSMENT else DynastyTosFixture.UEF_ASSESSMENT
+        val phaseId = UUID.randomUUID()
+        tosFixture.enqueueSuccess(server, listOf(1078), phaseId)
+        val requestsBefore = server.requestCount
+        val archiveZone = ZoneId.of("Europe/Helsinki")
+        val earliestDeliveryDate = LocalDate.now(archiveZone)
+
         startAttempt()
         awaitDelivered(job.id!!)
+
+        val requests = assertDeliveryRequests(requestsBefore, expectedDeliveryRequests(tosFixture, phaseId, documentCount = 1))
+        val document = requests.single { it.path == "/api/v1/documents" }.body.readUtf8()
+        assertKoejaksoDocument(document, turku, phaseId, earliestDeliveryDate, LocalDate.now(archiveZone))
         assertThat(jobs.findById(job.id!!).orElseThrow().externalId).isEqualTo("415")
-        assertThat(stepFixture.steps(job.id!!).map { it.status })
-            .containsExactlyInAnyOrder(DynastyStepStatus.VALMIS, DynastyStepStatus.VALMIS, DynastyStepStatus.VALMIS, DynastyStepStatus.VALMIS)
+        val stepKeys = listOf("CASE", "DOCUMENT:0", "ARCHIVE_CASE")
+        assertThat(stepFixture.steps(job.id!!).associate { it.key to it.status })
+            .isEqualTo(stepKeys.associateWith { DynastyStepStatus.VALMIS })
     }
     @Test fun `success commit failure resumes completed ledger without another HTTP request`() {
         val job = job()
         withSuccessCommitFailure {
-            server.enqueueDynastySuccess(documentIds = listOf(1078))
+            DynastyTosFixture.ASSESSMENT.enqueueSuccess(server, listOf(1078))
             startAttempt()
             await().atMost(Duration.ofSeconds(30)).untilAsserted {
                 assertThat(scheduler.currentlyExecuting).isEmpty()
@@ -144,15 +167,18 @@ class DynastyDeliveryIT : AsyncArchiveItSupport() {
         assertThat(server.requestCount).isEqualTo(requests)
     }
 
-    @Test fun `manual retry skips completed case and task after definite document rejection`() {
+    @Test fun `manual retry skips completed case after definite document rejection`() {
         val job = job()
-        enqueue(DYNASTY_TEST_TOKEN_RESPONSE, "415", "\"${UUID.randomUUID()}\"")
+        enqueue(DYNASTY_TEST_TOKEN_RESPONSE)
+        with(DynastyTosFixture.ASSESSMENT) { server.enqueueLookup() }
+        enqueue("415")
         server.enqueue(MockResponse().setResponseCode(403))
         startAttempt()
         awaitParked(job.id!!)
         assertThat(stepFixture.steps(job.id!!).filter { it.status == DynastyStepStatus.VALMIS }.map { it.key })
-            .containsExactlyInAnyOrder("CASE","TASK")
+            .containsExactly("CASE")
         retryParkedJob(job.id!!)
+        with(DynastyTosFixture.ASSESSMENT) { server.enqueueLookup() }
         enqueue("1078", "")
         startAttempt()
         await().atMost(Duration.ofSeconds(30)).untilAsserted {
@@ -161,13 +187,14 @@ class DynastyDeliveryIT : AsyncArchiveItSupport() {
                 .describedAs("error=%s steps=%s",result.errorCode,stepFixture.steps(job.id!!))
                 .isEqualTo(ArkistointiJobStatus.LAHETETTY)
         }
-        val requests = (1..6).map { server.takeRequest(5, TimeUnit.SECONDS)!! }
+        val requests = (1..9).map { server.takeRequest(5, TimeUnit.SECONDS)!! }
         assertThat(requests.count { it.path!!.startsWith("/api/v1/cases?") }).isEqualTo(1)
-        assertThat(requests.count { it.path!!.contains("/tasks") }).isEqualTo(1)
+        assertThat(requests.count { it.path!!.contains("/tasks") }).isZero()
     }
     @Test fun `lost case response parks job and retry never creates another case`() {
         val job = job()
         enqueue(DYNASTY_TEST_TOKEN_RESPONSE)
+        with(DynastyTosFixture.ASSESSMENT) { server.enqueueLookup() }
         server.enqueue(MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST))
         startAttempt()
         awaitParked(job.id!!)
@@ -191,6 +218,7 @@ class DynastyDeliveryIT : AsyncArchiveItSupport() {
         server.dispatcher = object : okhttp3.mockwebserver.Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
                 if (request.path == "/token") return MockResponse().setBody(DYNASTY_TEST_TOKEN_RESPONSE)
+                DynastyTosFixture.ASSESSMENT.response(request.path.orEmpty())?.let { return it }
                 entered.countDown()
                 check(release.await(30, TimeUnit.SECONDS))
                 return MockResponse().setBody("415")
@@ -225,22 +253,29 @@ class DynastyDeliveryIT : AsyncArchiveItSupport() {
                 assertThat(step.remoteId).isEqualTo("415")
                 assertThat(scheduler.currentlyExecuting).isEmpty()
             }
-            assertThat(server.requestCount).isEqualTo(requestsBefore + 2)
+            assertThat(server.requestCount).isEqualTo(requestsBefore + 4)
             assertThat(stepFixture.steps(job.id!!).count { it.key == "TASK" }).isZero()
         } finally {
             release.countDown()
             recovery.stop()
         }
     }
-    @ParameterizedTest(name = "{0} certificate as {1}")
-    @CsvSource("EL,pdf", "EHL,pdf", "YEK,pdf", "YEK,png")
-    fun `approved valmistuminen reaches Dynasty as case task and three documents in order`(kind: String, format: String) {
+    @ParameterizedTest(name = "{0}: {1} certificate as {2}")
+    @CsvSource(
+        "TURUN_YLIOPISTO,EL,pdf", "TURUN_YLIOPISTO,EHL,pdf", "TURUN_YLIOPISTO,YEK,pdf", "TURUN_YLIOPISTO,YEK,png",
+        "ITA_SUOMEN_YLIOPISTO,EL,pdf", "ITA_SUOMEN_YLIOPISTO,YEK,png"
+    )
+    fun `approved valmistuminen reaches Dynasty as a case and three TOS documents in order`(university: YliopistoEnum, kind: String, format: String) {
         val image = format == "png"
-        val fixture = createValmistumispyyntoFixture(kind, YliopistoEnum.TURUN_YLIOPISTO, true)
+        val fixture = createValmistumispyyntoFixture(kind, university, true)
         transactions.executeWithoutResult { _ ->
-            val opintooikeus = em.find(Valmistumispyynto::class.java, fixture.first).opintooikeus!!
-            properties.getArkistointi().getTurku().dynasty.tutkintoasetukset = mapOf(opintooikeus.asetus!!.nimi!! to "Test regulation")
+            val request = em.find(Valmistumispyynto::class.java, fixture.first)
+            request.virkailijanKuittausaika = reviewDate
+            val opintooikeus = request.opintooikeus!!
+            opintooikeus.opintooikeudenMyontamispaiva = studyRightStartDate
+            dynastySettings(university).tutkintoasetukset = mapOf(opintooikeus.asetus!!.nimi!! to "Test regulation")
             opintooikeus.erikoistuvaLaakari!!.apply {
+                laillistamispaiva = licensingDate
                 laillistamistodistus = AsiakirjaData(data = if (image) certificateImage else certificate)
                 laillistamispaivanLiitetiedostonNimi = "certificate.$format"
                 laillistamispaivanLiitetiedostonTyyppi = if (image) "image/png" else "application/pdf"
@@ -248,55 +283,113 @@ class DynastyDeliveryIT : AsyncArchiveItSupport() {
         }
         setSecurityContext(fixture.second, VASTUUHENKILO)
         approveValmistumispyynto(fixture.first).andExpect(status().isOk)
-        val job = jobs.findByKey("valmistuminen:TURUN_YLIOPISTO:${fixture.first}")!!
+        val approvalDate = requireNotNull(transactions.execute {
+            em.find(Valmistumispyynto::class.java, fixture.first).vastuuhenkiloHyvaksyjaKuittausaika
+        })
+        assertThat(listOf(reviewDate, studyRightStartDate, licensingDate, approvalDate)).doesNotHaveDuplicates()
+        val job = jobs.findByKey("valmistuminen:$university:${fixture.first}")!!
         val taskId = UUID.randomUUID()
-        server.enqueueDynastySuccess(documentIds = listOf(1078, 1079, 1080), taskId = taskId)
+        val turku = university == YliopistoEnum.TURUN_YLIOPISTO
+        val documentIds = listOf(1078L, 1079L, 1080L)
+        val tosFixture = if (turku) DynastyTosFixture.GRADUATION else DynastyTosFixture.UEF_GRADUATION
+        tosFixture.enqueueSuccess(server, documentIds, taskId)
         val requestsBefore = server.requestCount
 
         startAttempt()
         awaitDelivered(job.id!!)
 
-        assertThat(server.requestCount - requestsBefore).describedAs("token, case, task, three documents, archive and nothing else").isEqualTo(7)
-        val requests = (1..7).map { server.takeRequest(5, TimeUnit.SECONDS)!! }
-        assertThat(requests.map { it.method + " " + it.path!!.substringBefore('?') }).containsExactly(
-            "POST /token", "POST /api/v1/cases", "POST /api/v1/cases/415/tasks",
-            "POST /api/v1/documents", "POST /api/v1/documents", "POST /api/v1/documents",
-            "POST /api/v1/cases/415/state/Archived"
-        )
-        val bodies = requests.map { it.body.readUtf8() }
-        // The program comes from the real approval payload; the full metadata mapping is covered by the golden tests.
-        assertThat(objectMapper.readTree(bodies[1]).at("/caseModel/title").asText()).startsWith("$kind ")
-        val main = multipartJson(bodies[3], "CaseAttachmentOptions")
-        assertThat(main.at("/CaseSelector/Id").asText()).isEqualTo("415")
-        assertThat(main.at("/PhaseSelector/Id").asText()).isEqualTo(taskId.toString())
-        listOf(bodies[4], bodies[5]).forEach { body ->
-            val options = multipartJson(body, "CaseAttachmentOptions")
-            assertThat(options.at("/caseSelector/id").asLong()).isEqualTo(415)
-            assertThat(options.at("/parentDocumentSelector/id").asLong()).isEqualTo(1078)
-        }
-        assertThat(bodies[5]).contains("filename=\"certificate.$format\"", "Content-Type: ${if (image) "image/png" else "application/pdf"}")
+        val requests = assertDeliveryRequests(requestsBefore, expectedDeliveryRequests(tosFixture, taskId, documentCount = 3))
+        val caseBody = requests.single { it.path!!.startsWith("/api/v1/cases?") }.body.readUtf8()
+        assertThat(objectMapper.readTree(caseBody).at("/caseModel/title").asText()).startsWith("$kind ")
+
+        val documents = requests.filter { it.path == "/api/v1/documents" }.map { it.body.readUtf8() }
+        assertGraduationSelectors(documents, turku, taskId, tosFixture)
+        assertGraduationDates(documents, turku, approvalDate)
+        assertThat(documents.last()).contains("filename=\"certificate.$format\"", "Content-Type: ${if (image) "image/png" else "application/pdf"}")
         assertThat(jobs.findById(job.id!!).orElseThrow().externalId).isEqualTo("415")
-        assertThat(stepFixture.steps(job.id!!).associate { it.key to it.status }).isEqualTo(
-            listOf("CASE", "TASK", "DOCUMENT:0", "DOCUMENT:1", "DOCUMENT:2", "ARCHIVE_CASE").associateWith { DynastyStepStatus.VALMIS }
-        )
+        val stepKeys = listOf("CASE", "DOCUMENT:0", "DOCUMENT:1", "DOCUMENT:2", "ARCHIVE_CASE")
+        assertThat(stepFixture.steps(job.id!!).associate { it.key to it.status })
+            .isEqualTo(stepKeys.associateWith { DynastyStepStatus.VALMIS })
         assertThat((0..2).map { stepFixture.step(job.id!!, "DOCUMENT:$it")?.remoteId }).containsExactly("1078", "1079", "1080")
     }
 
-    private fun multipartJson(body: String, part: String): JsonNode = objectMapper.readTree(
-        Regex("name=\"$part\"\\r\\n(?:[A-Za-z-]+: [^\\r\\n]*\\r\\n)*\\r\\n(.*?)\\r\\n--", RegexOption.DOT_MATCHES_ALL)
-            .find(body)!!.groupValues[1]
-    )
+    private fun assertGraduationDates(documents: List<String>, turku: Boolean, approvalDate: LocalDate) {
+        val metadataPart = if (turku) "metaData" else "MetaData"
+        val prefix = if (turku) "UTU" else "UEF"
+        val summary = objectMapper.dynastyMultipartJson(documents.first(), metadataPart).path("AD")
+        val certificate = objectMapper.dynastyMultipartJson(documents.last(), metadataPart).path("AD")
+        assertThat(summary.path("${prefix}valmistumispaiva").asText()).describedAs("summary graduation date")
+            .isEqualTo(approvalDate.toString())
+        assertThat(summary.path("${prefix}alkamispaiva").asText()).describedAs("summary study right start date")
+            .isEqualTo(studyRightStartDate.toString())
+        assertThat(summary.path("${prefix}laillistamispaiva").asText()).describedAs("summary licensing date")
+            .isEqualTo(licensingDate.toString())
+        assertThat(certificate.path("${prefix}laillistamispaiva").asText()).describedAs("certificate licensing date")
+            .isEqualTo(licensingDate.toString())
+    }
 
-    private fun approveKoejakso(type: CaseType): Long {
-        val fixture = koejaksoFixture(YliopistoEnum.TURUN_YLIOPISTO, type)
+    private fun assertDeliveryRequests(requestsBefore: Int, expected: List<String>): List<RecordedRequest> {
+        assertThat(server.requestCount - requestsBefore).isEqualTo(expected.size)
+        val requests = List(expected.size) { requireNotNull(server.takeRequest(5, TimeUnit.SECONDS)) }
+        assertThat(requests.map { it.method + " " + it.path!!.substringBefore('?') }).containsExactlyElementsOf(expected)
+        return requests
+    }
+
+    private fun expectedDeliveryRequests(tosFixture: DynastyTosFixture, phaseId: UUID, documentCount: Int): List<String> = buildList {
+        add("POST /token")
+        add("GET ${tosFixture.path}")
+        add("GET ${tosFixture.path}/$phaseId/documenttypes")
+        add("POST /api/v1/cases")
+        repeat(documentCount) { add("POST /api/v1/documents") }
+        add("POST /api/v1/cases/415/state/Archived")
+    }
+
+    private fun assertKoejaksoDocument(
+        document: String, turku: Boolean, phaseId: UUID, earliestDeliveryDate: LocalDate, latestDeliveryDate: LocalDate
+    ) {
+        val metadata = objectMapper.dynastyMultipartJson(document, if (turku) "metaData" else "MetaData")
+        val options = objectMapper.dynastyMultipartJson(document, if (turku) "caseAttachmentOptions" else "CaseAttachmentOptions")
+        val secrecy = metadata.path("SecrecyPeriod")
+        val start = LocalDateTime.parse(secrecy.path("Start").asText())
+        assertThat(start.toLocalDate()).isBetween(earliestDeliveryDate, latestDeliveryDate)
+        assertThat(start.toLocalTime()).isEqualTo(LocalTime.MIDNIGHT)
+        assertThat(LocalDateTime.parse(secrecy.path("End").asText())).isEqualTo(start.plusYears(100))
+        assertThat(metadata.path("state").asInt()).isEqualTo(3)
+        assertThat(options.at("/CaseSelector/Id").longValue()).isEqualTo(415)
+        assertThat(options.at("/PhaseSelector/smartAttachOptions/pathSelector/0/Id").asText()).isEqualTo(phaseId.toString())
+        assertThat(options.path("TOSTitle").asText()).isEqualTo("Koejakson vastuuhenkilön arvio")
+        assertThat(metadata.has("publicityClassId")).isFalse()
+        assertThat(metadata.has("publicityClassName")).isFalse()
+        assertThat(metadata.has("retentionPeriodLength")).isFalse()
+    }
+
+    private fun assertGraduationSelectors(
+        documents: List<String>, turku: Boolean, phaseId: UUID, tosFixture: DynastyTosFixture
+    ) {
+        val optionsPart = if (turku) "caseAttachmentOptions" else "CaseAttachmentOptions"
+        val options = documents.map { objectMapper.dynastyMultipartJson(it, optionsPart) }
+        options.forEach {
+            assertThat(it.at("/CaseSelector/Id").longValue()).isEqualTo(415)
+            assertThat(it.at("/PhaseSelector/smartAttachOptions/pathSelector/0/Id").asText()).isEqualTo(phaseId.toString())
+            assertThat(it.has("parentDocumentSelector")).isFalse()
+        }
+        val titles = tosFixture.documentTitles
+        val expectedTitles = if (turku) titles + titles.last() else titles
+        assertThat(options.map { it.path("TOSTitle").asText() }).containsExactlyElementsOf(expectedTitles)
+    }
+
+    private fun approveKoejakso(university: YliopistoEnum, accepted: Boolean): Long {
+        val fixture = koejaksoFixture(university, CaseType.KOEJAKSO)
         transactions.executeWithoutResult {
             val opintooikeus = vastuuhenkilonArvioRepository.findById(fixture.second).orElseThrow().opintooikeus!!
-            properties.getArkistointi().getTurku().dynasty.tutkintoasetukset = mapOf(opintooikeus.asetus!!.nimi!! to "Test regulation")
+            dynastySettings(university).tutkintoasetukset = mapOf(opintooikeus.asetus!!.nimi!! to "Test regulation")
         }
-        val result = if (type == CaseType.SOPIMUS) approveKoejaksonKoulutussopimus(fixture) else approveKoejaksonVastuuhenkilonArvio(fixture)
-        result.andExpect(status().isOk)
-        return if (type == CaseType.SOPIMUS) fixture.first else fixture.second
+        approveKoejaksonVastuuhenkilonArvio(fixture, accepted).andExpect(status().isOk)
+        return fixture.second
     }
+
+    private fun dynastySettings(university: YliopistoEnum) =
+        DynastyArchiveProfile.from(university).archiveProperties(properties.getArkistointi()).dynasty
 
     private fun startAttempt() = schedulerControl.startAttempt()
 
@@ -310,6 +403,9 @@ class DynastyDeliveryIT : AsyncArchiveItSupport() {
     }
 
     companion object {
+        private val reviewDate = LocalDate.of(2026, 9, 7)
+        private val studyRightStartDate = LocalDate.of(2020, 8, 1)
+        private val licensingDate = LocalDate.of(2019, 6, 14)
         private val server = MockWebServer().apply { start() }
         private val certificate = PdfTestData.certificate()
         private val certificateImage = ByteArrayOutputStream().use { output ->
@@ -318,8 +414,14 @@ class DynastyDeliveryIT : AsyncArchiveItSupport() {
         }
         @JvmStatic @DynamicPropertySource
         fun transport(registry: DynamicPropertyRegistry) {
-            registry.add("application.arkistointi.turku.dynasty.base-url") { server.url("/").newBuilder().host("127.0.0.1").build().toString().trimEnd('/') }
-            registry.add("application.arkistointi.turku.dynasty.token-url") { server.url("/token").newBuilder().host("127.0.0.1").build().toString() }
+            listOf("turku", "uef").forEach { destination ->
+                registry.add("application.arkistointi.$destination.dynasty.base-url") {
+                    server.url("/").newBuilder().host("127.0.0.1").build().toString().trimEnd('/')
+                }
+                registry.add("application.arkistointi.$destination.dynasty.token-url") {
+                    server.url("/token").newBuilder().host("127.0.0.1").build().toString()
+                }
+            }
         }
         @JvmStatic @AfterAll fun stopServer() = server.shutdown()
     }

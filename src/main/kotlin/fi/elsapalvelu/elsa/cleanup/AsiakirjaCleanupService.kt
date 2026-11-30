@@ -8,13 +8,12 @@ import org.springframework.transaction.annotation.Transactional
 
 
 interface AsiakirjaCleanupService {
-    fun cleanAsiakirjaContent(asiakirja: Asiakirja)
+    fun cleanAsiakirjaContent(asiakirja: Asiakirja?)
     fun cleanAsiakirjaContents(asiakirjat: Set<Asiakirja>)
 }
 
 @Component
-class AsiakirjaCleanupServiceImpl(
-) : AsiakirjaCleanupService {
+class AsiakirjaCleanupServiceImpl: AsiakirjaCleanupService {
 
     private final val log = LoggerFactory.getLogger(AsiakirjaCleanupServiceImpl::class.java)
 
@@ -27,7 +26,10 @@ class AsiakirjaCleanupServiceImpl(
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    override fun cleanAsiakirjaContent(asiakirja: Asiakirja) {
+    override fun cleanAsiakirjaContent(asiakirja: Asiakirja?) {
+        if (asiakirja == null) {
+            return
+        }
         log.info("Cleaning asiakirja content for asiakirja with id: ${asiakirja.id}")
         asiakirja.asiakirjaData?.data = null
         asiakirja.nimi = ""

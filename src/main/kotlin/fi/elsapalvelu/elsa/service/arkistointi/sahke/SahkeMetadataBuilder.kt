@@ -14,6 +14,7 @@ import fi.elsapalvelu.elsa.service.dto.arkistointi.RecordType
 import fi.elsapalvelu.elsa.service.dto.arkistointi.TransferInformation
 import org.apache.commons.codec.digest.DigestUtils
 import org.springframework.stereotype.Component
+import java.time.Clock
 import java.time.LocalDate
 import java.util.ResourceBundle
 
@@ -26,7 +27,7 @@ data class SahkeMetadataRequest(
     val hyvaksyja: String?,
     val hyvaksymisPaiva: LocalDate?,
     val savedPerson: SahkePerson? = null,
-    val created: LocalDate = LocalDate.now()
+    val created: LocalDate? = null
 )
 
 /** Scalars from the approval payload; no database reads are needed by asynchronous delivery. */
@@ -61,23 +62,22 @@ data class SahkeMetadataResult(
 )
 
 @Component
-class SahkeMetadataBuilder {
+class SahkeMetadataBuilder(private val clock: Clock) {
     fun build(
         request: SahkeMetadataRequest,
         configuration: ArkistointiConfiguration
     ): SahkeMetadataResult {
+        val luontipaiva = request.created ?: LocalDate.now(clock)
         val metadata = ArkistointiMetadata()
         val person = request.savedPerson ?: SahkePerson.from(request.opintooikeus)
 
-        buildTransferInformation(metadata.transferInformation, configuration, person.studyRightId, request.created)
+        buildTransferInformation(metadata.transferInformation, configuration, person.studyRightId, luontipaiva)
         buildContactInformation(metadata.contactInformation, configuration)
-        buildCaseFile(metadata.caseFile, request.caseId, person.name, person.birthDate, configuration, request.created)
+        buildCaseFile(metadata.caseFile, request.caseId, person.name, person.birthDate, configuration, luontipaiva)
 
-        val configuredAsiakirjat = request.asiakirjat.filter { recordProperties ->
-            configuration.metadata.getDocumentMetadata(recordProperties.type, configuration.case) != null
-        }
+        val configuredAsiakirjat = configuration.selectDocuments(request.asiakirjat)
 
-        buildRecords(configuredAsiakirjat, metadata, configuration, request)
+        buildRecords(configuredAsiakirjat, metadata, configuration, request.copy(created = luontipaiva), person)
         return SahkeMetadataResult(metadata, configuredAsiakirjat)
     }
 
@@ -140,16 +140,13 @@ class SahkeMetadataBuilder {
         asiakirjat: List<RecordProperties>,
         metadata: ArkistointiMetadata,
         configuration: ArkistointiConfiguration,
-        request: SahkeMetadataRequest
+        request: SahkeMetadataRequest,
+        person: SahkePerson
     ) {
-        val person = request.savedPerson ?: SahkePerson.from(request.opintooikeus)
-        val name = person.name
         val resourceBundle = ResourceBundle.getBundle("i18n/messages")
 
         asiakirjat.forEach { recordProperties ->
-            val documentMetadata = configuration.metadata
-                .getDocumentMetadata(recordProperties.type, configuration.case)
-                .required()
+            val documentMetadata = configuration.getDocumentMetadata(recordProperties.type).required()
             val asiakirja = recordProperties.asiakirja
             val record = Record()
             record.created = request.created
@@ -163,11 +160,11 @@ class SahkeMetadataBuilder {
             val publicityClass = getPublicityClass(recordProperties.type)
             record.restriction.publicityClass = publicityClass.displayName
             record.restriction.securityReason = publicityClass.securityReason
-            record.restriction.person.name = name
+            record.restriction.person.name = person.name
             record.restriction.person.ssn = person.birthDate
             record.restriction.owner = configuration.metadata.organisation
 
-            buildCustomMetadata(record, request, configuration, name, resourceBundle)
+            buildCustomMetadata(record, request, configuration, person, resourceBundle)
 
             val document = record.document
             document.nativeId = asiakirja.nimi
@@ -183,12 +180,11 @@ class SahkeMetadataBuilder {
         record: Record,
         request: SahkeMetadataRequest,
         configuration: ArkistointiConfiguration,
-        name: String?,
+        person: SahkePerson,
         resourceBundle: ResourceBundle
     ) {
-        val person = request.savedPerson ?: SahkePerson.from(request.opintooikeus)
         val custom = record.custom
-        custom.erikoistujanNimi = name
+        custom.erikoistujanNimi = person.name
         custom.erikoisala = person.specialty
         custom.opiskelijanumero = person.studentNumber
         custom.syntymaaika = person.birthDate

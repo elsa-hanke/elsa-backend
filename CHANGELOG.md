@@ -1,7 +1,29 @@
 # Changelog
 
-## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.5.2...HEAD)
+## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.0...HEAD)
 
+## [v2.6.0](https://github.com/elsa-hanke/elsa-backend/compare/v2.5.2...v2.6.0) - 29 November 2026
+
+- Bump semver from 5.7.1 to 5.7.3 in /frontend [`#840`](https://github.com/elsa-hanke/elsa-backend/pull/840)(27 November 2026)
+- Bump loader-utils from 2.0.2 to 2.0.4 in /frontend [`#842`](https://github.com/elsa-hanke/elsa-backend/pull/842)(27 November 2026)
+- Bump tough-cookie from 4.0.0 to 4.1.4 in /frontend [`#841`](https://github.com/elsa-hanke/elsa-backend/pull/841)(27 November 2026)
+- Bump ws from 7.5.6 to 7.5.14 in /frontend [`#837`](https://github.com/elsa-hanke/elsa-backend/pull/837)(27 November 2026)
+- Bump form-data from 3.0.1 to 3.0.5 in /frontend [`#838`](https://github.com/elsa-hanke/elsa-backend/pull/838)(27 November 2026)
+- Dynasty siivous [`#839`](https://github.com/elsa-hanke/elsa-backend/pull/839)(27 November 2026)
+- Turku / UEF code quality imporvements [`#836`](https://github.com/elsa-hanke/elsa-backend/pull/836)(26 November 2026)
+- UEF dynasty integration (PR1) [`#834`](https://github.com/elsa-hanke/elsa-backend/pull/834)(24 November 2026)
+- bump libs 112026 [`#835`](https://github.com/elsa-hanke/elsa-backend/pull/835)(23 November 2026)
+- ELSA-1297 Terveyskeskusjaksohakemuksilla työjaksot ja työjaksojen poissaolot satunnaisessa (epäloogisessa) järjestyksessä [`#829`](https://github.com/elsa-hanke/elsa-backend/pull/829)(23 November 2026)
+- improved diagnostics, error handling, and logging for Dynasty API calls [`#833`](https://github.com/elsa-hanke/elsa-backend/pull/833)(20 November 2026)
+- Uef dynasty [`#832`](https://github.com/elsa-hanke/elsa-backend/pull/832)(19 November 2026)
+- enable TurkuArkistointiExternalIntegrationTests [`#819`](https://github.com/elsa-hanke/elsa-backend/pull/819)(18 November 2026)
+- Release v2.5.X merge [`#831`](https://github.com/elsa-hanke/elsa-backend/pull/831)(18 November 2026)
+- Backendin ylläpidettävyyden parantaminen ja yhteisen toimintalogiikan yhtenäistäminen [`#826`](https://github.com/elsa-hanke/elsa-backend/pull/826)(17 November 2026)
+- ELSAINSI-58: Lisätty tarkistus avatartiedoston kokorajoituksista [`#814`](https://github.com/elsa-hanke/elsa-backend/pull/814)(16 November 2026)
+- test: add Tampere archive e2e and retry failure coverage [`#825`](https://github.com/elsa-hanke/elsa-backend/pull/825)(15 November 2026)
+- Improve arkistointi slack alert message [`#824`](https://github.com/elsa-hanke/elsa-backend/pull/824)(14 November 2026)
+- arkistointi: add archive delivery logging for Siilo [`#823`](https://github.com/elsa-hanke/elsa-backend/pull/823)(13 November 2026)
+- ELSA-1279 Erikoistujan tili ei näy (#820) [`#821`](https://github.com/elsa-hanke/elsa-backend/pull/821)(12 November 2026)
 - Bump node-forge from 1.4.2 to 1.4.3 in /frontend [`#818`](https://github.com/elsa-hanke/elsa-backend/pull/818)(11 November 2026)
 - Dynasty client (TURKU integraatio) [`#811`](https://github.com/elsa-hanke/elsa-backend/pull/811)(9 November 2026)
 - Release/v2.5.x merge [`#817`](https://github.com/elsa-hanke/elsa-backend/pull/817)(4 November 2026)
@@ -33,7 +55,7 @@
 - fix: Tila ei ohjaa käyttöoikeutta, joten tuntematon tila ei saa estää päättymispäivän, katseluajan ja asetuksen synkronointia (#762) [`#762`](https://github.com/elsa-hanke/elsa-backend/pull/762)(6 October 2026)
 - Tiedoston lataamisen tarkistuksen parannukset  [`#761`](https://github.com/elsa-hanke/elsa-backend/pull/761)(6 October 2026)
 
-## [v2.5.2](https://github.com/elsa-hanke/elsa-backend/compare/v2.5.1...v2.5.2) - 12 November 2026
+## [v2.5.2-1](https://github.com/elsa-hanke/elsa-backend/compare/v2.5.1...v2.5.2-1) - 16 November 2026
 
 - ELSA-1279 Erikoistujan tili ei näy [`#820`](https://github.com/elsa-hanke/elsa-backend/pull/820)(12 November 2026)
 

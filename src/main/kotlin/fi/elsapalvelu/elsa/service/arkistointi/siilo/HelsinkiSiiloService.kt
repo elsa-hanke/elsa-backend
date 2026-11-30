@@ -1,6 +1,8 @@
 package fi.elsapalvelu.elsa.service.arkistointi.siilo
 
+import fi.elsapalvelu.elsa.service.arkistointi.logging.archiveLogException
 import fi.elsapalvelu.elsa.service.arkistointi.http.ArchiveHttpEndpointPolicy
+import fi.elsapalvelu.elsa.service.arkistointi.http.ArchiveHttpFailure
 import fi.elsapalvelu.elsa.service.arkistointi.http.ArchiveHttpRequestProgress
 import fi.elsapalvelu.elsa.config.ApplicationProperties
 import fi.elsapalvelu.elsa.service.dto.arkistointi.CaseType
@@ -53,9 +55,12 @@ class HelsinkiSiiloService(
             .retryOnConnectionFailure(false).followRedirects(false).followSslRedirects(false).build()
         try {
             client.newCall(request).execute().use { response ->
+                log.info("Archive delivery response received [transport=SIILO, httpStatus={}]", response.code)
                 if (!response.isSuccessful) {
                     val retryable = response.code in setOf(408, 425, 429) || response.code in 500..599
-                    throw SiiloTransferException("SIILO_HTTP_REJECTED", retryable, response.code)
+                    val failure = SiiloTransferException("SIILO_HTTP_REJECTED", retryable, response.code)
+                    log.error("Siilo transfer failed [httpStatus={}]", response.code, failure)
+                    throw failure
                 }
                 // Do not log or deserialize the remote body: it can contain personal data.
             }
@@ -64,13 +69,17 @@ class HelsinkiSiiloService(
             // No receiver deduplication is assumed for replaying the ZIP.
             val failure = progress.failure(exception)
             val code = if (failure.definitelyNotSent) "SIILO_CONNECTION_FAILED" else "SIILO_DELIVERY_UNCONFIRMED"
-            throw SiiloTransferException(code, failure.retryable, category = siiloIoCategory(exception))
+            val category = if (failure == ArchiveHttpFailure.TLS_FAILED) "TLS" else siiloIoCategory(exception)
+            log.error("Siilo transfer failed [errorCode={}, category={}]", code, category, archiveLogException(exception))
+            throw SiiloTransferException(code, failure.retryable, category = category)
         }
     }
 
     private fun requireAsyncConfiguration(valid: Boolean) {
         if (!valid) {
-            throw SiiloTransferException("SIILO_CONFIGURATION_INVALID", false)
+            val failure = SiiloTransferException("SIILO_CONFIGURATION_INVALID", false)
+            log.error("Siilo configuration invalid", failure)
+            throw failure
         }
     }
 
@@ -113,11 +122,11 @@ class HelsinkiSiiloService(
 
     private fun sendSync(request: Request, url: String) {
         okHttpClient.newCall(request).execute().use { response ->
-            val responseBody = response.body?.string()
+            val responseBody = response.body.string()
             if (!response.isSuccessful) {
                 throw RuntimeException(
                     "HY arkistointi epäonnistui: HTTP ${response.code} ${response.message}, " +
-                        "URL: $url. Palvelimen vastaus: ${responseBody?.take(500) ?: "(tyhjä)"}"
+                        "URL: $url. Palvelimen vastaus: ${responseBody.take(500).ifEmpty { "(tyhjä)" }}"
                 )
             }
             log.info("HY arkistointivastaus: ${response.code} $responseBody")

@@ -8,6 +8,7 @@ import fi.elsapalvelu.elsa.repository.arkistointi.ArkistointiJobRepository
 import fi.elsapalvelu.elsa.required
 import fi.elsapalvelu.elsa.service.arkistointi.job.ArkistointiError
 import fi.elsapalvelu.elsa.service.arkistointi.job.document.toDescriptor
+import java.time.Clock
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
@@ -22,7 +23,8 @@ class ArkistointiJobStateService(
     private val jobs: ArkistointiJobRepository,
     private val mapper: ObjectMapper,
     private val executionLock: ArkistointiExecutionLock,
-    private val events: ApplicationEventPublisher
+    private val events: ApplicationEventPublisher,
+    private val clock: Clock
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -67,7 +69,7 @@ class ArkistointiJobStateService(
         job.startProcessingIfWaiting()
         job.transitionTo(ArkistointiJobStatus.LAHETETTY)
         job.externalId = externalId
-        job.completedAt = Instant.now()
+        job.completedAt = Instant.now(clock)
         job.errorCode = null
         job.lastError = null
         publishAttemptCompleted(job, attempt, ArkistointiAttemptCompleted.Result.SUCCESS)
@@ -94,7 +96,7 @@ class ArkistointiJobStateService(
         val terminal = stopRetrying || unknownDelivery
         val retry = recordFailure(job, recordedError, terminal)
         val result = if (terminal) ArkistointiAttemptCompleted.Result.TERMINAL_FAILURE else ArkistointiAttemptCompleted.Result.RETRYABLE_FAILURE
-        publishAttemptCompleted(job, attempt, result, recordedError.code)
+        publishAttemptCompleted(job, attempt, result, recordedError)
         return retry
     }
 
@@ -103,8 +105,19 @@ class ArkistointiJobStateService(
         return jobs.findByIdForStateChange(execution.jobId)?.status == ArkistointiJobStatus.VAATII_TOIMENPITEITA
     }
 
-    private fun publishAttemptCompleted(job: ArkistointiJob, attempt: Int, outcome: ArkistointiAttemptCompleted.Result, code: String? = null) {
-        events.publishEvent(ArkistointiAttemptCompleted(job.id.required(), job.university.required(), job.caseType.required(), attempt, outcome, code))
+    private fun publishAttemptCompleted(
+        job: ArkistointiJob, attempt: Int, outcome: ArkistointiAttemptCompleted.Result, error: ArkistointiError? = null
+    ) {
+        val payload = try {
+            mapper.readTree(job.payload.orEmpty())
+        } catch (_: JsonProcessingException) {
+            null
+        }
+        events.publishEvent(ArkistointiAttemptCompleted(
+            job.id.required(), job.university.required(), job.caseType.required(), attempt, outcome, error?.code,
+            error?.description, payload?.get("caseId")?.asText()?.toLongOrNull(),
+            payload?.get("opintooikeusId")?.asText()?.toLongOrNull(), job.requestedByUserId
+        ))
     }
 
     private fun recordFailure(job: ArkistointiJob, error: ArkistointiError, stopRetrying: Boolean): Boolean {

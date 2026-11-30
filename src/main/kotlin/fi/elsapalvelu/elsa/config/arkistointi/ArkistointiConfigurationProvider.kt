@@ -2,13 +2,31 @@ package fi.elsapalvelu.elsa.config.arkistointi
 
 import fi.elsapalvelu.elsa.config.ApplicationProperties
 import fi.elsapalvelu.elsa.domain.perustiedot.YliopistoEnum
+import fi.elsapalvelu.elsa.service.arkistointi.dynasty.DynastyArchiveProfile
 import fi.elsapalvelu.elsa.service.dto.arkistointi.CaseType
+import fi.elsapalvelu.elsa.service.dto.arkistointi.RecordProperties
+import fi.elsapalvelu.elsa.service.dto.arkistointi.RecordType
 import org.springframework.stereotype.Component
 
 data class ArkistointiConfiguration(
     val metadata: ApplicationProperties.Arkistointi.Metadata,
     val case: ApplicationProperties.Arkistointi.Case
-)
+) {
+    fun getDocumentMetadata(type: RecordType): ApplicationProperties.Arkistointi.DocumentMetadata? =
+        case.documents?.get(type.archiveConfigurationKey)
+
+    fun includesDocument(type: RecordType): Boolean = getDocumentMetadata(type) != null
+
+    fun selectDocuments(documents: List<RecordProperties>): List<RecordProperties> =
+        documents.filter { includesDocument(it.type) }
+
+    fun hasAllRequiredDocuments(availableTypes: Collection<RecordType>): Boolean {
+        val availableKeys = availableTypes.mapTo(mutableSetOf()) { it.archiveConfigurationKey }
+        return availableKeys.containsAll(case.documents.orEmpty().keys)
+    }
+}
+
+internal val RecordType.archiveConfigurationKey: String get() = name.lowercase()
 
 @Component
 class ArkistointiConfigurationProvider(
@@ -37,8 +55,10 @@ class ArkistointiConfigurationProvider(
 
     fun getTampereHost(): String? = applicationProperties.getArkistointi().getTre().host
 
-    fun isAsyncEnabled(yliopisto: YliopistoEnum, caseType: CaseType): Boolean =
-        onKaytossa(yliopisto, caseType) && getConfiguration(yliopisto, caseType).case.asyncEnabled
+    fun isAsyncEnabled(yliopisto: YliopistoEnum, caseType: CaseType): Boolean {
+        if (!isEnabled(yliopisto)) return false
+        return getMetadata(yliopisto)?.getCaseMetadata(caseType)?.asyncEnabled == true
+    }
 
     private fun getMetadata(yliopisto: YliopistoEnum): ApplicationProperties.Arkistointi.Metadata? {
         val arkistointi = applicationProperties.getArkistointi()
@@ -46,8 +66,8 @@ class ArkistointiConfigurationProvider(
             YliopistoEnum.TAMPEREEN_YLIOPISTO -> arkistointi.getTre().metadata
             YliopistoEnum.HELSINGIN_YLIOPISTO -> arkistointi.getHki().metadata
             YliopistoEnum.OULUN_YLIOPISTO -> arkistointi.getOulu().metadata
-            YliopistoEnum.TURUN_YLIOPISTO -> arkistointi.getTurku().metadata
-            YliopistoEnum.ITA_SUOMEN_YLIOPISTO -> arkistointi.getUef().metadata
+            YliopistoEnum.TURUN_YLIOPISTO, YliopistoEnum.ITA_SUOMEN_YLIOPISTO ->
+                DynastyArchiveProfile.from(yliopisto).archiveMetadata()
         }
     }
 

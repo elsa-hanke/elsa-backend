@@ -2,9 +2,8 @@ package fi.elsapalvelu.elsa.config
 
 import fi.elsapalvelu.elsa.config.arkistointi.ArkistointiRetryProperties
 import fi.elsapalvelu.elsa.config.arkistointi.LouhiTransferProperties
-import fi.elsapalvelu.elsa.config.arkistointi.DynastyProperties
+import fi.elsapalvelu.elsa.config.arkistointi.DynastyArchiveProperties
 import fi.elsapalvelu.elsa.service.dto.arkistointi.CaseType
-import fi.elsapalvelu.elsa.service.dto.arkistointi.RecordType
 import org.springframework.boot.context.properties.ConfigurationProperties
 
 /**
@@ -184,8 +183,8 @@ class ApplicationProperties {
         private val oulu = Oulu()
         private val hki = Hki()
         private val tre = Tre()
-        private val turku = Turku()
-        private val uef = Uef()
+        private val turku = DynastyArchiveProperties()
+        private val uef = DynastyArchiveProperties()
 
         fun getOulu(): Oulu {
             return oulu
@@ -199,11 +198,11 @@ class ApplicationProperties {
             return tre
         }
 
-        fun getTurku(): Turku {
+        fun getTurku(): DynastyArchiveProperties {
             return turku
         }
 
-        fun getUef(): Uef {
+        fun getUef(): DynastyArchiveProperties {
             return uef
         }
 
@@ -232,17 +231,6 @@ class ApplicationProperties {
             val transfer = LouhiTransferProperties()
         }
 
-        class Turku {
-            val dynasty = DynastyProperties()
-            var kaytossa: Boolean = false
-            var metadata: Metadata? = null
-        }
-
-        class Uef {
-            var kaytossa: Boolean = false
-            var metadata: Metadata? = null
-        }
-
         class Metadata {
             var zipMetadata: Boolean = false
             var contact: Contact? = null
@@ -251,10 +239,6 @@ class ApplicationProperties {
             var retentionPeriod: String? = null
             var useType: String? = null
             var cases: Map<String, Case>? = null
-
-            fun getDocumentMetadata(recordType: RecordType, case: Case?): DocumentMetadata? {
-                return case?.documents?.get(recordType.name.lowercase())
-            }
 
             fun getCaseMetadata(caseType: CaseType): Case? {
                 return cases?.get(caseType.value)

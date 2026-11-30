@@ -22,8 +22,6 @@
     {
       "title": "EL Valmistumisen yhteenveto Maija Meikäläinen 31.10.2026",
       "schemaId": "document-schema",
-      "documentType": "Valmistumisen yhteenveto, EL, EHL tai YEK",
-      "retentionPeriodLength": 20,
       "AD": {
         "UTUetunimi": "Maija",
         "UTUsukunimi": "Meikäläinen",
@@ -34,19 +32,18 @@
         "UTUalkamispaiva": "2020-01-01",
         "UTUvalmistumispaiva": "2026-10-31",
         "UTUtutkintoasetus": "Confirmed regulation",
-        "UTUlaillistamispaiva": "2019-01-01"
+        "UTUlaillistamispaiva": "2019-01-01",
+        "ExtElsaTunniste": "1"
       },
-      "publicityClassId": "J",
-      "publicityClassName": "Julkinen",
-      "retentionPeriodRule": "Asian lopullinen ratkaisu",
-      "personalData": "Sisältää henkilötietoja",
-      "state": 3
+      "state": 3,
+      "DeliveryType": "M",
+      "languageId": "fi-FI"
     },
     {
       "title": "Valmistumisen yhteenvedon liitteet Maija Meikäläinen 31.10.2026",
       "schemaId": "document-schema",
-      "documentType": "Valmistumisen yhteenvedon liitteet, EL, EHL tai YEK",
-      "retentionPeriodLength": 10,
+      "state": 3,
+      "DeliveryType": "M",
       "AD": {
         "UTUetunimi": "Maija",
         "UTUsukunimi": "Meikäläinen",
@@ -54,17 +51,12 @@
         "UTUkoulutusohjelma": "Erikoislääkärikoulutus",
         "UTUpaaaine": "Akuuttilääketiede"
       },
-      "publicityClassId": "J",
-      "publicityClassName": "Julkinen",
-      "retentionPeriodRule": "Asian lopullinen ratkaisu",
-      "personalData": "Sisältää henkilötietoja",
-      "state": 3
+      "languageId": "fi-FI"
     },
     {
       "title": "Laillistustodistus Maija Meikäläinen",
       "schemaId": "document-schema",
-      "documentType": "Valmistumisen yhteenvedon liitteet, EL, EHL tai YEK",
-      "retentionPeriodLength": 10,
+      "state": 3,
       "AD": {
         "UTUetunimi": "Maija",
         "UTUsukunimi": "Meikäläinen",
@@ -73,11 +65,13 @@
         "UTUpaaaine": "Akuuttilääketiede",
         "UTUlaillistamispaiva": "2019-01-01"
       },
-      "publicityClassId": "J",
-      "publicityClassName": "Julkinen",
-      "retentionPeriodRule": "Asian lopullinen ratkaisu",
-      "personalData": "Sisältää henkilötietoja",
-      "state": 3
+      "DeliveryType": "M",
+      "languageId": "fi-FI"
     }
+  ],
+  "tosTitles": [
+    "Valmistumisen yhteenveto,  EL, EHL tai YEK",
+    "Valmistumisen yhteenvedon liitteet,  EL, EHL tai YEK",
+    "Valmistumisen yhteenvedon liitteet,  EL, EHL tai YEK"
   ]
 }

@@ -1,7 +1,7 @@
 package fi.elsapalvelu.elsa.service.arkistointi.dynasty
 
-import fi.elsapalvelu.elsa.service.arkistointi.dynasty.metadata.TurkuDynastyMetadataMapper
 
+import fi.elsapalvelu.elsa.service.arkistointi.dynasty.metadata.DynastyMetadataMapper
 import fi.elsapalvelu.elsa.config.arkistointi.DynastyProperties
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import fi.elsapalvelu.elsa.config.ApplicationProperties
@@ -9,24 +9,27 @@ import fi.elsapalvelu.elsa.config.arkistointi.ArkistointiConfigurationProvider
 import fi.elsapalvelu.elsa.service.arkistointi.job.delivery.ArkistointiAdapterRegistry
 import fi.elsapalvelu.elsa.service.arkistointi.job.payload.ArchivePayloadReader
 import fi.elsapalvelu.elsa.service.dto.arkistointi.CaseType
+import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatCode
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
+import java.time.Clock
 
 class DynastyWorkerConfigurationTest {
     private val properties = ApplicationProperties()
     private val turku = properties.getArkistointi().getTurku()
     private val settings = turku.dynasty
     private val mapper = jacksonObjectMapper()
-    private val registry = ArkistointiAdapterRegistry(listOf(TurkuDynastyArkistointiAdapter(
-        DynastyClient(properties.getArkistointi().getTurku().dynasty, mapper),
-        TurkuDynastyMetadataMapper(properties, mapper, ArchivePayloadReader(mapper)),
-        DynastyStepExecutor(mock<DynastyStepLedger>(), properties)
+    private val registry = ArkistointiAdapterRegistry(listOf(DynastyArkistointiAdapter(
+        DynastyArchiveProfile.TURKU,
+        DynastyClient(settings, mapper, Clock.systemDefaultZone()),
+        DynastyMetadataMapper(DynastyArchiveProfile.TURKU, settings, mapper, ArchivePayloadReader(mapper), Clock.systemUTC()),
+        DynastyStepExecutor(mock<DynastyStepLedger>()), settings
     )))
     private val provider = ArkistointiConfigurationProvider(properties)
 
-    private fun configure(caseType: CaseType = CaseType.VALMISTUMINEN) {
+    private fun configure() {
         turku.kaytossa = true
         settings.apply {
             baseUrl = "https://dynasty.example"
@@ -38,44 +41,28 @@ class DynastyWorkerConfigurationTest {
             documentSchemaId = "document"
             tutkintoasetukset = mapOf("56/2015" to "Confirmed regulation text")
         }
-        val types = if (caseType == CaseType.VALMISTUMINEN) listOf("yhteenveto", "liite", "laillistamistodistus")
-            else listOf("arviointi")
-        turku.metadata = ApplicationProperties.Arkistointi.Metadata().apply {
-            cases = mapOf(caseType.value to ApplicationProperties.Arkistointi.Case().apply {
-                asyncEnabled = true
-                documents = types.associateWith {
-                    ApplicationProperties.Arkistointi.DocumentMetadata().apply { retentionPeriod = "10" }
-                }
-            })
-        }
     }
 
     @Test
-    fun `disabled university and synchronous cases do not require Dynasty settings`() {
+    fun `worker requires Dynasty settings only when university is enabled`() {
         configure()
         settings.clientSecret = null
         turku.kaytossa = false
         assertThatCode { registry.validateWorkerConfiguration(provider) }.doesNotThrowAnyException()
         turku.kaytossa = true
-        turku.metadata!!.getCaseMetadata(CaseType.VALMISTUMINEN)!!.asyncEnabled = false
-        assertThatCode { registry.validateWorkerConfiguration(provider) }.doesNotThrowAnyException()
+        assertThatThrownBy { registry.validateWorkerConfiguration(provider) }
+            .hasMessageContaining("DYNASTY_CONFIGURATION_INVALID")
     }
 
     @Test
     fun `Turku does not archive koulutussopimus in Dynasty`() {
         configure()
-        val metadata = turku.metadata!!
-        metadata.cases = metadata.cases!! + (CaseType.SOPIMUS.value to ApplicationProperties.Arkistointi.Case().apply {
-            asyncEnabled = true
-            documents = mapOf("sopimus" to ApplicationProperties.Arkistointi.DocumentMetadata().apply { retentionPeriod = "10" })
-        })
-        assertThatThrownBy { registry.validateWorkerConfiguration(provider) }
-            .hasMessageContaining("TURUN_YLIOPISTO / sopimus")
-            .hasMessageContaining("does not support this case type")
+        assertThat(provider.onKaytossa(DynastyArchiveProfile.TURKU.university, CaseType.SOPIMUS)).isFalse()
+        assertThat(provider.isAsyncEnabled(DynastyArchiveProfile.TURKU.university, CaseType.SOPIMUS)).isFalse()
     }
 
     @Test
-    fun `valmistuminen does not require koejakso secrecy configuration`() {
+    fun `both Turku cases pass worker validation with transport and regulation settings alone`() {
         configure()
         assertThatCode { registry.validateWorkerConfiguration(provider) }.doesNotThrowAnyException()
     }
@@ -83,6 +70,7 @@ class DynastyWorkerConfigurationTest {
     @Test
     fun `invalid transport settings fail startup without disclosing values`() {
         val invalidSettings: List<(DynastyProperties) -> Unit> = listOf(
+            { it.baseUrl = null }, { it.tokenUrl = null },
             { it.baseUrl = "http://dynasty.example" }, { it.tokenUrl = "https://user:private-secret@auth.example" },
             { it.clientId = "" }, { it.clientSecret = "" }, { it.organization = "" }, { it.scope = "" },
             { it.caseSchemaId = "" }, { it.documentSchemaId = "" }
@@ -97,10 +85,7 @@ class DynastyWorkerConfigurationTest {
     }
 
     @Test
-    fun `missing document and invalid regulation mappings fail startup`() {
-        configure()
-        turku.metadata!!.getCaseMetadata(CaseType.VALMISTUMINEN)!!.documents = emptyMap()
-        assertThatThrownBy { registry.validateWorkerConfiguration(provider) }.hasMessageContaining("DYNASTY_CONFIGURATION_INVALID")
+    fun `invalid regulation mappings fail startup`() {
         listOf(emptyMap(), mapOf("56/2015" to " ")).forEach { mappings ->
             configure()
             settings.tutkintoasetukset = mappings
@@ -109,29 +94,12 @@ class DynastyWorkerConfigurationTest {
     }
 
     @Test
-    fun `Turku requires certificate configuration and UEF cannot reuse Turku adapter`() {
-        configure()
-        val case = turku.metadata!!.getCaseMetadata(CaseType.VALMISTUMINEN)!!
-        case.documents = case.documents!! - "laillistamistodistus"
-        assertThatThrownBy { registry.validateWorkerConfiguration(provider) }.hasMessageContaining("DYNASTY_CONFIGURATION_INVALID")
+    fun `UEF cannot reuse Turku adapter`() {
         configure()
         turku.kaytossa = false
-        properties.getArkistointi().getUef().apply {
-            kaytossa = true
-            metadata = turku.metadata
-        }
+        properties.getArkistointi().getUef().kaytossa = true
         assertThatThrownBy { registry.validateWorkerConfiguration(provider) }
             .hasMessageContaining("ITA_SUOMEN_YLIOPISTO").hasMessageContaining("no asynchronous ArkistointiAdapter")
     }
 
-    @Test
-    fun `koejakso requires nonblank nonconflicting secrecy fields`() {
-        configure(CaseType.KOEJAKSO)
-        assertThatThrownBy { registry.validateWorkerConfiguration(provider) }.hasMessageContaining("DYNASTY_SECRECY_UNCONFIGURED")
-        settings.koejaksoPublicityClassId = "vendor-confirmed-class"
-        settings.koejaksoSecrecyFields = mapOf("reason" to "law", "duration" to "50", "start" to "approval")
-        assertThatCode { registry.validateWorkerConfiguration(provider) }.doesNotThrowAnyException()
-        settings.koejaksoSecrecyFields = settings.koejaksoSecrecyFields - "reason" + ("AD" to "override")
-        assertThatThrownBy { registry.validateWorkerConfiguration(provider) }.hasMessageContaining("DYNASTY_SECRECY_UNCONFIGURED")
-    }
 }

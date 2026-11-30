@@ -1,9 +1,9 @@
 package fi.elsapalvelu.elsa.service.arkistointi.dynasty
 
+import fi.elsapalvelu.elsa.service.arkistointi.dynasty.metadata.DynastyMetadataMapper
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import fi.elsapalvelu.elsa.domain.arkistointi.ArkistointiJobStatus
-import fi.elsapalvelu.elsa.service.arkistointi.dynasty.metadata.TurkuDynastyMetadataMapper
 import fi.elsapalvelu.elsa.service.arkistointi.job.delivery.ArkistointiResult
 import fi.elsapalvelu.elsa.service.arkistointi.job.payload.ArchivePayloadReader
 import fi.elsapalvelu.elsa.service.arkistointi.job.processing.ArkistointiExecutionLock
@@ -31,11 +31,12 @@ import org.springframework.jdbc.datasource.DataSourceTransactionManager
 import org.springframework.test.context.ContextConfiguration
 import org.springframework.test.context.junit.jupiter.SpringExtension
 import org.springframework.transaction.annotation.EnableTransactionManagement
+import java.time.Clock
 
 /**
- * Interrupts a Turku graduation delivery (case, task, three documents, archive) at every step in three ways and
- * checks that recovery converges: each Dynasty mutation is created exactly once, in order, and attachments always
- * reference the main document. Uses the real ledger, step executor, mapper, client and both operator scripts
+ * Interrupts a Turku graduation delivery (case, three documents, archive) at every step in three ways and
+ * checks that recovery converges: each Dynasty mutation is created exactly once, in order, and all documents
+ * link directly to the TOS phase. Uses the real ledger, step executor, mapper, client and both operator scripts
  * (resolve and retry) against a stateful fake Dynasty. The scheduler is replaced by explicit attempts, but every
  * attempt runs under a new execution version like in production, so steps completed by an earlier version must be
  * reused. A permanent failure parks the job and a retryable one backs it off, exactly as the worker decides.
@@ -72,12 +73,7 @@ class DynastyValmistuminenFaultMatrixIT {
         val dynasty = FakeDynasty()
         val server = MockWebServer().apply { dispatcher = dynasty; start() }
         try {
-            val properties = dynastyTestProperties(server.url("/").newBuilder().host("127.0.0.1").build().toString())
-            val adapter = TurkuDynastyArkistointiAdapter(
-                DynastyClient(properties.getArkistointi().getTurku().dynasty, mapper),
-                TurkuDynastyMetadataMapper(properties, mapper, ArchivePayloadReader(mapper)),
-                DynastyStepExecutor(ledger, properties)
-            )
+            val adapter = adapter(server)
             var execution = stepFixture.execution(jobStatus = ArkistointiJobStatus.KASITTELYSSA, picked = true)
             (0..2).forEach { jdbc.update("insert into arkistointi_job_asiakirja values (?,?)", execution.jobId, it) }
             val jobId = execution.jobId
@@ -125,11 +121,25 @@ class DynastyValmistuminenFaultMatrixIT {
             assertThat(attempt()).isEqualTo(ArkistointiResult.Success("415"))
             assertThat(dynasty.created).describedAs("every mutation exactly once, in order").containsExactlyElementsOf(STEPS)
             assertThat(completedSteps(jobId)).containsExactlyElementsOf(STEPS)
-            assertThat(dynasty.attachmentRequests).describedAs("attachments reference the main document").isNotEmpty().allMatch { "1078" in it }
-            assertThat(dynasty.mainDocumentRequests).describedAs("main document references the task").isNotEmpty().allMatch { TASK_ID in it }
+            assertThat(dynasty.attachmentRequests).isNotEmpty().allMatch { body ->
+                val options = mapper.dynastyMultipartJson(body, "caseAttachmentOptions")
+                options.at("/PhaseSelector/smartAttachOptions/pathSelector/0/Id").asText() == DynastyTosFixture.PHASE_ID.toString() &&
+                    options.path("TOSTitle").asText() == DynastyTosFixture.ATTACHMENT_TITLE && !options.has("parentDocumentSelector")
+            }
         } finally {
             server.shutdown()
         }
+    }
+
+    private fun adapter(server: MockWebServer): DynastyArkistointiAdapter {
+        val properties = dynastyTestProperties(server.url("/").newBuilder().host("127.0.0.1").build().toString())
+        val settings = properties.getArkistointi().getTurku().dynasty
+        return DynastyArkistointiAdapter(
+            DynastyArchiveProfile.TURKU,
+            DynastyClient(settings, mapper, Clock.systemDefaultZone()),
+            DynastyMetadataMapper(DynastyArchiveProfile.TURKU, settings, mapper, ArchivePayloadReader(mapper), Clock.systemUTC()),
+            DynastyStepExecutor(ledger), settings
+        )
     }
 
     private fun failureCode(result: ArkistointiResult): String? = when (result) {
@@ -190,7 +200,6 @@ class DynastyValmistuminenFaultMatrixIT {
         val created = CopyOnWriteArrayList<String>()
         val remoteIds = ConcurrentHashMap<String, String>()
         val attachmentRequests = CopyOnWriteArrayList<String>()
-        val mainDocumentRequests = CopyOnWriteArrayList<String>()
         private var fault: Pair<String, Fault>? = null
         private var nextDocumentId = 1078L
 
@@ -199,6 +208,7 @@ class DynastyValmistuminenFaultMatrixIT {
         @Synchronized override fun dispatch(request: RecordedRequest): MockResponse {
             val path = request.path!!
             if (path == "/token") return MockResponse().setBody(DYNASTY_TEST_TOKEN_RESPONSE)
+            DynastyTosFixture.GRADUATION.response(path)?.let { return it }
             val body = request.body.clone().readUtf8()
             val step = resolveStep(path, body) ?: return MockResponse().setResponseCode(404)
             recordRequest(step, body)
@@ -210,12 +220,11 @@ class DynastyValmistuminenFaultMatrixIT {
             created += step
             remoteIds[step] = id
             if (injected == Fault.UNCONFIRMED_CREATED) return MockResponse().setResponseCode(503)
-            return successResponse(step, id)
+            return MockResponse().setBody(id)
         }
 
         private fun resolveStep(path: String, body: String): String? = when {
             path.startsWith("/api/v1/cases?") -> "CASE"
-            path == "/api/v1/cases/415/tasks" -> "TASK"
             path == "/api/v1/documents" -> "DOCUMENT:" + DOCUMENT_FILE.find(body)!!.groupValues[1]
             path == "/api/v1/cases/415/state/Archived" -> "ARCHIVE_CASE"
             else -> null
@@ -223,10 +232,7 @@ class DynastyValmistuminenFaultMatrixIT {
 
         private fun recordRequest(step: String, body: String) {
             requests += step
-            when {
-                step == "DOCUMENT:0" -> mainDocumentRequests += body
-                step.startsWith("DOCUMENT:") -> attachmentRequests += body
-            }
+            if (step.startsWith("DOCUMENT:") && step != "DOCUMENT:0") attachmentRequests += body
         }
 
         private fun popFault(step: String): Fault? {
@@ -243,19 +249,15 @@ class DynastyValmistuminenFaultMatrixIT {
 
         private fun generateId(step: String): String = when (step) {
             "CASE" -> "415"
-            "TASK" -> TASK_ID
             "ARCHIVE_CASE" -> ""
             else -> (nextDocumentId++).toString()
         }
 
-        private fun successResponse(step: String, id: String): MockResponse =
-            MockResponse().setBody(if (step == "TASK") "\"$id\"" else id)
     }
 
     companion object {
-        const val TASK_ID = "123e4567-e89b-12d3-a456-426614174000"
         val DOCUMENT_FILE = Regex("filename=\"file(\\d+)\\.pdf\"")
-        val STEPS = listOf("CASE", "TASK", "DOCUMENT:0", "DOCUMENT:1", "DOCUMENT:2", "ARCHIVE_CASE")
+        val STEPS = listOf("CASE", "DOCUMENT:0", "DOCUMENT:1", "DOCUMENT:2", "ARCHIVE_CASE")
         val ops = DynastyOpsDatabase().start()
 
         @JvmStatic

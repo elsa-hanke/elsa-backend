@@ -299,7 +299,7 @@ application:
       max-delay: 4h
       multiplier: 2.0
       jitter-factor: 0.1
-      alert-after-attempts: 3
+      alert-attempts: [3, 10, 20]
     tre:
       kaytossa: false
       transfer:
@@ -390,52 +390,37 @@ application:
     turku:
       kaytossa: ${APPLICATION_ARKISTOINTI_TURKU_KAYTOSSA:false}
       dynasty:
-        base-url: ${APPLICATION_ARKISTOINTI_DYNASTY_TURKU_BASE_URL:https://asta.utu.fi/dynasty.externalinterface.archive.oauth}
-        token-url: ${APPLICATION_ARKISTOINTI_DYNASTY_TURKU_TOKEN_URL:https://asta.utu.fi/dynasty.identityserver/connect/token}
+        base-url: ${APPLICATION_ARKISTOINTI_DYNASTY_TURKU_BASE_URL:https://asta-test.utu.fi/dynasty.externalinterface.archive.oauth}
+        token-url: ${APPLICATION_ARKISTOINTI_DYNASTY_TURKU_TOKEN_URL:https://asta-test.utu.fi/dynasty.identityserver/connect/token}
         client-id: ${APPLICATION_ARKISTOINTI_DYNASTY_TURKU_CLIENT_ID:}
         client-secret: ${APPLICATION_ARKISTOINTI_DYNASTY_TURKU_CLIENT_SECRET:}
         organization: ${APPLICATION_ARKISTOINTI_DYNASTY_TURKU_ORGANIZATION:0}
         case-schema-id: ${APPLICATION_ARKISTOINTI_DYNASTY_TURKU_CASE_SCHEMA_ID:30e1cd27-54f9-44c1-9853-401cbdc871de}
         document-schema-id: ${APPLICATION_ARKISTOINTI_DYNASTY_TURKU_DOCUMENT_SCHEMA_ID:b11af6ae-afc6-42e8-b09b-6b37d3f29397}
-        call-timeout: 2m
-        in-progress-grace: 5m
-        allow-loopback-http-for-tests: false
-      metadata:
-        cases:
-          koejakso:
-            async-enabled: ${APPLICATION_ARKISTOINTI_TURKU_METADATA_CASES_KOEJAKSO_ASYNCENABLED:true}
-            documents:
-              arviointi:
-                retention-period: "-1"
-          valmistuminen:
-            async-enabled: ${APPLICATION_ARKISTOINTI_TURKU_METADATA_CASES_VALMISTUMINEN_ASYNCENABLED:true}
-            documents:
-              yhteenveto:
-                retention-period: "20"
-              liite:
-                retention-period: "10"
-              laillistamistodistus:
-                retention-period: "10"
+        # Keys are asetus.nimi values. The text for 56/2015 is the customer's example (mappäystaulukko);
+        # PLACEHOLDER: the other texts must be confirmed by Turku before production use.
+        tutkintoasetukset:
+          "[678/1998]": "Asetus 678/1998"
+          "[1343/2002]": "Asetus 1343/2002"
+          "[401/2007]": "Asetus 401/2007"
+          "[56/2015]": "Asetus 56/2015, muutettu asetuksilla 55/2020 ja 1240/2022"
+          "[55/2020]": "Asetus 56/2015, muutettu asetuksilla 55/2020 ja 1240/2022"
     uef:
-      kaytossa: false
-      metadata:
-        cases:
-          koejakso:
-            async-enabled: false
-            # Dynasty-specific metadata will be configured with its adapter.
-            documents:
-              arviointi:
-                retention-period: ""
-          valmistuminen:
-            async-enabled: false
-            # Document selection only; Dynasty-specific metadata will be configured with its adapter.
-            documents:
-              yhteenveto:
-                retention-period: ""
-              liite:
-                retention-period: ""
-              laillistamistodistus:
-                retention-period: ""
+      kaytossa: ${APPLICATION_ARKISTOINTI_UEF_KAYTOSSA:false}
+      dynasty:
+        base-url: ${APPLICATION_ARKISTOINTI_DYNASTY_UEF_BASE_URL:https://dynasty-testi.uef.fi/dynasty.externalinterface.archive.oauth}
+        token-url: ${APPLICATION_ARKISTOINTI_DYNASTY_UEF_TOKEN_URL:https://dynasty-testi.uef.fi/dynasty.identityserver/connect/token}
+        client-id: ${APPLICATION_ARKISTOINTI_DYNASTY_UEF_CLIENT_ID:}
+        client-secret: ${APPLICATION_ARKISTOINTI_DYNASTY_UEF_CLIENT_SECRET:}
+        organization: ${APPLICATION_ARKISTOINTI_DYNASTY_UEF_ORGANIZATION:0}
+        case-schema-id: ${APPLICATION_ARKISTOINTI_DYNASTY_UEF_CASE_SCHEMA_ID:a31e955d-b12b-4eec-960c-15e26e75bac2}
+        document-schema-id: ${APPLICATION_ARKISTOINTI_DYNASTY_UEF_DOCUMENT_SCHEMA_ID:cc64ac32-083e-4a80-ab98-a1763be20658}
+        tutkintoasetukset:
+          "[678/1998]": "Asetus 678/1998"
+          "[1343/2002]": "Asetus 1343/2002"
+          "[401/2007]": "Asetus 401/2007"
+          "[56/2015]": "Asetus 56/2015, muutettu asetuksilla 55/2020 ja 1240/2022"
+          "[55/2020]": "Asetus 56/2015, muutettu asetuksilla 55/2020 ja 1240/2022"
 
 db-scheduler:
   delay-startup-until-context-ready: true
