@@ -12,7 +12,7 @@ interface SuoritusarviointiCleanupService {
 }
 
 @Component
-class SuoritusarviointiCleanupServiceImpl() : SuoritusarviointiCleanupService {
+class SuoritusarviointiCleanupServiceImpl : SuoritusarviointiCleanupService {
 
     override fun cleanSuoritusarvioinnit(suoritusarvioinnit: Set<Suoritusarviointi>?) {
         suoritusarvioinnit?.forEach { cleanSuoritusarviointi(it) }
@@ -20,6 +20,7 @@ class SuoritusarviointiCleanupServiceImpl() : SuoritusarviointiCleanupService {
 
     override fun cleanSuoritusarviointi(suoritusarviointi: Suoritusarviointi) {
         val s = "s t o p"
+
     }
 
 }

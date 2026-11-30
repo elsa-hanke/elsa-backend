@@ -18,5 +18,4 @@ class CleanupResource(
         // It will clear all data from the database.
         cleanupOrchestrator.clearContent(opintooikeusId)
     }
-
 }

@@ -11,7 +11,7 @@ interface  OpintosuorituksetCleanupService {
 }
 
 @Component
-class OpintosuorituksetCleanupServiceImpl () : OpintosuorituksetCleanupService {
+class OpintosuorituksetCleanupServiceImpl: OpintosuorituksetCleanupService {
 
     override fun cleanOpintosuoritukset(opintosuoritukset: Set<Opintosuoritus>) {
         opintosuoritukset.forEach { cleanOpintosuoritus(it) }

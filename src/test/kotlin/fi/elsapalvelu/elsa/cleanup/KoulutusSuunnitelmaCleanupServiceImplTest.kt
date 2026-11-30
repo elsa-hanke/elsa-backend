@@ -1,9 +1,11 @@
 package fi.elsapalvelu.elsa.cleanup
 
+import fi.elsapalvelu.elsa.domain.kayttaja.Asiakirja
 import fi.elsapalvelu.elsa.domain.koulutus.Koulutussuunnitelma
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 
 class KoulutusSuunnitelmaCleanupServiceImplTest {
@@ -17,6 +19,8 @@ class KoulutusSuunnitelmaCleanupServiceImplTest {
     fun clearKoulutusSuunnitelma() {
 
         val koulutussuunnitelma = mockKoulutusSuunnitelma()
+        koulutussuunnitelma.koulutussuunnitelmaAsiakirja = null
+        koulutussuunnitelma.motivaatiokirjeAsiakirja = null
         koulutusSuunnitelmaCleanupService.clearKoulutusSuunnitelma(koulutussuunnitelma)
 
         assertThat(koulutussuunnitelma.elamankentta).isEqualTo("")
@@ -28,6 +32,21 @@ class KoulutusSuunnitelmaCleanupServiceImplTest {
         verifyNoInteractions(asiakirjaCleanupService)
     }
 
+    @Test
+    fun clearKoulutusSuunnitelmaWithAsiakirja() {
+        val koulutussuunnitelma = mockKoulutusSuunnitelma()
+        koulutusSuunnitelmaCleanupService.clearKoulutusSuunnitelma(koulutussuunnitelma)
+
+        assertThat(koulutussuunnitelma.elamankentta).isEqualTo("")
+        assertThat(koulutussuunnitelma.motivaatiokirje).isEqualTo("")
+        assertThat(koulutussuunnitelma.opiskeluJaTyohistoria).isEqualTo("")
+        assertThat(koulutussuunnitelma.osaamisenKartuttaminen).isEqualTo("")
+        assertThat(koulutussuunnitelma.tulevaisuudenVisiointi).isEqualTo("")
+        assertThat(koulutussuunnitelma.vahvuudet).isEqualTo("")
+        verify(asiakirjaCleanupService).cleanAsiakirjaContent(koulutussuunnitelma.koulutussuunnitelmaAsiakirja)
+        verify(asiakirjaCleanupService).cleanAsiakirjaContent(koulutussuunnitelma.motivaatiokirjeAsiakirja)
+    }
+
     private fun mockKoulutusSuunnitelma(): Koulutussuunnitelma {
         return Koulutussuunnitelma(
             id = 1L,
@@ -36,7 +55,9 @@ class KoulutusSuunnitelmaCleanupServiceImplTest {
             opiskeluJaTyohistoria = "test-opiskeluJaTyohistoria",
             osaamisenKartuttaminen = "test-osaamisenKartuttaminen",
             tulevaisuudenVisiointi = "test-tulevaisuudenVisiointi",
-            vahvuudet = "test-vahvuudet"
+            vahvuudet = "test-vahvuudet",
+            koulutussuunnitelmaAsiakirja = Asiakirja(),
+            motivaatiokirjeAsiakirja = Asiakirja(),
         )
     }
 
