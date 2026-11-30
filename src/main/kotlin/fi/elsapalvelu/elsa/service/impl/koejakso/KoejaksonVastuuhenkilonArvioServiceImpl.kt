@@ -418,8 +418,26 @@ class KoejaksonVastuuhenkilonArvioServiceImpl(
         id: Long,
         userId: String
     ): Optional<KoejaksonVastuuhenkilonArvioDTO> {
+        return Optional.ofNullable(findArvioForVastuuhenkilo(id, userId)).map(this::mapVastuuhenkilonArvio)
+    }
+
+    @Transactional(readOnly = true)
+    override fun findTyoskentelyjaksoLiiteForVastuuhenkilo(
+        arvioId: Long,
+        asiakirjaId: Long,
+        userId: String
+    ): AsiakirjaDTO? {
+        val opintooikeusId = findArvioForVastuuhenkilo(arvioId, userId)?.opintooikeus?.id ?: return null
+        val asiakirja = asiakirjaRepository.findOneByIdAndLiitettyKoejaksoonByOpintooikeus(asiakirjaId, opintooikeusId)
+            ?: return null
+        return asiakirjaMapper.toDto(asiakirja).apply {
+            asiakirjaData?.fileInputStream = asiakirja.asiakirjaData?.data?.inputStream()
+        }
+    }
+
+    private fun findArvioForVastuuhenkilo(id: Long, userId: String): KoejaksonVastuuhenkilonArvio? {
         val arvio = koejaksonVastuuhenkilonArvioRepository.findById(id).orElse(null)
-            ?: return Optional.empty()
+            ?: return null
         val vastuuhenkilo =
             kayttajaRepository.findOneByAuthoritiesYliopistoErikoisalaAndVastuuhenkilonTehtavatyyppi(
                 listOf(VASTUUHENKILO),
@@ -427,10 +445,7 @@ class KoejaksonVastuuhenkilonArvioServiceImpl(
                 arvio.opintooikeus?.erikoisala?.id,
                 VastuuhenkilonTehtavatyyppiEnum.KOEJAKSOSOPIMUSTEN_JA_KOEJAKSOJEN_HYVAKSYMINEN
             )
-        if (vastuuhenkilo?.user?.id == userId) {
-            return Optional.of(arvio).map(this::mapVastuuhenkilonArvio)
-        }
-        return Optional.empty()
+        return arvio.takeIf { vastuuhenkilo?.user?.id == userId }
     }
 
     override fun existsByIdAndVastuuhenkiloUserId(

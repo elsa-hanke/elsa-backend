@@ -131,17 +131,6 @@ class AsiakirjaServiceImpl(
         return null
     }
 
-    override fun findByIdAndLiitettykoejaksoon(id: Long): AsiakirjaDTO? {
-        asiakirjaRepository.findOneByIdAndTyoskentelyjaksoLiitettyKoejaksoonTrue(id)
-            ?.let { asiakirja ->
-                val result = asiakirjaMapper.toDto(asiakirja)
-                result.asiakirjaData?.fileInputStream =
-                    ByteArrayInputStream(asiakirja.asiakirjaData?.data)
-                return result
-            }
-        return null
-    }
-
     override fun findByIdAndLiitettykoejaksoonByYliopisto(
         id: Long,
         yliopistoIds: List<Long>?
