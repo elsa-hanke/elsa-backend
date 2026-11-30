@@ -38,7 +38,7 @@ spring:
     type: com.zaxxer.hikari.HikariDataSource
     url: jdbc:postgresql://${POSTGRES_HOST:localhost}:3380/elsabackend
     username: postgres
-    password: nm#Bw4J!&XM1ZBw4y0ke
+    password: <insert-password-here>
     hikari:
       poolName: Hikari
       auto-commit: false
