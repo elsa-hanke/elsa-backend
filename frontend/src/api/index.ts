@@ -12,6 +12,10 @@ export const ELSA_API_LOCATION =
         window.location.port ? ':' + window.location.port : ''
       }`
     : ''
+
+const KOEJAKSO_WORK_PERIOD_ATTACHMENT_URL =
+  /^\/?vastuuhenkilo\/koejakso\/vastuuhenkilonarvio\/\d+\/tyoskentelyjakso-liite\/\d+$/
+
 axios.defaults.baseURL = `${ELSA_API_LOCATION}/api/`
 axios.defaults.withCredentials = true
 axios.interceptors.request.use((req) => {
@@ -44,7 +48,16 @@ axios.interceptors.response.use(
     return response
   },
   (error) => {
-    switch (error.response?.status) {
+    const status = error.response?.status
+    if (
+      status === 403 &&
+      error.config?.method === 'get' &&
+      KOEJAKSO_WORK_PERIOD_ATTACHMENT_URL.test(error.config.url ?? '')
+    ) {
+      return Promise.reject(error)
+    }
+
+    switch (status) {
       case 401:
       case 403:
         if (window.location.pathname !== '/kirjautuminen' && store.getters['auth/isLoggedIn']) {

@@ -2,6 +2,7 @@ import axios, { AxiosError, AxiosHeaders } from 'axios'
 
 import { getKayttaja } from '@/api'
 import store from '@/store'
+import { fetchBlobData } from '@/utils/blobs'
 
 jest.mock('@/store', () => ({
   getters: { 'auth/isLoggedIn': true },
@@ -72,6 +73,38 @@ describe('API response interceptor', () => {
     expect(store.dispatch).toHaveBeenCalledWith('auth/logout')
     expect(location.href).toBe('/kirjautuminen')
   })
+
+  it.each([
+    [401, '/kirjautuminen', [['auth/logout']]],
+    [403, 'http://localhost/koejakso', []]
+  ])(
+    'handles HTTP %i when loading a koejakso work period attachment',
+    async (status, expectedUrl, expectedActions) => {
+      const location = {
+        ...window.location,
+        pathname: '/koejakso',
+        href: 'http://localhost/koejakso'
+      }
+      jest.spyOn(window, 'location', 'get').mockReturnValue(location)
+      adapter.mockImplementationOnce((requestConfig) => {
+        const response = {
+          status,
+          statusText: 'Error',
+          headers: {},
+          config: requestConfig,
+          data: new Blob()
+        }
+        return Promise.reject(
+          new AxiosError('Request failed', undefined, requestConfig, undefined, response)
+        )
+      })
+
+      const url = '/vastuuhenkilo/koejakso/vastuuhenkilonarvio/123/tyoskentelyjakso-liite'
+      await expect(fetchBlobData(url, 456)).resolves.toEqual({ error: true })
+      expect((store.dispatch as jest.Mock).mock.calls).toEqual(expectedActions)
+      expect(location.href).toBe(expectedUrl)
+    }
+  )
 
   it('allows a successful retry after a network failure', async () => {
     const error = new AxiosError('Network Error', 'ERR_NETWORK')

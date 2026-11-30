@@ -28,6 +28,7 @@ import fi.elsapalvelu.elsa.service.dto.perustiedot.*
 import fi.elsapalvelu.elsa.web.rest.ENTITY_KOEJAKSON_SOPIMUS
 import fi.elsapalvelu.elsa.web.rest.errors.BadRequestAlertException
 import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import tech.jhipster.web.util.ResponseUtil
@@ -176,15 +177,13 @@ class VastuuhenkiloKoejaksoResource(
         principal: Principal?
     ): ResponseEntity<ByteArray> {
         val user = userService.getAuthenticatedUser(principal)
-        if (koejaksonVastuuhenkilonArvioService.findOneByIdAndVastuuhenkiloUserId(id, user.id.required()).isPresent) {
-            val asiakirja = asiakirjaService.findByIdAndLiitettykoejaksoon(asiakirjaId)
+        val asiakirja = koejaksonVastuuhenkilonArvioService.findTyoskentelyjaksoLiiteForVastuuhenkilo(
+            id, asiakirjaId, user.id.required()
+        ) ?: return ResponseEntity.status(HttpStatus.FORBIDDEN).build()
 
-            asiakirja?.asiakirjaData?.fileInputStream
-                ?.toFileDownloadResponse(asiakirja.nimi.orEmpty(), asiakirja.tyyppi.orEmpty())
-                ?.let { return it }
-        }
-
-        return ResponseEntity.notFound().build()
+        return asiakirja.asiakirjaData?.fileInputStream
+            ?.toFileDownloadResponse(asiakirja.nimi.orEmpty(), asiakirja.tyyppi.orEmpty())
+            ?: ResponseEntity.notFound().build()
     }
 
     @GetMapping("/koejakso/vastuuhenkilonarvio/{id}/liite/{asiakirjaId}")

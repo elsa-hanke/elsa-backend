@@ -30,6 +30,8 @@ interface KoejaksonVastuuhenkilonArvioService {
         userId: String
     ): Optional<KoejaksonVastuuhenkilonArvioDTO>
 
+    fun findTyoskentelyjaksoLiiteForVastuuhenkilo(arvioId: Long, asiakirjaId: Long, userId: String): AsiakirjaDTO?
+
     fun existsByIdAndVastuuhenkiloUserId(
         id: Long,
         userId: String
