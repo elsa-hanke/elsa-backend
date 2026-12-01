@@ -36,6 +36,8 @@ interface UserRepository : JpaRepository<User, String> {
 
     fun findOneByEmail(email: String): Optional<User>
 
+    fun existsByEmailIgnoreCaseAndIdNotIn(email: String, ids: Collection<String>): Boolean
+
     fun findOneByEppn(eppn: String): Optional<User>
 
     @Transactional

@@ -498,7 +498,7 @@ class KayttajaServiceImpl(
                 kayttaja.user?.langKey,
                 listOf(ERIKOISTUVA_LAAKARI, YEK_KOULUTETTAVA),
                 true,
-                traineeYliopistoId = yliopistoId
+                erikoistujanYliopistoId = yliopistoId
             )
             val kouluttajat = kayttajaQueryService.findByCriteriaAndAuthorities(
                 criteria,
@@ -506,8 +506,8 @@ class KayttajaServiceImpl(
                 kayttaja.user?.langKey,
                 listOf(KOULUTTAJA),
                 false,
-                traineeYliopistoId = yliopistoId,
-                allowTrainerWithoutTraineeAccount = true
+                erikoistujanYliopistoId = yliopistoId,
+                salliKouluttajaIlmanErikoistujatilia = true
             )
             val combinedContent = (erikoistuvat.content + kouluttajat.content).distinctBy { it.kayttajaId }
             return PageImpl(combinedContent, pageable, erikoistuvat.totalElements + kouluttajat.totalElements)
