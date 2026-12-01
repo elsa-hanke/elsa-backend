@@ -209,7 +209,7 @@ class SamlFilterChainIT {
     }
 
     private fun assertSamlUrl(html: String, expectedUrl: String): String {
-        val encoded = Regex("name=\"SAMLRequest\" type=\"hidden\" value=\"([^\"]+)\"")
+        val encoded = Regex("""name="SAMLRequest" type="hidden" value="([^"]+)"""")
             .find(html)?.groupValues?.get(1)
         val xml = String(Base64.getDecoder().decode(requireNotNull(encoded)))
         assertThat(xml).contains(expectedUrl)

@@ -124,12 +124,12 @@ class ValmistumispyyntoNotificationTest {
         ilmoitusService.lahetaIlmoitusPalautuksesta(pyynto, ilmoitaYliopistolle = true)
 
         verify(mailService).sendEmailFromTemplate(
-            user, listOf(), "valmistumispyyntoPalautettuErikoistuja.html",
+            user, emptyList(), "valmistumispyyntoPalautettuErikoistuja.html",
             "email.valmistumispyyntoPalautettuErikoistuja.title", emptyArray(), emptyMap()
         )
         val name = user.getName()
         verify(mailService).sendEmailFromTemplate(
-            "opintohallinto@example.test", listOf(),
+            "opintohallinto@example.test", emptyList(),
             if (yek) "valmistumispyyntoPalautettuMuutYek.html" else "valmistumispyyntoPalautettuMuut.html",
             "email.valmistumispyyntoPalautettuMuut.title", arrayOf(name), mapOf(MailProperty.NAME to name)
         )

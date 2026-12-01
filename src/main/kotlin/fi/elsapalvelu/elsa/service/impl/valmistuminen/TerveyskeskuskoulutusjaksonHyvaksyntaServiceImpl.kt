@@ -345,7 +345,7 @@ class TerveyskeskuskoulutusjaksonHyvaksyntaServiceImpl(
                 to = hyvaksynta.opintooikeus?.erikoistuvaLaakari?.kayttaja?.user?.email,
                 templateName = "tkkjaksonHyvaksymishakemusPalautettu.html",
                 titleKey = "email.tkkjaksonhyvaksymishakemuspalautettu.title",
-                properties = mapOf()
+                properties = emptyMap()
             )
         }
 
@@ -413,7 +413,7 @@ class TerveyskeskuskoulutusjaksonHyvaksyntaServiceImpl(
                 to = hyvaksynta.opintooikeus?.erikoistuvaLaakari?.kayttaja?.user?.email,
                 templateName = "tkkjaksonHyvaksymishakemusPalautettu.html",
                 titleKey = "email.tkkjaksonhyvaksymishakemuspalautettu.title",
-                properties = mapOf()
+                properties = emptyMap()
             )
         }
 

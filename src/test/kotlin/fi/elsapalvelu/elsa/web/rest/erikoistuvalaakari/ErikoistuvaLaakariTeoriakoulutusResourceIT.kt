@@ -224,8 +224,7 @@ class ErikoistuvaLaakariTeoriakoulutusResourceIT {
         user = KayttajaResourceWithMockUserIT.createEntity()
         em.persist(user)
         em.flush()
-        val userDetails = mapOf<String, List<Any>>(
-        )
+        val userDetails = emptyMap<String, List<Any>>()
         val authorities = listOf(SimpleGrantedAuthority(ERIKOISTUVA_LAAKARI))
         val authentication = Saml2Authentication(
             testSamlPrincipal(user.id, userDetails),
@@ -713,8 +712,7 @@ class ErikoistuvaLaakariTeoriakoulutusResourceIT {
         user = KayttajaResourceWithMockUserIT.createEntity()
         em.persist(user)
         em.flush()
-        val userDetails = mapOf<String, List<Any>>(
-        )
+        val userDetails = emptyMap<String, List<Any>>()
         val authorities = listOf(SimpleGrantedAuthority(ERIKOISTUVA_LAAKARI))
         val authentication = Saml2Authentication(
             testSamlPrincipal(user.id, userDetails),
@@ -792,7 +790,7 @@ class ErikoistuvaLaakariTeoriakoulutusResourceIT {
                 em.persist(erikoistuvaLaakari)
                 em.flush()
             } else {
-                erikoistuvaLaakari = em.findAll(ErikoistuvaLaakari::class).get(0)
+                erikoistuvaLaakari = em.findAll(ErikoistuvaLaakari::class)[0]
             }
             teoriakoulutus.opintooikeus = erikoistuvaLaakari.getOpintooikeusKaytossa()
 

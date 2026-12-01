@@ -20,13 +20,13 @@ data class KayttajahallintaErikoistujaJaKouluttajaListItemDTO(
     var syntymaaika: LocalDate? = null,
 
     @get: NotNull
-    var yliopistotAndErikoisalat: List<KayttajahallintaYliopistoErikoisalaDTO> = listOf(),
+    var yliopistotAndErikoisalat: List<KayttajahallintaYliopistoErikoisalaDTO> = emptyList(),
 
     @get: NotNull
     var kayttajatilinTila: KayttajatilinTila? = null,
 
     @get: NotNull
-    var authorities: List<String>? = listOf(),
+    var authorities: List<String>? = emptyList(),
 
     @get: NotNull
     var sahkoposti: String,

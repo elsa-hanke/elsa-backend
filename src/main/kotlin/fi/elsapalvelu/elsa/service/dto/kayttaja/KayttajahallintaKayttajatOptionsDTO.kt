@@ -5,7 +5,7 @@ import java.io.Serializable
 import fi.elsapalvelu.elsa.service.dto.perustiedot.ErikoisalaDTO
 class KayttajahallintaKayttajatOptionsDTO(
 
-    var erikoisalat: Set<ErikoisalaDTO>? = setOf()
+    var erikoisalat: Set<ErikoisalaDTO>? = emptySet()
 
 ): Serializable {
     companion object {

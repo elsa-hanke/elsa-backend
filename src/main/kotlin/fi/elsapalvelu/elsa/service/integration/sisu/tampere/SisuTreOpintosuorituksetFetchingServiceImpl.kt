@@ -40,7 +40,7 @@ class SisuTreOpintosuorituksetFetchingServiceImpl(
     override suspend fun fetchOpintosuoritukset(hetu: String): OpintosuorituksetPersistenceDTO? {
         val endpointUrl =
             "${applicationProperties.getSecurity().getSisuTre().endpointUrl.required()}/attainments"
-        val postBody = "{\"id\": \"$hetu\"}"
+        val postBody = """{"id": "$hetu"}"""
         val request = Request.Builder().url(endpointUrl).post(postBody.toRequestBody()).build()
         try {
             return sisuTreClientBuilder.okHttpClient().newCall(request).execute().use { response ->

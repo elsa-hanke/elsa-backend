@@ -211,7 +211,7 @@ class ValmistumispyyntoHyvaksyntaConcurrencyIT : ValmistumispyyntoHyvaksyntaItBa
     fun updateValmistumispyyntoByHyvaksyjaUserId_whenUnauthorizedPersonTriesDuringApproval_isRefusedAndDoesNotDisturbRunningApproval() {
         val valmistumispyyntoId = initTestInTransaction()
         val gate = gateFirstArchivingCall()
-        val unauthorizedAuthentication = Saml2Authentication(testSamlPrincipal(anotherVastuuhenkilo.user!!.id, mapOf()), "test",
+        val unauthorizedAuthentication = Saml2Authentication(testSamlPrincipal(anotherVastuuhenkilo.user!!.id, emptyMap()), "test",
             listOf(SimpleGrantedAuthority(VASTUUHENKILO))
         )
 

@@ -45,7 +45,7 @@ data class TyoskentelyjaksoDTO(
 
     var asiakirjat: MutableSet<AsiakirjaDTO>? = mutableSetOf(),
 
-    var poissaolot: List<KeskeytysaikaDTO>? = listOf(),
+    var poissaolot: List<KeskeytysaikaDTO>? = emptyList(),
 
     var liitettyTerveyskeskuskoulutusjaksoon: Boolean? = null
 

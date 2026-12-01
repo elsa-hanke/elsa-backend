@@ -128,7 +128,7 @@ class DynastyDeliveryTest {
         assertThat(requests.map { it.path }).noneMatch { it?.endsWith("/tasks") == true }
         val bodies = requests.filter { it.path == "/api/v1/documents" }.map { it.body.readUtf8() }
         assertThat(bodies).hasSize(4)
-        assertThat(bodies[0]).contains("name=\"file\"; filename=\"file0.pdf\"", "UTUvalmistumispaiva", "Confirmed regulation")
+        assertThat(bodies[0]).contains("""name="file"; filename="file0.pdf"""", "UTUvalmistumispaiva", "Confirmed regulation")
         val summaryMetadata = mapper.dynastyMultipartJson(bodies[0], "metaData")
         bodies.drop(1).forEach { body ->
             val options = mapper.dynastyMultipartJson(body, "caseAttachmentOptions")

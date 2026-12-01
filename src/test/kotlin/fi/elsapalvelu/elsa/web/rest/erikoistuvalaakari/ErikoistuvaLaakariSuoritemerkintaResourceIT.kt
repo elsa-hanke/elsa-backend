@@ -178,7 +178,7 @@ class ErikoistuvaLaakariSuoritemerkintaResourceIT {
         val id = suoritemerkinta.id
         assertNotNull(id)
 
-        val opintooikeus = em.findAll(Opintooikeus::class).get(0)
+        val opintooikeus = em.findAll(Opintooikeus::class)[0]
 
         restSuoritemerkintaMockMvc.perform(
             get(
@@ -250,7 +250,7 @@ class ErikoistuvaLaakariSuoritemerkintaResourceIT {
                 .with(csrf())
         ).andExpect(status().isOk)
 
-        val opintooikeus = em.findAll(Opintooikeus::class).get(0)
+        val opintooikeus = em.findAll(Opintooikeus::class)[0]
         val suoritemerkintaList = suoritemerkintaRepository.findAll()
         assertThat(suoritemerkintaList).hasSize(databaseSizeBeforeUpdate)
         val testSuoritemerkinta = suoritemerkintaList[suoritemerkintaList.size - 1]
@@ -498,8 +498,7 @@ class ErikoistuvaLaakariSuoritemerkintaResourceIT {
         user = KayttajaResourceWithMockUserIT.createEntity()
         em.persist(user)
         em.flush()
-        val userDetails = mapOf<String, List<Any>>(
-        )
+        val userDetails = emptyMap<String, List<Any>>()
         val authorities = listOf(SimpleGrantedAuthority(ERIKOISTUVA_LAAKARI))
         val authentication = Saml2Authentication(
             testSamlPrincipal(user.id, userDetails),

@@ -32,9 +32,9 @@ data class SuoritusarviointiByKokonaisuusDTO(
 
     var tyoskentelyjakso: TyoskentelyjaksoDTO? = null,
 
-    var arviointiAsiakirjat: List<AsiakirjaDTO>? = listOf(),
+    var arviointiAsiakirjat: List<AsiakirjaDTO>? = emptyList(),
 
-    var itsearviointiAsiakirjat: List<AsiakirjaDTO>? = listOf()
+    var itsearviointiAsiakirjat: List<AsiakirjaDTO>? = emptyList()
 
 ) : Serializable {
 
