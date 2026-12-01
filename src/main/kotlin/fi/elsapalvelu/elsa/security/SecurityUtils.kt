@@ -34,7 +34,7 @@ fun extractPrincipal(authentication: Authentication?): String? {
 fun getRolesFromClaims(claims: Map<String, Any>): Collection<String> {
     return claims.getOrDefault(
         "groups",
-        claims.getOrDefault("roles", listOf<String>())
+        claims.getOrDefault("roles", emptyList<String>())
     ) as Collection<String>
 }
 

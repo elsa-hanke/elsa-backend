@@ -557,7 +557,7 @@ open class KayttajahallintaResource(
             User(email = kayttajahallintaKayttajaDTO.sahkoposti),
             templateName = "uusiVastuuhenkilo.html",
             titleKey = "email.uusiVastuuhenkilo.title",
-            properties = mapOf()
+            properties = emptyMap()
         )
 
         return ResponseEntity.created(URI("/api/${resolveRolePath(principal)}/vastuuhenkilot/${result.kayttaja?.id}"))

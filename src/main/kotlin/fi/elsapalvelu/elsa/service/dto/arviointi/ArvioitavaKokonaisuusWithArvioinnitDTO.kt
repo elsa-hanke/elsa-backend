@@ -22,7 +22,7 @@ data class ArvioitavaKokonaisuusWithArvioinnitDTO(
 
     var voimassaoloLoppuu: LocalDate? = null,
 
-    var suoritusarvioinnit: List<SuoritusarviointiByKokonaisuusDTO?>? = listOf()
+    var suoritusarvioinnit: List<SuoritusarviointiByKokonaisuusDTO?>? = emptyList()
 
 ) : Serializable {
 

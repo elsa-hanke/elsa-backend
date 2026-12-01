@@ -6,11 +6,11 @@ import java.util.*
 import fi.elsapalvelu.elsa.service.dto.arviointi.ArviointiasteikkoDTO
 class SuoritteetTableDTO(
 
-    var suoritteenKategoriat: Set<SuoritteenKategoriaDTO> = setOf(),
+    var suoritteenKategoriat: Set<SuoritteenKategoriaDTO> = emptySet(),
 
-    var aiemmatKategoriat: Set<SuoritteenKategoriaDTO> = setOf(),
+    var aiemmatKategoriat: Set<SuoritteenKategoriaDTO> = emptySet(),
 
-    var suoritemerkinnat: Set<SuoritemerkintaDTO> = setOf(),
+    var suoritemerkinnat: Set<SuoritemerkintaDTO> = emptySet(),
 
     var arviointiasteikko: ArviointiasteikkoDTO? = null
 

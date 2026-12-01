@@ -114,7 +114,7 @@ class VastuuhenkiloValmistumispyyntoResourceIT : ResourceIntegrationTestBase() {
 
     @Test
     fun getValmistumispyynnotWithoutTehtavatDefined() {
-        initTest(listOf())
+        initTest(emptyList())
         val valmistumispyynto = ValmistumispyyntoHelper.createValmistumispyyntoOdottaaArviointia(opintooikeus)
         em.persist(valmistumispyynto)
         testMockMvc.perform(get("$ENDPOINT_BASE_URL${VALMISTUMISPYYNNOT_ENDPOINT}&avoin=true"))
@@ -475,7 +475,7 @@ class VastuuhenkiloValmistumispyyntoResourceIT : ResourceIntegrationTestBase() {
 
     @Test
     fun getValmistumispyyntoWithoutTehtavatDefined() {
-        initTest(listOf())
+        initTest(emptyList())
         val valmistumispyynto = ValmistumispyyntoHelper.createValmistumispyyntoOdottaaArviointia(opintooikeus)
         em.persist(valmistumispyynto)
         testMockMvc.perform(get("$ENDPOINT_BASE_URL$VALMISTUMISPYYNNON_ARVIOINTI_ENDPOINT/${valmistumispyynto.id}")).andExpect(status().is5xxServerError)
@@ -500,7 +500,7 @@ class VastuuhenkiloValmistumispyyntoResourceIT : ResourceIntegrationTestBase() {
 
     @Test
     fun tryToAckValmistumispyyntoWithoutTehtavatDefined() {
-        initTest(listOf())
+        initTest(emptyList())
         val valmistumispyynto = ValmistumispyyntoHelper.createValmistumispyyntoOdottaaArviointia(opintooikeus)
         em.persist(valmistumispyynto)
         val valmistumispyyntoFormDTO = ValmistumispyyntoOsaamisenArviointiFormDTO(true)
@@ -666,7 +666,7 @@ class VastuuhenkiloValmistumispyyntoResourceIT : ResourceIntegrationTestBase() {
         val vastuuhenkiloUser = KayttajaResourceWithMockUserIT.createEntity()
         em.persist(vastuuhenkiloUser)
         val authorities = listOf(SimpleGrantedAuthority(VASTUUHENKILO))
-        val authentication = Saml2Authentication(testSamlPrincipal(vastuuhenkiloUser.id, mapOf<String, List<Any>>()), "test", authorities)
+        val authentication = Saml2Authentication(testSamlPrincipal(vastuuhenkiloUser.id, emptyMap<String, List<Any>>()), "test", authorities)
         TestSecurityContextHolder.getContext().authentication = authentication
         erikoistuvaLaakari = initErikoistuvaLaakari()
         opintooikeus = erikoistuvaLaakari.getOpintooikeusKaytossa()!!

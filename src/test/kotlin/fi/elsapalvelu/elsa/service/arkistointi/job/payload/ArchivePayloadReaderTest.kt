@@ -122,17 +122,17 @@ class ArchivePayloadReaderTest {
         @JvmStatic
         fun invalidPayloads(): Stream<String> = Stream.of(
             "", "{", "null", "[]",
-            PAYLOAD.replace("\"opintooikeusId\": 11", "\"opintooikeusId\": \"11\""),
+            PAYLOAD.replace("\"opintooikeusId\": 11", """"opintooikeusId": "11""""),
             PAYLOAD.replace("\"opintooikeusId\": 11", "\"opintooikeusId\": 1.5"),
             PAYLOAD.replace("\"opintooikeusId\": 11", "\"opintooikeusId\": 9223372036854775808"),
             PAYLOAD.replace("\"opintooikeusId\": 11", "\"opintooikeusId\": null"),
             PAYLOAD.replace("\"opintooikeusId\": 11", "\"opintooikeusId\": 0"),
             PAYLOAD.replace("\"caseId\": 42", "\"caseId\": false"),
-            PAYLOAD.replace("\"yek\": false", "\"yek\": \"false\""),
+            PAYLOAD.replace("\"yek\": false", """"yek": "false""""),
             PAYLOAD.replace("\"yek\": false", "\"yek\": 0"),
-            PAYLOAD.replace("\"approvalDate\": \"2024-12-31\"", "\"approvalDate\": null"),
+            PAYLOAD.replace(""""approvalDate": "2024-12-31"""", "\"approvalDate\": null"),
             PAYLOAD.replace("2024-12-31", "Private invalid date"),
-            PAYLOAD.replace("\"firstName\": \"Private\"", "\"firstName\": 123"),
+            PAYLOAD.replace(""""firstName": "Private"""", "\"firstName\": 123"),
             PAYLOAD.replace("\"documents\": [", "\"missingDocuments\": ["),
             PAYLOAD.replace("YHTEENVETO", "Private invalid record type")
         )

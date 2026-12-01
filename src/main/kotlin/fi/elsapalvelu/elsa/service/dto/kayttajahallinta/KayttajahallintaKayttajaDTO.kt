@@ -21,9 +21,9 @@ data class KayttajahallintaKayttajaDTO(
 
     var eppn: String? = null,
 
-    var yliopistotAndErikoisalat: Set<KayttajaYliopistoErikoisalaDTO> = setOf(),
+    var yliopistotAndErikoisalat: Set<KayttajaYliopistoErikoisalaDTO> = emptySet(),
 
-    var reassignedTehtavat: Set<ReassignedVastuuhenkilonTehtavaDTO> = setOf()
+    var reassignedTehtavat: Set<ReassignedVastuuhenkilonTehtavaDTO> = emptySet()
 
 ) : Serializable {
     override fun toString() = "KayttajahallintaKayttajaDTO"

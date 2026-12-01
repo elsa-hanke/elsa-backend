@@ -67,7 +67,7 @@ data class KoejaksonVastuuhenkilonArvioDTO(
 
     var tila: KoejaksoTila? = null,
 
-    var asiakirjat: List<AsiakirjaDTO>? = listOf(),
+    var asiakirjat: List<AsiakirjaDTO>? = emptyList(),
 
     var arkistoitava: Boolean? = null
 

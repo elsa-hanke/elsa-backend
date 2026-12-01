@@ -14,7 +14,7 @@ data class UusiSuoritemerkintaDTO(
 
     var tyoskentelyjaksoId: Long? = null,
 
-    var suoritteet: List<SuoritemerkinnanSuoriteDTO>? = listOf(),
+    var suoritteet: List<SuoritemerkinnanSuoriteDTO>? = emptyList(),
 
     var arviointiasteikko: ArviointiasteikkoDTO? = null
 

@@ -30,10 +30,10 @@ class RichTextHtmlSanitizerTest {
     @Test
     fun `preserves editor formatting tables links and Finnish entities without double escaping`() {
         val html = "<h2>Hyvää &amp; tärkeää</h2><p><strong>Uutinen</strong><br /><em>teksti</em></p>" +
-            "<ul><li>yksi</li></ul><ol start=\"2\"><li>kaksi</li></ol>" +
-            "<table><tbody><tr><th scope=\"col\">Otsikko</th><td colspan=\"2\">Solu</td></tr></tbody></table>" +
-            "<a href=\"https://example.org\" title=\"Linkki\">https</a>" +
-            "<a href=\"mailto:test@example.org\">mail</a><a href=\"/ohje\">relative</a>"
+            """<ul><li>yksi</li></ul><ol start="2"><li>kaksi</li></ol>""" +
+            """<table><tbody><tr><th scope="col">Otsikko</th><td colspan="2">Solu</td></tr></tbody></table>""" +
+            """<a href="https://example.org" title="Linkki">https</a>""" +
+            """<a href="mailto:test@example.org">mail</a><a href="/ohje">relative</a>"""
         val sanitized = RichTextHtmlSanitizer.sanitize(html)
         assertThat(sanitized).isEqualTo(html.replace("test@example.org", "test&#64;example.org"))
         assertThat(RichTextHtmlSanitizer.sanitize(sanitized)).isEqualTo(sanitized)

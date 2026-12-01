@@ -73,7 +73,7 @@ class SuoriteServiceImpl(
             return suoriteRepository.findAllByValid(
                 it.osaamisenArvioinninOppaanPvm ?: LocalDate.now(clock)
             ).map(suoriteMapper::toDto)
-        } ?: listOf()
+        } ?: emptyList()
     }
 
     @Transactional(readOnly = true)

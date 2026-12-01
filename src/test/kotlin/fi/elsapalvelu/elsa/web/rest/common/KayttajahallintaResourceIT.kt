@@ -281,8 +281,8 @@ class KayttajahallintaResourceIT : ResourceIntegrationTestBase() {
         val kayttajahallintaErikoistuvaLaakariDTO = KayttajahallintaResourceHelper.getDefaultErikoistuvaLaakariDTO()
         kayttajahallintaErikoistuvaLaakariDTO.yliopistoId = yliopisto.id
         kayttajahallintaErikoistuvaLaakariDTO.erikoisalaId = createPersistedErikoisala().id
-        kayttajahallintaErikoistuvaLaakariDTO.asetusId = em.findAll(Asetus::class).get(0).id
-        kayttajahallintaErikoistuvaLaakariDTO.opintoopasId = em.findAll(Opintoopas::class).get(0).id
+        kayttajahallintaErikoistuvaLaakariDTO.asetusId = em.findAll(Asetus::class)[0].id
+        kayttajahallintaErikoistuvaLaakariDTO.opintoopasId = em.findAll(Opintoopas::class)[0].id
 
         testMockMvc.perform(post("/api/$VIRKAILIJA_ROLE_PATH/erikoistuvat-laakarit").contentType(APPLICATION_JSON)
                 .content(convertObjectToJsonBytes(kayttajahallintaErikoistuvaLaakariDTO)).with(SecurityMockMvcRequestPostProcessors.csrf())).andExpect(status().isCreated)
@@ -830,7 +830,7 @@ class KayttajahallintaResourceIT : ResourceIntegrationTestBase() {
         yliopisto = persistYliopisto(DEFAULT_YLIOPISTO)
         val user = KayttajaResourceWithMockUserIT.createEntity(authority = Authority(role))
         persistAndFlush(user)
-        val authentication = Saml2Authentication(testSamlPrincipal(user.id, mapOf<String, List<Any>>()), "test", listOf(SimpleGrantedAuthority(role)))
+        val authentication = Saml2Authentication(testSamlPrincipal(user.id, emptyMap<String, List<Any>>()), "test", listOf(SimpleGrantedAuthority(role)))
 
         val kayttaja = KayttajaHelper.createEntity(em, user)
         if (role == OPINTOHALLINNON_VIRKAILIJA) {

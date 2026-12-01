@@ -384,8 +384,7 @@ class VastuuhenkiloTerveyskeskuskoulutusjaksoResourceIT {
             KayttajaResourceWithMockUserIT.createEntity(authority = Authority(name = VASTUUHENKILO))
         em.persist(user)
         em.flush()
-        val userDetails = mapOf<String, List<Any>>(
-        )
+        val userDetails = emptyMap<String, List<Any>>()
         val authorities = listOf(SimpleGrantedAuthority(VASTUUHENKILO))
         val authentication = Saml2Authentication(
             testSamlPrincipal(user.id, userDetails),

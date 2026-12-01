@@ -44,7 +44,7 @@ class VirkailijaValmistumispyyntoResource(
                 user.id.required(),
                 criteria,
                 criteria.erikoisalaId?.let { listOf(it.equals) }.orEmpty(),
-                if (criteria.erikoisalaId?.equals == YEK_ERIKOISALA_ID) listOf() else listOf(YEK_ERIKOISALA_ID),
+                if (criteria.erikoisalaId?.equals == YEK_ERIKOISALA_ID) emptyList() else listOf(YEK_ERIKOISALA_ID),
                 pageable
             )
 

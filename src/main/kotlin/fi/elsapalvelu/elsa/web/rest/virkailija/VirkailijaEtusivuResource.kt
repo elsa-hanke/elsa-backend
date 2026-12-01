@@ -106,7 +106,7 @@ class VirkailijaEtusivuResource(
             valmistumispyyntoService.findAllForVirkailijaByCriteria(
                 user.id.required(),
                 NimiErikoisalaAndAvoinCriteria(avoin = true),
-                listOf(),
+                emptyList(),
                 listOf(YEK_ERIKOISALA_ID),
                 Pageable.unpaged()
             ).content
@@ -123,7 +123,7 @@ class VirkailijaEtusivuResource(
                 user.id.required(),
                 NimiErikoisalaAndAvoinCriteria(avoin = true),
                 listOf(YEK_ERIKOISALA_ID),
-                listOf(),
+                emptyList(),
                 Pageable.unpaged()
             ).content
         )

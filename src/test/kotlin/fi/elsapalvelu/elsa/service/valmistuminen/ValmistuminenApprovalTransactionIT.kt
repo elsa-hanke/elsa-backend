@@ -95,7 +95,7 @@ class ValmistuminenApprovalTransactionIT : ResourceIntegrationTestBase() {
 
         val authorities = listOf(SimpleGrantedAuthority(VASTUUHENKILO))
         val authentication = Saml2Authentication(
-            testSamlPrincipal(vastuuhenkiloUser.id, mapOf()),
+            testSamlPrincipal(vastuuhenkiloUser.id, emptyMap()),
             "test",
             authorities
         )

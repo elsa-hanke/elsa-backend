@@ -15,7 +15,7 @@ class TransactionalMailService(
 
     fun sendEmailFromTemplate(
         user: User,
-        cc: List<String>? = listOf(),
+        cc: List<String>? = emptyList(),
         templateName: String,
         titleKey: String,
         titleProperties: Array<String> = emptyArray(),
@@ -26,7 +26,7 @@ class TransactionalMailService(
 
     fun sendEmailFromTemplate(
         to: String?,
-        cc: List<String>? = listOf(),
+        cc: List<String>? = emptyList(),
         templateName: String,
         titleKey: String,
         titleProperties: Array<String> = emptyArray(),
@@ -37,7 +37,7 @@ class TransactionalMailService(
 
     fun sendFeedbackEmail(
         to: String,
-        cc: List<String>? = listOf(),
+        cc: List<String>? = emptyList(),
         templateName: String,
         properties: Map<MailProperty, String>
     ) = afterCommit {

@@ -21,7 +21,7 @@ data class ArviointityokaluDTO(
 
     var kategoria: ArviointityokaluKategoria? = null,
 
-    var kysymykset: List<ArviointityokaluKysymysDTO>? = listOf(),
+    var kysymykset: List<ArviointityokaluKysymysDTO>? = emptyList(),
 
     var tila: ArviointityokalunTila? = null,
 

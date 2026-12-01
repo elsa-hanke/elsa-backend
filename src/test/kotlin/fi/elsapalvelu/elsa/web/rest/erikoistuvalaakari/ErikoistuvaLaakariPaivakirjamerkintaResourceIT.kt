@@ -132,8 +132,7 @@ class ErikoistuvaLaakariPaivakirjamerkintaResourceIT {
         user = KayttajaResourceWithMockUserIT.createEntity()
         em.persist(user)
         em.flush()
-        val userDetails = mapOf<String, List<Any>>(
-        )
+        val userDetails = emptyMap<String, List<Any>>()
         val authorities = listOf(SimpleGrantedAuthority(ERIKOISTUVA_LAAKARI))
         val authentication = Saml2Authentication(
             testSamlPrincipal(user.id, userDetails),
@@ -551,8 +550,7 @@ class ErikoistuvaLaakariPaivakirjamerkintaResourceIT {
         user = KayttajaResourceWithMockUserIT.createEntity()
         em.persist(user)
         em.flush()
-        val userDetails = mapOf<String, List<Any>>(
-        )
+        val userDetails = emptyMap<String, List<Any>>()
         val authorities = listOf(SimpleGrantedAuthority(ERIKOISTUVA_LAAKARI))
         val authentication = Saml2Authentication(
             testSamlPrincipal(user.id, userDetails),

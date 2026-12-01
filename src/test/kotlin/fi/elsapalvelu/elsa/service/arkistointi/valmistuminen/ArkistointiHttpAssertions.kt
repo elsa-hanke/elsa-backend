@@ -30,7 +30,7 @@ internal fun assertArchiveDocumentHttpFailure(
 ): ArkistointiAsiakirjaException {
     val root = LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME) as Logger
     val appender = ListAppender<ILoggingEvent>().also { it.start(); root.addAppender(it) }
-    val auth = Saml2Authentication(testSamlPrincipal(approverId, mapOf()), "test",
+    val auth = Saml2Authentication(testSamlPrincipal(approverId, emptyMap()), "test",
         listOf(SimpleGrantedAuthority(VASTUUHENKILO)))
     try {
         val response = mvc.perform(put("/api/vastuuhenkilo/valmistumispyynnon-hyvaksynta/{id}", requestId)

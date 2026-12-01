@@ -10,7 +10,7 @@ data class KayttajahallintaErikoistuvaLaakariUpdateDTO(
     @get: Email
     var sahkoposti: String,
 
-    var opintooikeudet: List<KayttajahallintaOpintooikeusDTO>? = listOf()
+    var opintooikeudet: List<KayttajahallintaOpintooikeusDTO>? = emptyList()
 
 ) : Serializable {
     override fun toString() = "KayttajahallintaErikoistuvaLaakariUpdateDTO"

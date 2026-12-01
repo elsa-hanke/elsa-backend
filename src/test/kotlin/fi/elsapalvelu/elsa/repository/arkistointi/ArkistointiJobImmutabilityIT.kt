@@ -78,7 +78,7 @@ class ArkistointiJobImmutabilityIT {
         "id ; gen_random_uuid()",
         "university ; 'HELSINGIN_YLIOPISTO'",
         "case_type ; 'SOPIMUS'",
-        "payload ; '{\"private\":\"changed\"}'",
+        """payload ; '{"private":"changed"}'""",
         "job_key ; 'changed-' || id::text",
         "created_at ; created_at - interval '1 day'",
         "expected_document_count ; expected_document_count + 1"

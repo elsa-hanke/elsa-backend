@@ -54,7 +54,7 @@ class TurkuDynastyMetadataMapperTest {
         val identity = """"UTUetunimi":"Maija","UTUsukunimi":"Meikäläinen","UTUtiedekunta":"Lääketieteellinen tiedekunta",
             "UTUkoulutusohjelma":"${documents[0].path("AD").path("UTUkoulutusohjelma").asText()}","UTUpaaaine":"Akuuttilääketiede""""
         assertThat(attachment.path("AD")).isEqualTo(mapper.readTree("{$identity}"))
-        assertThat(certificate.path("AD")).isEqualTo(mapper.readTree("{$identity,\"UTUlaillistamispaiva\":\"2019-01-01\"}"))
+        assertThat(certificate.path("AD")).isEqualTo(mapper.readTree("""{$identity,"UTUlaillistamispaiva":"2019-01-01"}"""))
     }
 
     @Test fun `koejakso maps secrecy dates and leaves retention to TOS`() {
