@@ -603,9 +603,11 @@ open class KayttajahallintaResource(
 
     @PatchMapping("/yhdista-kayttajatilit")
     fun yhdistaKayttajatilit(
-        @Valid @RequestBody kayttajienYhdistaminenDto: KayttajienYhdistaminenDTO
+        @Valid @RequestBody kayttajienYhdistaminenDto: KayttajienYhdistaminenDTO,
+        principal: Principal?
     ): List<KayttajienYhdistaminenResult> {
-        return kayttajienYhdistaminenService.yhdistaKayttajatilit(kayttajienYhdistaminenDto)
+        val yhdistaja = userService.getAuthenticatedUser(principal)
+        return kayttajienYhdistaminenService.yhdistaKayttajatilit(kayttajienYhdistaminenDto, yhdistaja)
     }
 
     private fun getYliopistotByRole(user: UserDTO): MutableSet<YliopistoDTO> {

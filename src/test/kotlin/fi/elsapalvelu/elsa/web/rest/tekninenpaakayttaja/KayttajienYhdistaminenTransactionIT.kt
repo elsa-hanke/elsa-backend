@@ -1,6 +1,10 @@
 package fi.elsapalvelu.elsa.web.rest.tekninenpaakayttaja
 
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import fi.elsapalvelu.elsa.ElsaBackendApp
+import fi.elsapalvelu.elsa.audit.AuditLoggingWrapper
 import fi.elsapalvelu.elsa.domain.arviointi.Arviointityokalu
 import fi.elsapalvelu.elsa.domain.arviointi.ArviointityokalunTila
 import fi.elsapalvelu.elsa.domain.kayttaja.Authority
@@ -8,9 +12,12 @@ import fi.elsapalvelu.elsa.domain.kayttaja.Kayttaja
 import fi.elsapalvelu.elsa.domain.kayttaja.User
 import fi.elsapalvelu.elsa.domain.kayttaja.VerificationToken
 import fi.elsapalvelu.elsa.repository.koejakso.KoejaksonValiarviointiRepository
+import fi.elsapalvelu.elsa.security.ADMIN
 import fi.elsapalvelu.elsa.security.ERIKOISTUVA_LAAKARI
 import fi.elsapalvelu.elsa.security.KOULUTTAJA
+import fi.elsapalvelu.elsa.security.OPINTOHALLINNON_VIRKAILIJA
 import fi.elsapalvelu.elsa.security.TEKNINEN_PAAKAYTTAJA
+import fi.elsapalvelu.elsa.security.VASTUUHENKILO
 import fi.elsapalvelu.elsa.service.dto.kayttajahallinta.KayttajienYhdistaminenDTO
 import fi.elsapalvelu.elsa.web.rest.common.KayttajaResourceWithMockUserIT
 import fi.elsapalvelu.elsa.web.rest.convertObjectToJsonBytes
@@ -21,7 +28,11 @@ import org.hamcrest.Matchers
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mockito.doThrow
+import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
@@ -55,21 +66,23 @@ class KayttajienYhdistaminenTransactionIT {
     @MockitoSpyBean
     private lateinit var midtermRepository: KoejaksonValiarviointiRepository
 
-    private lateinit var retained: Kayttaja
-    private lateinit var source: Kayttaja
-    private lateinit var admin: Kayttaja
+    private lateinit var sailytettavaKayttaja: Kayttaja
+    private lateinit var poistettavaKayttaja: Kayttaja
+    private lateinit var paakayttaja: Kayttaja
     private lateinit var tool: Arviointityokalu
     private lateinit var token: VerificationToken
+    private val auditLogger = LoggerFactory.getLogger(AuditLoggingWrapper::class.java) as Logger
+    private val auditEvents = ListAppender<ILoggingEvent>()
 
     @BeforeEach
     fun setupCommittedFixture() {
         transactionTemplate.executeWithoutResult {
-            retained = createAccount(ERIKOISTUVA_LAAKARI)
-            source = createAccount(KOULUTTAJA)
-            admin = createAccount(TEKNINEN_PAAKAYTTAJA)
-            token = VerificationToken(user = source.user).also { verificationToken -> em.persist(verificationToken) }
+            sailytettavaKayttaja = luoKayttaja(ERIKOISTUVA_LAAKARI)
+            poistettavaKayttaja = luoKayttaja(KOULUTTAJA)
+            paakayttaja = luoKayttaja(TEKNINEN_PAAKAYTTAJA)
+            token = VerificationToken(user = poistettavaKayttaja.user).also { verificationToken -> em.persist(verificationToken) }
             tool = Arviointityokalu(
-                kayttaja = source,
+                kayttaja = poistettavaKayttaja,
                 nimi = "Tool belonging to the source account",
                 tila = ArviointityokalunTila.JULKAISTU,
                 luontiaika = Instant.parse("2025-01-15T10:00:00Z"),
@@ -77,23 +90,27 @@ class KayttajienYhdistaminenTransactionIT {
             ).also { evaluationTool -> em.persist(evaluationTool) }
         }
         TestSecurityContextHolder.getContext().authentication = Saml2Authentication(
-            testSamlPrincipal(admin.user!!.id, emptyMap()),
+            testSamlPrincipal(paakayttaja.user!!.id, emptyMap()),
             "test",
             listOf(SimpleGrantedAuthority(TEKNINEN_PAAKAYTTAJA))
         )
+        auditEvents.start()
+        auditLogger.addAppender(auditEvents)
     }
 
     @AfterEach
     fun cleanupCommittedFixture() {
+        auditLogger.detachAppender(auditEvents)
+        auditEvents.stop()
         transactionTemplate.executeWithoutResult {
             em.find(Arviointityokalu::class.java, tool.id)?.let { evaluationTool -> em.remove(evaluationTool) }
             em.find(VerificationToken::class.java, token.id)?.let { verificationToken -> em.remove(verificationToken) }
             em.flush()
-            listOf(source, retained, admin).forEach { account ->
+            listOf(poistettavaKayttaja, sailytettavaKayttaja, paakayttaja).forEach { account ->
                 em.find(Kayttaja::class.java, account.id)?.let { em.remove(it) }
             }
             em.flush()
-            listOf(source, retained, admin).forEach { account ->
+            listOf(poistettavaKayttaja, sailytettavaKayttaja, paakayttaja).forEach { account ->
                 em.find(User::class.java, account.user!!.id)?.let { em.remove(it) }
             }
         }
@@ -102,29 +119,81 @@ class KayttajienYhdistaminenTransactionIT {
 
     @Test
     fun shouldCommitTheMergeAndMakeItVisibleInANewTransaction() {
-        mergeAccounts("committed.merge@example.com")
+        yhdistaKayttajatilit("committed.merge@example.com")
             .andExpect(status().isOk)
             .andExpect(jsonPath("$[*].onnistui").value(Matchers.everyItem(Matchers.equalTo(true))))
 
         transactionTemplate.executeWithoutResult {
-            assertThat(em.find(Kayttaja::class.java, source.id)).isNull()
-            assertThat(em.find(User::class.java, source.user!!.id)).isNull()
+            assertThat(em.find(Kayttaja::class.java, poistettavaKayttaja.id)).isNull()
+            assertThat(em.find(User::class.java, poistettavaKayttaja.user!!.id)).isNull()
             assertThat(em.find(VerificationToken::class.java, token.id)).isNull()
-            val saved = em.find(User::class.java, retained.user!!.id)
+            val saved = em.find(User::class.java, sailytettavaKayttaja.user!!.id)
             assertThat(saved.email).isEqualTo("committed.merge@example.com")
             assertThat(saved.authorities.map { authority -> authority.name }).containsExactlyInAnyOrder(ERIKOISTUVA_LAAKARI, KOULUTTAJA)
-            assertThat(em.find(Arviointityokalu::class.java, tool.id).kayttaja?.id).isEqualTo(retained.id)
+            assertThat(em.find(Arviointityokalu::class.java, tool.id).kayttaja?.id).isEqualTo(sailytettavaKayttaja.id)
         }
+        assertThat(yhdistamisenAuditViestit()).containsExactly(
+            "Käyttäjätilit yhdistetty: yhdistäjä ${paakayttaja.user!!.id}, säilytetty ${sailytettavaKayttaja.id}, poistettu ${poistettavaKayttaja.id}"
+        )
     }
 
     @Test
     fun shouldRollBackDeletedAccountsAndTransferredReferencesWhenTheFinalEmailWriteFails() {
         // DTO validation accepts this value. The User column/validation rejects it at flush/commit,
         // after the service has transferred references and explicitly flushed the source deletion.
-        mergeAccounts("a".repeat(255) + "@example.com")
+        yhdistaKayttajatilit("a".repeat(255) + "@example.com")
             .andExpect(status().is5xxServerError)
 
-        assertOriginalAccountsRemain()
+        varmistaEttaAlkuperaisetTilitSailyivat()
+        assertThat(yhdistamisenAuditViestit()).isEmpty()
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        "$TEKNINEN_PAAKAYTTAJA, true", "$TEKNINEN_PAAKAYTTAJA, false",
+        "$OPINTOHALLINNON_VIRKAILIJA, true", "$OPINTOHALLINNON_VIRKAILIJA, false",
+        "$VASTUUHENKILO, true", "$VASTUUHENKILO, false",
+        "$ADMIN, true", "$ADMIN, false"
+    )
+    fun yhdistaminenEstetaanJosJommallakummallaTilillaOnSuojattuRooli(rooli: String, sailytettavallaTililla: Boolean) {
+        val suojatunTilinId = (if (sailytettavallaTililla) sailytettavaKayttaja else poistettavaKayttaja).user!!.id
+        transactionTemplate.executeWithoutResult {
+            em.find(User::class.java, suojatunTilinId).authorities.add(Authority(rooli))
+        }
+
+        yhdistaKayttajatilit("protected.merge@example.com")
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.message").value("error.invalidauthorities"))
+
+        varmistaEttaAlkuperaisetTilitSailyivat(
+            sailytettavanTilinLisaarooli = rooli.takeIf { sailytettavallaTililla },
+            poistettavanTilinLisaarooli = rooli.takeUnless { sailytettavallaTililla }
+        )
+        assertThat(yhdistamisenAuditViestit()).isEmpty()
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    fun yhdistaminenEstetaanJosSahkopostiOnToisenTilinKaytossa(eriKirjainkoko: Boolean) {
+        val olemassaOlevaSahkoposti = paakayttaja.user!!.email!!
+        yhdistaKayttajatilit(if (eriKirjainkoko) olemassaOlevaSahkoposti.uppercase() else olemassaOlevaSahkoposti)
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.message").value("error.dataillegal.samalla-sahkopostilla-loytyy-jo-toinen-kayttaja"))
+
+        varmistaEttaAlkuperaisetTilitSailyivat()
+        assertThat(yhdistamisenAuditViestit()).isEmpty()
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    fun yhdistamisessaVoiKayttaaKummanTahansaTilinSahkopostia(kaytaPoistettavanTilinSahkopostia: Boolean) {
+        val sahkoposti = (if (kaytaPoistettavanTilinSahkopostia) poistettavaKayttaja else sailytettavaKayttaja).user!!.email!!
+        yhdistaKayttajatilit(sahkoposti).andExpect(status().isOk)
+
+        transactionTemplate.executeWithoutResult {
+            assertThat(em.find(User::class.java, sailytettavaKayttaja.user!!.id).email).isEqualTo(sahkoposti)
+            assertThat(em.find(User::class.java, poistettavaKayttaja.user!!.id)).isNull()
+        }
     }
 
     @Test
@@ -133,41 +202,46 @@ class KayttajienYhdistaminenTransactionIT {
         // deletion and later steps to continue. The repository otherwise remains real.
         doThrow(IllegalStateException("Simulated failure while loading midterm assessments"))
             .`when`(midtermRepository)
-            .findAllByLahikouluttajaIdOrLahiesimiesId(source.id!!, source.id!!)
+            .findAllByLahikouluttajaIdOrLahiesimiesId(poistettavaKayttaja.id!!, poistettavaKayttaja.id!!)
 
-        mergeAccounts("failed.merge@example.com")
+        yhdistaKayttajatilit("failed.merge@example.com")
             .andExpect(status().is5xxServerError)
 
-        assertOriginalAccountsRemain()
+        varmistaEttaAlkuperaisetTilitSailyivat()
     }
 
-    private fun assertOriginalAccountsRemain() {
+    private fun varmistaEttaAlkuperaisetTilitSailyivat(sailytettavanTilinLisaarooli: String? = null, poistettavanTilinLisaarooli: String? = null) {
         transactionTemplate.executeWithoutResult {
-            assertThat(em.find(Kayttaja::class.java, source.id)).isNotNull
-            val savedSource = em.find(User::class.java, source.user!!.id)
-            assertThat(savedSource.email).isEqualTo(source.user!!.email)
-            assertThat(savedSource.authorities.map { authority -> authority.name }).containsExactly(KOULUTTAJA)
-            val savedRetained = em.find(User::class.java, retained.user!!.id)
-            assertThat(savedRetained.email).isEqualTo(retained.user!!.email)
-            assertThat(savedRetained.authorities.map { authority -> authority.name }).containsExactly(ERIKOISTUVA_LAAKARI)
-            assertThat(em.find(VerificationToken::class.java, token.id).user?.id).isEqualTo(source.user!!.id)
+            assertThat(em.find(Kayttaja::class.java, poistettavaKayttaja.id)).isNotNull
+            val tallennettuPoistettava = em.find(User::class.java, poistettavaKayttaja.user!!.id)
+            assertThat(tallennettuPoistettava.email).isEqualTo(poistettavaKayttaja.user!!.email)
+            assertThat(tallennettuPoistettava.authorities.map { authority -> authority.name })
+                .containsExactlyInAnyOrderElementsOf(listOfNotNull(KOULUTTAJA, poistettavanTilinLisaarooli))
+            val tallennettuSailytettava = em.find(User::class.java, sailytettavaKayttaja.user!!.id)
+            assertThat(tallennettuSailytettava.email).isEqualTo(sailytettavaKayttaja.user!!.email)
+            assertThat(tallennettuSailytettava.authorities.map { authority -> authority.name })
+                .containsExactlyInAnyOrderElementsOf(listOfNotNull(ERIKOISTUVA_LAAKARI, sailytettavanTilinLisaarooli))
+            assertThat(em.find(VerificationToken::class.java, token.id).user?.id).isEqualTo(poistettavaKayttaja.user!!.id)
             val savedTool = em.find(Arviointityokalu::class.java, tool.id)
-            assertThat(savedTool.kayttaja?.id).isEqualTo(source.id)
+            assertThat(savedTool.kayttaja?.id).isEqualTo(poistettavaKayttaja.id)
             assertThat(savedTool.nimi).isEqualTo(tool.nimi)
             assertThat(savedTool.muokkausaika).isEqualTo(tool.muokkausaika)
         }
     }
 
-    private fun mergeAccounts(email: String) = mockMvc.perform(
+    private fun yhdistamisenAuditViestit() = auditEvents.list.map { it.formattedMessage }
+        .filter { it.startsWith("Käyttäjätilit yhdistetty:") }
+
+    private fun yhdistaKayttajatilit(sahkoposti: String) = mockMvc.perform(
         patch("/api/tekninen-paakayttaja/yhdista-kayttajatilit")
             .with(csrf())
             .contentType(MediaType.APPLICATION_JSON)
-            .content(convertObjectToJsonBytes(KayttajienYhdistaminenDTO(retained.id, source.id, email)))
+            .content(convertObjectToJsonBytes(KayttajienYhdistaminenDTO(sailytettavaKayttaja.id, poistettavaKayttaja.id, sahkoposti)))
     )
 
-    private fun createAccount(role: String): Kayttaja {
-        val user = KayttajaResourceWithMockUserIT.createEntity(authority = Authority(role)).apply {
-            activeAuthority = Authority(role)
+    private fun luoKayttaja(rooli: String): Kayttaja {
+        val user = KayttajaResourceWithMockUserIT.createEntity(authority = Authority(rooli)).apply {
+            activeAuthority = Authority(rooli)
         }
         em.persist(user)
         return KayttajaHelper.createEntity(em, user).also { em.persist(it) }
