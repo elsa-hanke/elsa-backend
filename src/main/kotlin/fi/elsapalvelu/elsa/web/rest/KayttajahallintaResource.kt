@@ -46,6 +46,7 @@ import java.net.URI
 
 private const val KAYTTAJA_ENTITY_NAME = "kayttaja"
 private const val ERIKOISTUVA_LAAKARI_ENTITY_NAME = "erikoistuvaLaakari"
+private const val DATAILLEGAL_ERIKOISTUVAA_LAAKARIA_EI_LOYDY = "dataillegal.erikoistuvaa-laakaria-ei-loydy"
 
 @Suppress("TooManyFunctions")
 open class KayttajahallintaResource(
@@ -711,19 +712,22 @@ open class KayttajahallintaResource(
 
     private fun getErikoistuvaLaakariByIdOrThrow(id: Long): ErikoistuvaLaakariDTO =
         erikoistuvaLaakariService.findOne(id).orElseThrow {
-            BadRequestAlertException(ERIKOISTUVA_LAAKARI_NOT_FOUND_ERROR, ERIKOISTUVA_LAAKARI_ENTITY_NAME, "dataillegal.erikoistuvaa-laakaria-ei-loydy")
+            BadRequestAlertException(ERIKOISTUVA_LAAKARI_NOT_FOUND_ERROR, ERIKOISTUVA_LAAKARI_ENTITY_NAME,
+                DATAILLEGAL_ERIKOISTUVAA_LAAKARIA_EI_LOYDY
+            )
         }
 
     private fun getErikoistuvaLaakariByKayttajaIdOrThrow(kayttajaId: Long): ErikoistuvaLaakariDTO =
         erikoistuvaLaakariService.findOneByKayttajaId(kayttajaId) ?: throw BadRequestAlertException(
-            ERIKOISTUVA_LAAKARI_NOT_FOUND_ERROR, ERIKOISTUVA_LAAKARI_ENTITY_NAME, "dataillegal.erikoistuvaa-laakaria-ei-loydy"
+            ERIKOISTUVA_LAAKARI_NOT_FOUND_ERROR, ERIKOISTUVA_LAAKARI_ENTITY_NAME,
+            DATAILLEGAL_ERIKOISTUVAA_LAAKARIA_EI_LOYDY
         )
 
     private fun getErikoistuvaLaakariByUserIdOrThrow(userId: String): ErikoistuvaLaakariDTO =
         erikoistuvaLaakariService.findOneByKayttajaUserId(userId) ?: throw BadRequestAlertException(
             ERIKOISTUVA_LAAKARI_NOT_FOUND_ERROR,
             ERIKOISTUVA_LAAKARI_ENTITY_NAME,
-            "dataillegal.erikoistuvaa-laakaria-ei-loydy"
+            DATAILLEGAL_ERIKOISTUVAA_LAAKARIA_EI_LOYDY
         )
 
     private fun getVirkailijaException() = BadRequestAlertException(
