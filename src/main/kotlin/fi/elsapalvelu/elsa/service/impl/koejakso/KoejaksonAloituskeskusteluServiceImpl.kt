@@ -31,6 +31,7 @@ import fi.elsapalvelu.elsa.service.dto.koejakso.KoejaksonAloituskeskusteluDTO
 import fi.elsapalvelu.elsa.service.mapper.koejakso.KoejaksonAloituskeskusteluMapper
 import fi.elsapalvelu.elsa.web.rest.errors.BadRequestAlertException
 import org.springframework.data.repository.findByIdOrNull
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.*
@@ -41,7 +42,6 @@ private const val ENTITY_KOEJAKSON_ALOITUSKESKUSTELU = "koejakson_aloituskeskust
 @Service
 @Transactional
 class KoejaksonAloituskeskusteluServiceImpl(
-    private val erikoistuvaLaakariRepository: ErikoistuvaLaakariRepository,
     private val koejaksonAloituskeskusteluRepository: KoejaksonAloituskeskusteluRepository,
     private val koejaksonAloituskeskusteluMapper: KoejaksonAloituskeskusteluMapper,
     private val mailService: MailService,
@@ -92,21 +92,25 @@ class KoejaksonAloituskeskusteluServiceImpl(
 
     override fun update(
         koejaksonAloituskeskusteluDTO: KoejaksonAloituskeskusteluDTO,
-        userId: String
+        kayttajaId: String,
+        erikoistuvanMuokkaus: Boolean
     ): KoejaksonAloituskeskusteluDTO {
         var aloituskeskustelu =
             koejaksonAloituskeskusteluRepository.findById(koejaksonAloituskeskusteluDTO.id.required())
                 .orElseThrow { EntityNotFoundException("Aloituskeskustelua ei löydy") }
 
-        val kirjautunutErikoistuvaLaakari =
-            erikoistuvaLaakariRepository.findOneByKayttajaUserId(userId)
+        val onErikoistuja = erikoistuvanMuokkaus &&
+            aloituskeskustelu.opintooikeus?.erikoistuvaLaakari?.kayttaja?.user?.id == kayttajaId
+        val onLahikouluttaja = !erikoistuvanMuokkaus && aloituskeskustelu.lahikouluttaja?.user?.id == kayttajaId
+        val onLahiesimies = !erikoistuvanMuokkaus && aloituskeskustelu.lahiesimies?.user?.id == kayttajaId
+        if (!onErikoistuja && !onLahikouluttaja && !onLahiesimies) {
+            throw AccessDeniedException("Ei oikeutta muokata aloituskeskustelua.")
+        }
 
         val updatedAloituskeskustelu =
             koejaksonAloituskeskusteluMapper.toEntity(koejaksonAloituskeskusteluDTO)
 
-        if (kirjautunutErikoistuvaLaakari != null
-            && kirjautunutErikoistuvaLaakari == aloituskeskustelu.opintooikeus?.erikoistuvaLaakari
-        ) {
+        if (onErikoistuja) {
             aloituskeskustelu = handleErikoistuva(aloituskeskustelu, updatedAloituskeskustelu)
 
             aloituskeskustelu.opintooikeus?.erikoistuvaLaakari?.kayttaja?.user?.let {
@@ -115,11 +119,11 @@ class KoejaksonAloituskeskusteluServiceImpl(
             }
         }
 
-        if (aloituskeskustelu.lahikouluttaja?.user?.id == userId && !aloituskeskustelu.lahiesimiesHyvaksynyt) {
+        if (onLahikouluttaja && !aloituskeskustelu.lahiesimiesHyvaksynyt) {
             aloituskeskustelu = handleKouluttaja(aloituskeskustelu, updatedAloituskeskustelu)
         }
 
-        if (aloituskeskustelu.lahiesimies?.user?.id == userId && aloituskeskustelu.lahikouluttajaHyvaksynyt) {
+        if (onLahiesimies && aloituskeskustelu.lahikouluttajaHyvaksynyt) {
             aloituskeskustelu = handleEsimies(aloituskeskustelu, updatedAloituskeskustelu)
         }
 

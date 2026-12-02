@@ -1,6 +1,7 @@
 package fi.elsapalvelu.elsa.web.rest.common
 
 import fi.elsapalvelu.elsa.web.rest.errors.BadRequestAlertException
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Component
 import java.util.Optional
 
@@ -88,5 +89,11 @@ class KoejaksoResourceSupport {
                 "idnull"
             )
         }
+    }
+}
+
+internal fun tarkistaKoejaksonVaiheenTunniste(pyydettyId: Long?, sallittuId: Long?) {
+    if (pyydettyId == null || pyydettyId != sallittuId) {
+        throw AccessDeniedException("Ei oikeutta muokata koejakson vaihetta.")
     }
 }
