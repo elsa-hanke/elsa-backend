@@ -2,6 +2,13 @@
 
 ## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.0...HEAD)
 
+- Bump http-proxy-middleware from 2.0.10 to 2.0.12 in /frontend [`#847`](https://github.com/elsa-hanke/elsa-backend/pull/847)(2 December 2026)
+- Bump node-forge from 1.4.3 to 1.4.4 in /frontend [`#848`](https://github.com/elsa-hanke/elsa-backend/pull/848)(2 December 2026)
+- Bump terser from 5.14.2 to 5.51.4 in /frontend [`#849`](https://github.com/elsa-hanke/elsa-backend/pull/849)(2 December 2026)
+- e2e: update Cypress to 16.5.0 [`#846`](https://github.com/elsa-hanke/elsa-backend/pull/846)(2 December 2026)
+- detekt version bump [`#844`](https://github.com/elsa-hanke/elsa-backend/pull/844)(1 December 2026)
+- ELSAINSI-60 Käyttäjätilien yhdistämisen puutteellinen valtuutustarkastus mahdollistaa mielivaltaisen käyttäjätilin poistamisen [`#845`](https://github.com/elsa-hanke/elsa-backend/pull/845)(1 December 2026)
+
 ## [v2.6.0](https://github.com/elsa-hanke/elsa-backend/compare/v2.5.2...v2.6.0) - 29 November 2026
 
 - Bump semver from 5.7.1 to 5.7.3 in /frontend [`#840`](https://github.com/elsa-hanke/elsa-backend/pull/840)(27 November 2026)
