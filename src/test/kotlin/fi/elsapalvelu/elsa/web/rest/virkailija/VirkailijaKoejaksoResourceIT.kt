@@ -240,7 +240,7 @@ class VirkailijaKoejaksoResourceIT {
     }
 
     fun initTest(virkailijaYliopisto: Yliopisto? = null) {
-        user = KayttajaResourceWithMockUserIT.createEntity()
+        user = KayttajaResourceWithMockUserIT.createEntity(authority = Authority(OPINTOHALLINNON_VIRKAILIJA))
         em.persist(user)
         em.flush()
         val userDetails = emptyMap<String, List<Any>>()

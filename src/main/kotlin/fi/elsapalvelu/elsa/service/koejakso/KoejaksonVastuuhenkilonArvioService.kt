@@ -14,7 +14,8 @@ interface KoejaksonVastuuhenkilonArvioService {
 
     fun update(
         koejaksonVastuuhenkilonArvioDTO: KoejaksonVastuuhenkilonArvioDTO,
-        userId: String,
+        kayttajaId: String,
+        rooli: KoejaksonKasittelurooli,
         asiakirjat: Set<AsiakirjaDTO>? = null,
         deletedAsiakirjaIds: Set<Int>? = null
     ): KoejaksonVastuuhenkilonArvioDTO

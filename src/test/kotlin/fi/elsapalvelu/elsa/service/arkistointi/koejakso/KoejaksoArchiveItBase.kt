@@ -13,6 +13,7 @@ import fi.elsapalvelu.elsa.security.ERIKOISTUVA_LAAKARI
 import fi.elsapalvelu.elsa.security.KOULUTTAJA
 import fi.elsapalvelu.elsa.security.OPINTOHALLINNON_VIRKAILIJA
 import fi.elsapalvelu.elsa.security.VASTUUHENKILO
+import fi.elsapalvelu.elsa.service.koejakso.KoejaksonKasittelurooli
 import fi.elsapalvelu.elsa.service.arkistointi.SynchronousArkistointiService
 import fi.elsapalvelu.elsa.service.arkistointi.job.creation.ArkistointiJobCreator
 import fi.elsapalvelu.elsa.service.arkistointi.job.creation.ArkistointiJobScheduler
@@ -175,9 +176,13 @@ open class KoejaksoArchiveItBase : ResourceIntegrationTestBase() {
     protected fun updateApproval(fixture: Fixture, type: CaseType) {
         setSecurityContext(fixture.approverId, VASTUUHENKILO)
         if (type == CaseType.SOPIMUS) {
-            koulutussopimusService.update(koulutussopimusDto(fixture), fixture.approverId)
+            koulutussopimusService.update(koulutussopimusDto(fixture), fixture.approverId, KoejaksonKasittelurooli.VASTUUHENKILO)
         } else {
-            vastuuhenkilonArvioService.update(vastuuhenkilonArvioDto(fixture).apply { koejaksoHyvaksytty = true }, fixture.approverId, null, null)
+            vastuuhenkilonArvioService.update(
+                vastuuhenkilonArvioDto(fixture).apply { koejaksoHyvaksytty = true },
+                fixture.approverId,
+                KoejaksonKasittelurooli.VASTUUHENKILO
+            )
         }
     }
 
