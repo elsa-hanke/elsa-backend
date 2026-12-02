@@ -54,6 +54,7 @@ import fi.elsapalvelu.elsa.service.mapper.koejakso.KoejaksonVastuuhenkilonArvioM
 import jakarta.persistence.EntityNotFoundException
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.http.MediaType
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.saml2.provider.service.authentication.Saml2Authentication
 import org.springframework.stereotype.Service
@@ -83,7 +84,6 @@ class KoejaksonVastuuhenkilonArvioServiceImpl(
     private val koejaksonLoppukeskusteluService: KoejaksonLoppukeskusteluService,
     private val opintooikeusService: OpintooikeusService,
     private val koulutussopimusRepository: KoejaksonKoulutussopimusRepository,
-    private val erikoistuvaLaakariRepository: ErikoistuvaLaakariRepository,
     private val asiakirjaRepository: AsiakirjaRepository,
     private val arkistointiConfigurationProvider: ArkistointiConfigurationProvider,
     private val koejaksoArkistointiService: KoejaksoArkistointiService,
@@ -136,62 +136,60 @@ class KoejaksonVastuuhenkilonArvioServiceImpl(
     @Transactional(rollbackFor = [Exception::class])
     override fun update(
         koejaksonVastuuhenkilonArvioDTO: KoejaksonVastuuhenkilonArvioDTO,
-        userId: String,
+        kayttajaId: String,
+        rooli: KoejaksonKasittelurooli,
         asiakirjat: Set<AsiakirjaDTO>?,
         deletedAsiakirjaIds: Set<Int>?
     ): KoejaksonVastuuhenkilonArvioDTO {
-        val vastuuhenkilonArvio = loadForUpdate(koejaksonVastuuhenkilonArvioDTO.id.required())
-
-        val updatedVastuuhenkilonArvio = koejaksonVastuuhenkilonArvioMapper.toEntity(koejaksonVastuuhenkilonArvioDTO)
-
-        val kirjautunutErikoistuvaLaakari = erikoistuvaLaakariRepository.findOneByKayttajaUserId(userId)
-
-        val vastuuhenkilo =
-            kayttajaRepository.findOneByAuthoritiesYliopistoErikoisalaAndVastuuhenkilonTehtavatyyppi(
-                listOf(VASTUUHENKILO),
-                vastuuhenkilonArvio.opintooikeus?.yliopisto?.id,
-                vastuuhenkilonArvio.opintooikeus?.erikoisala?.id,
-                VastuuhenkilonTehtavatyyppiEnum.KOEJAKSOSOPIMUSTEN_JA_KOEJAKSOJEN_HYVAKSYMINEN
-            )
-
-        if (kirjautunutErikoistuvaLaakari != null && kirjautunutErikoistuvaLaakari == vastuuhenkilonArvio.opintooikeus?.erikoistuvaLaakari) {
-            vastuuhenkilonArvioPdfTextValidator.validateErikoistujanKentat(koejaksonVastuuhenkilonArvioDTO, asiakirjat.orEmpty().map { it.nimi })
-            handleErikoistuja(
-                vastuuhenkilonArvio,
-                koejaksonVastuuhenkilonArvioDTO.erikoistuvanSahkoposti,
-                koejaksonVastuuhenkilonArvioDTO.erikoistuvanPuhelinnumero,
-                asiakirjat,
-                deletedAsiakirjaIds
-            )
-        } else if (vastuuhenkilo?.user?.id == userId) {
-            if (koejaksoArkistointiService.isAsyncEnabled(
-                    vastuuhenkilonArvio.opintooikeus?.yliopisto?.nimi.required(), CaseType.KOEJAKSO
-                ) && (!vastuuhenkilonArvio.virkailijaHyvaksynyt || vastuuhenkilonArvio.erikoistuvanKuittausaika == null)) {
-                throw BadRequestAlertException(
-                    "Arvion aikaisemmat hyväksynnät puuttuvat.", "koejakson_vastuuhenkilon_arvio",
-                    "dataillegal.arvion-aiemmat-hyvaksynnat-puuttuvat"
+        val arvio = loadForUpdate(koejaksonVastuuhenkilonArvioDTO.id.required())
+        val lomake = koejaksonVastuuhenkilonArvioDTO
+        when (rooli) {
+            KoejaksonKasittelurooli.ERIKOISTUVA -> {
+                if (arvio.opintooikeus?.erikoistuvaLaakari?.kayttaja?.user?.id != kayttajaId) {
+                    throw AccessDeniedException("Ei oikeutta muokata vastuuhenkilön arviota.")
+                }
+                if (arvio.vastuuhenkiloHyvaksynyt) {
+                    throw BadRequestAlertException(
+                        "Hyväksyttyä arviointia ei saa muokata.", "koejakson_vastuuhenkilon_arvio",
+                        "dataillegal.hyvaksyttya-arviointia-ei-saa-muokata"
+                    )
+                }
+                vastuuhenkilonArvioPdfTextValidator.validateErikoistujanKentat(lomake, asiakirjat.orEmpty().map { it.nimi })
+                handleErikoistuja(arvio, lomake.erikoistuvanSahkoposti, lomake.erikoistuvanPuhelinnumero, asiakirjat, deletedAsiakirjaIds)
+            }
+            KoejaksonKasittelurooli.VASTUUHENKILO -> {
+                val vastuuhenkilo = haeArvionVastuuhenkilo(arvio)?.takeIf { it.user?.id == kayttajaId }
+                    ?: throw AccessDeniedException("Ei oikeutta muokata vastuuhenkilön arviota.")
+                if (koejaksoArkistointiService.isAsyncEnabled(
+                        arvio.opintooikeus?.yliopisto?.nimi.required(), CaseType.KOEJAKSO
+                    ) && (!arvio.virkailijaHyvaksynyt || arvio.erikoistuvanKuittausaika == null)
+                ) {
+                    throw BadRequestAlertException(
+                        "Arvion aikaisemmat hyväksynnät puuttuvat.", "koejakson_vastuuhenkilon_arvio",
+                        "dataillegal.arvion-aiemmat-hyvaksynnat-puuttuvat"
+                    )
+                }
+                vastuuhenkilonArvioPdfTextValidator.validateVastuuhenkilonKentat(lomake)
+                handleVastuuhenkilo(
+                    arvio, koejaksonVastuuhenkilonArvioMapper.toEntity(lomake), vastuuhenkilo,
+                    lomake.vastuuhenkilonSahkoposti, lomake.vastuuhenkilonPuhelinnumero
                 )
             }
-            vastuuhenkilonArvioPdfTextValidator.validateVastuuhenkilonKentat(koejaksonVastuuhenkilonArvioDTO)
-            handleVastuuhenkilo(
-                vastuuhenkilonArvio,
-                updatedVastuuhenkilonArvio,
-                vastuuhenkilo,
-                koejaksonVastuuhenkilonArvioDTO.vastuuhenkilonSahkoposti,
-                koejaksonVastuuhenkilonArvioDTO.vastuuhenkilonPuhelinnumero
-            )
-        } else {
-            kayttajaRepository.findOneByUserId(userId).orElse(null)?.let { k ->
-                k.yliopistot.firstOrNull()?.let { yliopisto ->
-                    if (yliopisto.id == vastuuhenkilonArvio.opintooikeus?.yliopisto?.id) {
-                        vastuuhenkilonArvioPdfTextValidator.validateVirkailijanKentat(koejaksonVastuuhenkilonArvioDTO)
-                        handleVirkailija(vastuuhenkilonArvio, updatedVastuuhenkilonArvio, k)
-                    }
+            KoejaksonKasittelurooli.VIRKAILIJA -> {
+                val virkailija = kayttajaRepository.findOneByUserId(kayttajaId).orElse(null)
+                val yliopistoId = virkailija?.yliopistot?.firstOrNull()?.id
+                if (virkailija == null || virkailija.user?.authorities.orEmpty().none { it.name == OPINTOHALLINNON_VIRKAILIJA } ||
+                    yliopistoId == null || yliopistoId != arvio.opintooikeus?.yliopisto?.id
+                ) {
+                    throw AccessDeniedException("Ei oikeutta muokata vastuuhenkilön arviota.")
                 }
+                vastuuhenkilonArvioPdfTextValidator.validateVirkailijanKentat(lomake)
+                handleVirkailija(arvio, koejaksonVastuuhenkilonArvioMapper.toEntity(lomake), virkailija)
             }
+            KoejaksonKasittelurooli.KOULUTTAJA -> throw AccessDeniedException("Ei oikeutta muokata vastuuhenkilön arviota.")
         }
 
-        return koejaksonVastuuhenkilonArvioMapper.toDto(vastuuhenkilonArvio)
+        return koejaksonVastuuhenkilonArvioMapper.toDto(arvio)
     }
 
     private fun loadForUpdate(id: Long): KoejaksonVastuuhenkilonArvio {
@@ -275,13 +273,7 @@ class KoejaksonVastuuhenkilonArvioServiceImpl(
 
         // Sähköposti vastuuhenkilölle
         if (vastuuhenkilonArvio.virkailijanKuittausaika != null) {
-            val vastuuhenkilo =
-                kayttajaRepository.findOneByAuthoritiesYliopistoErikoisalaAndVastuuhenkilonTehtavatyyppi(
-                    listOf(VASTUUHENKILO),
-                    vastuuhenkilonArvio.opintooikeus?.yliopisto?.id,
-                    vastuuhenkilonArvio.opintooikeus?.erikoisala?.id,
-                    VastuuhenkilonTehtavatyyppiEnum.KOEJAKSOSOPIMUSTEN_JA_KOEJAKSOJEN_HYVAKSYMINEN
-                )
+            val vastuuhenkilo = haeArvionVastuuhenkilo(vastuuhenkilonArvio)
             vastuuhenkilo?.user?.let {
                 mailService.sendEmailFromTemplate(
                     it,
@@ -438,15 +430,16 @@ class KoejaksonVastuuhenkilonArvioServiceImpl(
     private fun findArvioForVastuuhenkilo(id: Long, userId: String): KoejaksonVastuuhenkilonArvio? {
         val arvio = koejaksonVastuuhenkilonArvioRepository.findById(id).orElse(null)
             ?: return null
-        val vastuuhenkilo =
-            kayttajaRepository.findOneByAuthoritiesYliopistoErikoisalaAndVastuuhenkilonTehtavatyyppi(
-                listOf(VASTUUHENKILO),
-                arvio.opintooikeus?.yliopisto?.id,
-                arvio.opintooikeus?.erikoisala?.id,
-                VastuuhenkilonTehtavatyyppiEnum.KOEJAKSOSOPIMUSTEN_JA_KOEJAKSOJEN_HYVAKSYMINEN
-            )
-        return arvio.takeIf { vastuuhenkilo?.user?.id == userId }
+        return arvio.takeIf { haeArvionVastuuhenkilo(it)?.user?.id == userId }
     }
+
+    private fun haeArvionVastuuhenkilo(arvio: KoejaksonVastuuhenkilonArvio): Kayttaja? =
+        kayttajaRepository.findOneByAuthoritiesYliopistoErikoisalaAndVastuuhenkilonTehtavatyyppi(
+            listOf(VASTUUHENKILO),
+            arvio.opintooikeus?.yliopisto?.id,
+            arvio.opintooikeus?.erikoisala?.id,
+            VastuuhenkilonTehtavatyyppiEnum.KOEJAKSOSOPIMUSTEN_JA_KOEJAKSOJEN_HYVAKSYMINEN
+        )
 
     override fun existsByIdAndVastuuhenkiloUserId(
         id: Long,
