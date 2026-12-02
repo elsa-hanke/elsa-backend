@@ -415,89 +415,80 @@ class OpintotietodataPersistenceServiceImpl(
     }
 
     private fun createOrUpdateOpintooikeus(opintooikeusDTO: OpintotietoOpintooikeusDataDTO, userId: String, erikoistuvaLaakari: ErikoistuvaLaakari) {
+        val opintooikeusId = checkOpintooikeusIdValueExistsOrLogError(
+            opintooikeusDTO.id,
+            opintooikeusDTO.yliopisto,
+            userId
+        ) ?: return
+        val yliopistoId = (findYliopistoOrLogError(opintooikeusDTO.yliopisto) ?: return).id.required()
         val existingOpintooikeudet = opintooikeusRepository.findAllByErikoistuvaLaakariKayttajaUserId(userId)
-        val opintooikeusId =
-            checkOpintooikeusIdValueExistsOrLogError(
-                opintooikeusDTO.id,
+
+        // Aiemmin haettu opinto-oikeus tunnistetaan yliopiston ja ulkoisen id:n perusteella.
+        val opintooikeus = existingOpintooikeudet.find {
+            it.yliopistoOpintooikeusId == opintooikeusId && it.yliopisto?.id == yliopistoId
+        } ?: run {
+            // Erikoisala tarvitaan uuden oikeuden luontiin tai kutsulla luodun oikeuden yhdistämiseen.
+            val erikoisala = findErikoisalaOrLogError(
+                opintooikeusDTO.erikoisalaTunnisteList,
                 opintooikeusDTO.yliopisto,
                 userId
+            ) ?: return
+            opintooikeusRepository.findOneByErikoistuvaLaakariIdAndYliopistoIdAndErikoisalaIdAndYliopistoOpintooikeusIdIsNull(
+                erikoistuvaLaakari.id.required(),
+                yliopistoId,
+                erikoisala.id.required()
             )
-                ?: return
-        val yliopisto = findYliopistoOrLogError(opintooikeusDTO.yliopisto) ?: return
-        val erikoisala = findErikoisalaOrLogError(
-            opintooikeusDTO.erikoisalaTunnisteList,
+        }
+
+        if (opintooikeus == null) {
+            createOpintooikeus(opintooikeusDTO, userId, erikoistuvaLaakari)
+        } else {
+            updateOpintooikeus(opintooikeus, opintooikeusDTO, opintooikeusId, userId)
+        }
+    }
+
+    private fun updateOpintooikeus(
+        opintooikeus: Opintooikeus,
+        opintooikeusDTO: OpintotietoOpintooikeusDataDTO,
+        opintooikeusId: String,
+        userId: String
+    ) {
+        // Tila ei ohjaa käyttöoikeutta (ks. Opintooikeus.isValidForUse), joten tuntematon tila ei saa
+        // estää päättymispäivän, katseluajan ja asetuksen synkronointia. Tällöin vanha tila säilytetään.
+        val opintooikeudenTila = opintooikeusDTO.tila
+        if (opintooikeudenTila == null) {
+            log.warn(
+                "${opintooikeusDTO.yliopisto}, user id: $userId. Opinto-oikeuden tilaa ei ole asetettu " +
+                    "tai sitä ei tunnistettu. Opinto-oikeuden muut tiedot päivitetään ja vanha tila säilytetään."
+            )
+        }
+        val asetusStr = checkAsetusValueExistsOrLogError(
+            opintooikeusDTO.asetus,
             opintooikeusDTO.yliopisto,
             userId
         ) ?: return
 
-        findExistingOpintooikeus(
-            opintooikeusId,
-            existingOpintooikeudet,
-            erikoistuvaLaakari.id.required(),
-            yliopisto.id.required(),
-            erikoisala.id.required()
-        )?.also { opintooikeus ->
-            // Tila ei ohjaa käyttöoikeutta (ks. Opintooikeus.isValidForUse), joten tuntematon tila ei saa
-            // estää päättymispäivän, katseluajan ja asetuksen synkronointia. Tällöin vanha tila säilytetään.
-            val opintooikeudenTila = opintooikeusDTO.tila
-            if (opintooikeudenTila == null) {
-                log.warn(
-                    "${opintooikeusDTO.yliopisto}, user id: $userId. Opinto-oikeuden tilaa ei ole asetettu " +
-                        "tai sitä ei tunnistettu. Opinto-oikeuden muut tiedot päivitetään ja vanha tila säilytetään."
+        opintooikeusId.takeIf { opintooikeus.yliopistoOpintooikeusId == null }
+            ?.let { opintooikeus.yliopistoOpintooikeusId = it }
+
+        opintooikeusDTO.opintooikeudenPaattymispaiva?.takeIf { it != opintooikeus.opintooikeudenPaattymispaiva }
+            ?.let {
+                opintooikeus.opintooikeudenPaattymispaiva = it
+                opintooikeus.viimeinenKatselupaiva = it.plusMonths(
+                    PAATTYNEEN_OPINTOOIKEUDEN_KATSELUAIKA_KUUKAUDET
                 )
             }
-            val asetusStr =
-                checkAsetusValueExistsOrLogError(
-                    opintooikeusDTO.asetus,
-                    opintooikeusDTO.yliopisto,
-                    userId
-                )
-                    ?: return
 
-            opintooikeusId.takeIf { opintooikeus.yliopistoOpintooikeusId == null }
-                ?.let { opintooikeus.yliopistoOpintooikeusId = it }
+        opintooikeudenTila?.takeIf { it != opintooikeus.tila }?.let {
+            opintooikeus.tila = it
+        }
 
-            opintooikeusDTO.opintooikeudenPaattymispaiva?.takeIf { it != opintooikeus.opintooikeudenPaattymispaiva }
-                ?.let {
-                    opintooikeus.opintooikeudenPaattymispaiva = it
-                    opintooikeus.viimeinenKatselupaiva = it.plusMonths(
-                        PAATTYNEEN_OPINTOOIKEUDEN_KATSELUAIKA_KUUKAUDET
-                    )
-                }
-
-            opintooikeudenTila?.takeIf { it != opintooikeus.tila }?.let {
-                opintooikeus.tila = it
-            }
-
-            asetusStr.takeIf { it != opintooikeus.asetus?.nimi }?.let {
-                findAsetusOrLogError(it, opintooikeusDTO.yliopisto, userId)?.let { asetus ->
-                    opintooikeus.asetus = asetus
-                } ?: return
-            }
-            opintooikeus.muokkausaika = Instant.now(clock)
-        } ?: createOpintooikeus(
-            opintooikeusDTO,
-            userId,
-            erikoistuvaLaakari
-        )
-    }
-
-    private fun findExistingOpintooikeus(
-        opintooikeusId: String,
-        existingOpintooikeudet: List<Opintooikeus>,
-        erikoistuvaLaakariId: Long,
-        yliopistoId: Long,
-        erikoisalaId: Long
-    ): Opintooikeus? {
-        // Päivitetään olemassaolevaa opinto-oikeutta jos sellainen löytyy Sisun/Pepin opinto-oikeuden id:llä
-        // samasta yliopistosta (haettu ja tallennettu aiemmin) tai erikoisalan ja yliopiston id:llä
-        // (erikoistuva kutsuttu aiemmin teknisen pääkäyttäjän toimesta).
-        return existingOpintooikeudet.find { it.yliopistoOpintooikeusId == opintooikeusId && it.yliopisto?.id == yliopistoId }
-            ?: opintooikeusRepository.findOneByErikoistuvaLaakariIdAndYliopistoIdAndErikoisalaIdAndYliopistoOpintooikeusIdIsNull(
-                erikoistuvaLaakariId,
-                yliopistoId,
-                erikoisalaId
-            )
+        asetusStr.takeIf { it != opintooikeus.asetus?.nimi }?.let {
+            findAsetusOrLogError(it, opintooikeusDTO.yliopisto, userId)?.let { asetus ->
+                opintooikeus.asetus = asetus
+            } ?: return
+        }
+        opintooikeus.muokkausaika = Instant.now(clock)
     }
 
     private fun updateNimiIfChanged(
