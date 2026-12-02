@@ -76,7 +76,7 @@ open class KoejaksoResource(
             ENTITY_KOEJAKSON_ALOITUSKESKUSTELU
         )
 
-        val result = koejaksonAloituskeskusteluService.update(aloituskeskusteluDTO, user.id.required())
+        val result = koejaksonAloituskeskusteluService.update(aloituskeskusteluDTO, user.id.required(), erikoistuvanMuokkaus = false)
         return ResponseEntity.ok(result)
     }
 
