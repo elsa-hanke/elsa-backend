@@ -10,33 +10,42 @@ import fi.elsapalvelu.elsa.domain.koejakso.KoulutussopimuksenKouluttaja
 import fi.elsapalvelu.elsa.domain.perustiedot.Yliopisto
 import fi.elsapalvelu.elsa.domain.perustiedot.YliopistoEnum
 import fi.elsapalvelu.elsa.repository.kayttaja.AsiakirjaRepository
-import fi.elsapalvelu.elsa.repository.kayttaja.ErikoistuvaLaakariRepository
 import fi.elsapalvelu.elsa.repository.kayttaja.KayttajaRepository
 import fi.elsapalvelu.elsa.repository.kayttaja.OpintooikeusRepository
 import fi.elsapalvelu.elsa.repository.koejakso.KoejaksonKoulutussopimusRepository
+import fi.elsapalvelu.elsa.service.koejakso.KoejaksonKasittelurooli
+import fi.elsapalvelu.elsa.service.koejakso.KoejaksonKasittelurooli.ERIKOISTUVA
+import fi.elsapalvelu.elsa.service.koejakso.KoejaksonKasittelurooli.KOULUTTAJA
+import fi.elsapalvelu.elsa.service.koejakso.KoejaksonKasittelurooli.VASTUUHENKILO
 import fi.elsapalvelu.elsa.service.arkistointi.koejakso.KoejaksoArkistointiService
 import fi.elsapalvelu.elsa.service.dto.koejakso.KoejaksonKoulutussopimusDTO
 import fi.elsapalvelu.elsa.service.dto.koejakso.KoulutussopimuksenKouluttajaDTO
+import fi.elsapalvelu.elsa.service.dto.koejakso.KoulutussopimuksenKoulutuspaikkaDTO
 import fi.elsapalvelu.elsa.service.dto.koejakso.KoulutussopimuksenVastuuhenkiloDTO
 import fi.elsapalvelu.elsa.service.mapper.koejakso.KoejaksonKoulutussopimusMapper
+import fi.elsapalvelu.elsa.web.rest.errors.BadRequestAlertException
 import java.time.LocalDate
 import java.util.Optional
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
+import org.springframework.security.access.AccessDeniedException
+import kotlin.test.assertFailsWith
 
 class KoulutussopimuksenPaivamaaratTest {
     private val sopimukset = mock<KoejaksonKoulutussopimusRepository>()
     private val sopimusMapper = mock<KoejaksonKoulutussopimusMapper>()
     private val opintooikeudet = mock<OpintooikeusRepository>()
-    private val erikoistujat = mock<ErikoistuvaLaakariRepository>()
     private val kayttajat = mock<KayttajaRepository>()
     private val asiakirjat = mock<AsiakirjaRepository>()
     private val arkistointi = mock<KoejaksoArkistointiService>()
@@ -75,7 +84,7 @@ class KoulutussopimuksenPaivamaaratTest {
         val sopimus = valmisteleSopimus()
         muutokset.lahetetty = true
 
-        luoPalvelu(aika).update(lomake, "erikoistuja")
+        luoPalvelu(aika).update(lomake, "erikoistuja", ERIKOISTUVA)
 
         assertThat(sopimus.erikoistuvanAllekirjoitusaika).isEqualTo(aika.paiva)
         assertThat(sopimus.korjausehdotus).isNull()
@@ -86,7 +95,7 @@ class KoulutussopimuksenPaivamaaratTest {
     fun `luonnoksen muokkaus sailyttaa aiemman allekirjoituspaivan`(aika: KoejaksonPaivamaaratapaus) {
         val sopimus = valmisteleSopimus()
 
-        luoPalvelu(aika).update(lomake, "erikoistuja")
+        luoPalvelu(aika).update(lomake, "erikoistuja", ERIKOISTUVA)
 
         assertThat(sopimus.erikoistuvanAllekirjoitusaika).isEqualTo(aiempiPaiva)
     }
@@ -96,7 +105,7 @@ class KoulutussopimuksenPaivamaaratTest {
     fun `kouluttajan hyvaksynta kayttaa kellon paivaa`(aika: KoejaksonPaivamaaratapaus) {
         val sopimus = valmisteleSopimus()
 
-        luoPalvelu(aika).update(lomake, "kouluttaja")
+        luoPalvelu(aika).update(lomake, "kouluttaja", KOULUTTAJA)
 
         assertThat(sopimus.kouluttajat!!.single().kuittausaika).isEqualTo(aika.paiva)
         assertThat(sopimus.kouluttajat!!.single().sopimusHyvaksytty).isTrue()
@@ -109,7 +118,7 @@ class KoulutussopimuksenPaivamaaratTest {
         val sopimus = valmisteleSopimus()
         lomake.vastuuhenkilo = KoulutussopimuksenVastuuhenkiloDTO(sopimusHyvaksytty = true)
 
-        luoPalvelu(aika).update(lomake, "vastuuhenkilo")
+        luoPalvelu(aika).update(lomake, "vastuuhenkilo", VASTUUHENKILO)
 
         assertThat(sopimus.vastuuhenkilonKuittausaika).isEqualTo(aika.paiva)
         val asiakirja = argumentCaptor<Asiakirja>()
@@ -117,6 +126,65 @@ class KoulutussopimuksenPaivamaaratTest {
         assertThat(asiakirja.firstValue.nimi).isEqualTo("koejakson_koulutussopimus_${aika.tiedostonPaiva}.pdf")
         assertThat(asiakirja.firstValue.lisattypvm).isEqualTo(aika.paikallinenAika())
         verify(arkistointi).archive(sopimus, asiakirja.firstValue)
+    }
+
+    @Test
+    fun `paatettya sopimusta ei tallenneta eika arkistoida ulkopuoliselle`() {
+        valmisteleSopimus().vastuuhenkiloHyvaksynyt = true
+        lomake.vastuuhenkilo = KoulutussopimuksenVastuuhenkiloDTO(sopimusHyvaksytty = true)
+
+        assertFailsWith<AccessDeniedException> {
+            luoPalvelu(paivamaaratapaukset().first()).update(lomake, "ulkopuolinen", VASTUUHENKILO)
+        }
+
+        verify(sopimukset, never()).save(any<KoejaksonKoulutussopimus>())
+        verify(arkistointi, never()).archive(any<KoejaksonKoulutussopimus>(), any())
+        verifyNoInteractions(asiakirjat, sopimusMapper)
+    }
+
+    @Test
+    fun `kouluttaja ei voi muokata hyvaksyttya koulutussopimusta uudelleen`() {
+        valmisteleSopimus().vastuuhenkiloHyvaksynyt = true
+        lomake.vastuuhenkilo = KoulutussopimuksenVastuuhenkiloDTO(sopimusHyvaksytty = true)
+
+        assertFailsWith<BadRequestAlertException> {
+            luoPalvelu(paivamaaratapaukset().first()).update(lomake, "kouluttaja", KOULUTTAJA)
+        }
+
+        verify(sopimukset, never()).save(any<KoejaksonKoulutussopimus>())
+        verify(arkistointi, never()).archive(any<KoejaksonKoulutussopimus>(), any())
+        verifyNoInteractions(asiakirjat)
+    }
+
+    @Test
+    fun `kouluttajan kuittaus ei tee vastuuhenkilon lopullista hyvaksyntaa`() {
+        val sopimus = valmisteleSopimus()
+        whenever(kayttajat.findOneByAuthoritiesYliopistoErikoisalaAndVastuuhenkilonTehtavatyyppi(any(), anyOrNull(), anyOrNull(), any()))
+            .thenReturn(kouluttaja)
+
+        luoPalvelu(paivamaaratapaukset().first()).update(lomake, "kouluttaja", KOULUTTAJA)
+
+        assertThat(sopimus.kouluttajat!!.single().sopimusHyvaksytty).isTrue()
+        assertThat(sopimus.vastuuhenkiloHyvaksynyt).isFalse()
+        verifyNoInteractions(asiakirjat)
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    fun `erikoistuva voi muokata vain sopimukseen kuuluvia riveja`(kouluttajanRivi: Boolean) {
+        valmisteleSopimus()
+        if (kouluttajanRivi) {
+            lomake.kouluttajat = mutableSetOf(KoulutussopimuksenKouluttajaDTO(id = 9L))
+        } else {
+            lomake.koulutuspaikat = mutableSetOf(KoulutussopimuksenKoulutuspaikkaDTO(id = 9L))
+        }
+
+        assertFailsWith<AccessDeniedException> {
+            luoPalvelu(paivamaaratapaukset().first()).update(lomake, "erikoistuja", ERIKOISTUVA)
+        }
+
+        verify(sopimukset, never()).save(any<KoejaksonKoulutussopimus>())
+        verifyNoInteractions(sopimusMapper)
     }
 
     @ParameterizedTest
@@ -129,7 +197,7 @@ class KoulutussopimuksenPaivamaaratTest {
         }
         muutokset.korjausehdotus = "Korjaa tiedot"
 
-        luoPalvelu(tapaus.aika).update(lomake, tapaus.kasittelija)
+        luoPalvelu(tapaus.aika).update(lomake, tapaus.kasittelija, tapaus.rooli)
 
         assertThat(sopimus.erikoistuvanAllekirjoitusaika).isNull()
         assertThat(sopimus.kouluttajat!!.single().kuittausaika).isNull()
@@ -150,7 +218,6 @@ class KoulutussopimuksenPaivamaaratTest {
         whenever(sopimukset.save(any<KoejaksonKoulutussopimus>())).thenAnswer { it.arguments[0] }
         whenever(sopimusMapper.toEntity(lomake)).thenReturn(muutokset)
         whenever(sopimusMapper.toDto(any<KoejaksonKoulutussopimus>())).thenReturn(lomake)
-        whenever(erikoistujat.findOneByKayttajaUserId("erikoistuja")).thenReturn(erikoistuja)
         whenever(kayttajat.findOneByAuthoritiesYliopistoErikoisalaAndVastuuhenkilonTehtavatyyppi(any(), anyOrNull(), anyOrNull(), any()))
             .thenReturn(vastuuhenkilo)
         listOf(erikoistuja.kayttaja!!, kouluttaja).forEach { whenever(kayttajat.findById(it.id!!)).thenReturn(Optional.of(it)) }
@@ -159,21 +226,21 @@ class KoulutussopimuksenPaivamaaratTest {
     }
 
     private fun luoPalvelu(aika: KoejaksonPaivamaaratapaus) = KoejaksonKoulutussopimusServiceImpl(
-        erikoistuvaLaakariRepository = erikoistujat, koejaksonKoulutussopimusMapper = sopimusMapper,
+        koejaksonKoulutussopimusMapper = sopimusMapper,
         koejaksonKoulutussopimusRepository = sopimukset, mailService = mock(), kayttajaRepository = kayttajat,
         opintooikeusRepository = opintooikeudet, userRepository = mock(), asiakirjaRepository = asiakirjat,
         kouluttajavaltuutusService = mock(), pdfService = mock(), opintooikeusService = mock(), arkistointiService = arkistointi,
         koulutussopimusPdfTextValidator = mock(), clock = aika.kello()
     )
 
-    data class Palautustapaus(val aika: KoejaksonPaivamaaratapaus, val kasittelija: String)
+    data class Palautustapaus(val aika: KoejaksonPaivamaaratapaus, val kasittelija: String, val rooli: KoejaksonKasittelurooli)
 
     companion object {
         @JvmStatic
         fun paivamaaratapaukset(): List<KoejaksonPaivamaaratapaus> = KoejaksonPaivamaaratapaus.tapaukset()
         @JvmStatic
         fun palautustapaukset(): List<Palautustapaus> = paivamaaratapaukset().flatMap { aika ->
-            listOf("kouluttaja", "vastuuhenkilo").map { Palautustapaus(aika, it) }
+            listOf(Palautustapaus(aika, "kouluttaja", KOULUTTAJA), Palautustapaus(aika, "vastuuhenkilo", VASTUUHENKILO))
         }
     }
 }

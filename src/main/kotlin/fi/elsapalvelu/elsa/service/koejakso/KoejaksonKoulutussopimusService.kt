@@ -12,7 +12,8 @@ interface KoejaksonKoulutussopimusService {
 
     fun update(
         koulutussopimusDTO: KoejaksonKoulutussopimusDTO,
-        userId: String
+        kayttajaId: String,
+        rooli: KoejaksonKasittelurooli
     ): KoejaksonKoulutussopimusDTO
 
     fun findOne(id: Long): Optional<KoejaksonKoulutussopimusDTO>

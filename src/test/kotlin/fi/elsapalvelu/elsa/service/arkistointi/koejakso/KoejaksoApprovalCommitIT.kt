@@ -10,6 +10,7 @@ import fi.elsapalvelu.elsa.security.ERIKOISTUVA_LAAKARI
 import fi.elsapalvelu.elsa.security.KOULUTTAJA
 import fi.elsapalvelu.elsa.security.OPINTOHALLINNON_VIRKAILIJA
 import fi.elsapalvelu.elsa.security.VASTUUHENKILO
+import fi.elsapalvelu.elsa.service.koejakso.KoejaksonKasittelurooli
 import fi.elsapalvelu.elsa.service.arkistointi.job.ArkistointiError
 import fi.elsapalvelu.elsa.service.arkistointi.job.delivery.ArkistointiResult
 import fi.elsapalvelu.elsa.service.arkistointi.job.delivery.ArkistointiSubmission
@@ -148,14 +149,14 @@ class KoejaksoApprovalCommitIT : KoejaksoArchiveItBase() {
         assertAwaitingFinalApproval(fixture, CaseType.SOPIMUS)
 
         setSecurityContext(fixture.traineeId, ERIKOISTUVA_LAAKARI)
-        val resubmitted = koulutussopimusService.update(returned.apply { lahetetty = true }, fixture.traineeId)
+        val resubmitted = koulutussopimusService.update(returned.apply { lahetetty = true }, fixture.traineeId, KoejaksonKasittelurooli.ERIKOISTUVA)
         assertThat(resubmitted.lahetetty).isTrue()
         assertThat(resubmitted.erikoistuvanAllekirjoitusaika).isEqualTo(LocalDate.now())
         assertThat(resubmitted.kouluttajat!!.single().sopimusHyvaksytty).isFalse()
         assertAwaitingFinalApproval(fixture, CaseType.SOPIMUS)
 
         setSecurityContext(fixture.trainerId, KOULUTTAJA)
-        val reviewed = koulutussopimusService.update(koulutussopimusDto(fixture), fixture.trainerId)
+        val reviewed = koulutussopimusService.update(koulutussopimusDto(fixture), fixture.trainerId, KoejaksonKasittelurooli.KOULUTTAJA)
         assertThat(reviewed.kouluttajat!!.single().sopimusHyvaksytty).isTrue()
         assertThat(reviewed.vastuuhenkilonKorjausehdotus).isNull()
         assertAwaitingFinalApproval(fixture, CaseType.SOPIMUS)
@@ -177,7 +178,7 @@ class KoejaksoApprovalCommitIT : KoejaksoArchiveItBase() {
         assertAwaitingFinalApproval(fixture, CaseType.KOEJAKSO)
 
         setSecurityContext(fixture.traineeId, ERIKOISTUVA_LAAKARI)
-        vastuuhenkilonArvioService.update(vastuuhenkilonArvioDto(fixture), fixture.traineeId)
+        vastuuhenkilonArvioService.update(vastuuhenkilonArvioDto(fixture), fixture.traineeId, KoejaksonKasittelurooli.ERIKOISTUVA)
         transactions.executeWithoutResult {
             val resubmitted = vastuuhenkilonArvioRepository.findById(fixture.vastuuhenkilonArvioId).orElseThrow()
             assertThat(resubmitted.erikoistuvanKuittausaika).isEqualTo(LocalDate.now())
@@ -186,7 +187,7 @@ class KoejaksoApprovalCommitIT : KoejaksoArchiveItBase() {
         assertAwaitingFinalApproval(fixture, CaseType.KOEJAKSO)
 
         setSecurityContext(fixture.reviewerId, OPINTOHALLINNON_VIRKAILIJA)
-        vastuuhenkilonArvioService.update(vastuuhenkilonArvioDto(fixture).apply { virkailijanKorjausehdotus = null }, fixture.reviewerId)
+        vastuuhenkilonArvioService.update(vastuuhenkilonArvioDto(fixture).apply { virkailijanKorjausehdotus = null }, fixture.reviewerId, KoejaksonKasittelurooli.VIRKAILIJA)
         transactions.executeWithoutResult {
             val reviewed = vastuuhenkilonArvioRepository.findById(fixture.vastuuhenkilonArvioId).orElseThrow()
             assertThat(reviewed.virkailijaHyvaksynyt).isTrue()
@@ -212,8 +213,8 @@ class KoejaksoApprovalCommitIT : KoejaksoArchiveItBase() {
                     start.await(10, TimeUnit.SECONDS)
                     try {
                         setSecurityContext(fixture.approverId, VASTUUHENKILO)
-                        if (type == CaseType.SOPIMUS) koulutussopimusService.update(dto, fixture.approverId)
-                        else vastuuhenkilonArvioService.update(vastuuhenkilonArvioDto, fixture.approverId, null, null)
+                        if (type == CaseType.SOPIMUS) koulutussopimusService.update(dto, fixture.approverId, KoejaksonKasittelurooli.VASTUUHENKILO)
+                        else vastuuhenkilonArvioService.update(vastuuhenkilonArvioDto, fixture.approverId, KoejaksonKasittelurooli.VASTUUHENKILO, null, null)
                         true
                     } catch (_: BadRequestAlertException) {
                         false
