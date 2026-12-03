@@ -1,6 +1,6 @@
 package fi.elsapalvelu.elsa.config
 
-<<<<<<< HEAD
+
 import fi.elsapalvelu.elsa.audit.AuditLoggingWrapper
 import fi.elsapalvelu.elsa.domain.kayttaja.Authority
 import fi.elsapalvelu.elsa.domain.kayttaja.KayttajatilinTila
@@ -8,26 +8,12 @@ import fi.elsapalvelu.elsa.domain.kayttaja.User
 import fi.elsapalvelu.elsa.repository.kayttaja.*
 import fi.elsapalvelu.elsa.required
 import fi.elsapalvelu.elsa.security.*
-import fi.elsapalvelu.elsa.service.dto.koulutus.OpintotietodataDTO
-import fi.elsapalvelu.elsa.service.integration.OpintosuorituksetFetchingService
-import fi.elsapalvelu.elsa.service.integration.OpintotietodataFetchingService
-import fi.elsapalvelu.elsa.service.kayttaja.OpintooikeusService
-import fi.elsapalvelu.elsa.service.kayttaja.UserService
-import fi.elsapalvelu.elsa.service.koulutus.OpintosuorituksetPersistenceService
-import fi.elsapalvelu.elsa.service.koulutus.OpintotietodataPersistenceService
-import jakarta.persistence.EntityNotFoundException
-=======
-import fi.elsapalvelu.elsa.required
-
-import fi.elsapalvelu.elsa.audit.AuditLoggingWrapper
 import fi.elsapalvelu.elsa.repository.kayttaja.OpintooikeusRepository
 import fi.elsapalvelu.elsa.repository.kayttaja.KayttajaRepository
 import fi.elsapalvelu.elsa.repository.kayttaja.UserRepository
 import fi.elsapalvelu.elsa.repository.kayttaja.KouluttajavaltuutusRepository
-import fi.elsapalvelu.elsa.security.*
 import fi.elsapalvelu.elsa.service.kayttaja.kirjautuminen.Kirjautumispalvelu
 import fi.elsapalvelu.elsa.service.kayttaja.kirjautuminen.KIRJAUTUMISEN_OLETUS_RELAY_STATE
->>>>>>> ff512ba0c9dcd582ed25b0693dbc2c1b7dba8028
 import jakarta.servlet.http.HttpServletResponse
 import org.opensaml.saml.saml2.assertion.SAML2AssertionValidationParameters
 import org.springframework.context.ApplicationContext

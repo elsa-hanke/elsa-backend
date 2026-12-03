@@ -31,7 +31,7 @@ class AsiakirjaCleanupServiceImpl: AsiakirjaCleanupService {
             return
         }
         log.info("Cleaning asiakirja content for asiakirja with id: ${asiakirja.id}")
-        asiakirja.asiakirjaData?.data = null
+        asiakirja.asiakirjaData?.data = byteArrayOf()
         asiakirja.nimi = ""
     }
 }

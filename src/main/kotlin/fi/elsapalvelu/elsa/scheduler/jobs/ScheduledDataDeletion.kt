@@ -1,11 +1,6 @@
 package fi.elsapalvelu.elsa.scheduler.jobs
 
-<<<<<<< HEAD
-class ScheduledDataDeletion {
 
-
-
-=======
 import fi.elsapalvelu.elsa.cleanup.OpintooikeusCleanupOrchestrator
 import org.springframework.stereotype.Component
 
@@ -21,5 +16,5 @@ class ScheduledDataDeletion(
     fun deleteExpiredOpintoikeusData() {
         opintooikeusCleanupOrchestrator.clearExpiredOpintooikeusContent()
     }
->>>>>>> ff512ba0c9dcd582ed25b0693dbc2c1b7dba8028
+
 }
