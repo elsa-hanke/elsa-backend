@@ -1,10 +1,10 @@
 package fi.elsapalvelu.elsa
 
-import fi.elsapalvelu.elsa.service.integration.sisu.SisuTutkintoohjelmaImportService
 import fi.elsapalvelu.elsa.config.ApplicationProperties
 import fi.elsapalvelu.elsa.config.StartupLogDetails
 import fi.elsapalvelu.elsa.repository.koulutus.ErikoisalaSisuTutkintoohjelmaRepository
 import fi.elsapalvelu.elsa.service.integration.sisu.SisuTutkintoohjelmaFetchingService
+import fi.elsapalvelu.elsa.service.integration.sisu.SisuTutkintoohjelmaImportService
 import jakarta.annotation.PostConstruct
 import kotlinx.coroutines.runBlocking
 import org.slf4j.LoggerFactory
@@ -13,6 +13,7 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.info.BuildProperties
 import org.springframework.boot.info.GitProperties
 import org.springframework.boot.runApplication
+import org.springframework.context.ApplicationContext
 import org.springframework.core.env.Environment
 import tech.jhipster.config.DefaultProfileUtil
 import tech.jhipster.config.JHipsterConstants
@@ -21,22 +22,9 @@ import java.time.ZoneId
 
 @SpringBootApplication
 @EnableConfigurationProperties(ApplicationProperties::class)
-class ElsaBackendApp(
-    private val env: Environment,
-    erikoisalaSisuTutkintoohjelmaRepository: ErikoisalaSisuTutkintoohjelmaRepository,
-    sisuTutkintoohjelmaFetchingService: SisuTutkintoohjelmaFetchingService,
-    sisuTutkintoohjelmaImportService: SisuTutkintoohjelmaImportService,
-    applicationProperties: ApplicationProperties
-) {
+class ElsaBackendApp(private val env: Environment) {
 
     private val log = LoggerFactory.getLogger(javaClass)
-
-    init {
-        Companion.erikoisalaSisuTutkintoohjelmaRepository = erikoisalaSisuTutkintoohjelmaRepository
-        Companion.sisuTutkintoohjelmaFetchingService = sisuTutkintoohjelmaFetchingService
-        Companion.sisuTutkintoohjelmaImportService = sisuTutkintoohjelmaImportService
-        Companion.applicationProperties = applicationProperties
-    }
 
     @PostConstruct
     fun initApplication() {
@@ -61,20 +49,20 @@ class ElsaBackendApp(
         }
     }
 
-
     companion object {
-
-        private lateinit var erikoisalaSisuTutkintoohjelmaRepository: ErikoisalaSisuTutkintoohjelmaRepository
-        private lateinit var sisuTutkintoohjelmaFetchingService: SisuTutkintoohjelmaFetchingService
-        private lateinit var sisuTutkintoohjelmaImportService: SisuTutkintoohjelmaImportService
-        private lateinit var applicationProperties: ApplicationProperties
 
         @JvmStatic
         fun main(args: Array<String>) {
             val context = runApplication<ElsaBackendApp>(*args) { DefaultProfileUtil.addDefaultProfile(this) }
+            completeStartup(context)
+        }
+
+        internal fun completeStartup(context: ApplicationContext) {
             val env = context.environment
+            val applicationProperties = context.getBean(ApplicationProperties::class.java)
             logApplicationStartup(
                 env,
+                applicationProperties,
                 context.getBeanProvider(BuildProperties::class.java).getIfAvailable(),
                 context.getBeanProvider(GitProperties::class.java).getIfAvailable()
             )
@@ -82,18 +70,22 @@ class ElsaBackendApp(
             if (
                 env.activeProfiles.contains(SPRING_PROFILE_DEVELOPMENT) &&
                 applicationProperties.getStudyDataIntegrations().enabled &&
-                erikoisalaSisuTutkintoohjelmaRepository.findAll().isEmpty()
+                context.getBean(ErikoisalaSisuTutkintoohjelmaRepository::class.java).findAll().isEmpty()
             ) {
                 runBlocking {
-                    sisuTutkintoohjelmaFetchingService.fetch()?.let {
-                            sisuTutkintoohjelmaImportService.import(it)
-                        }
+                    context.getBean(SisuTutkintoohjelmaFetchingService::class.java).fetch()?.let {
+                        context.getBean(SisuTutkintoohjelmaImportService::class.java).import(it)
+                    }
                 }
             }
         }
 
-        @JvmStatic
-        private fun logApplicationStartup(env: Environment, build: BuildProperties?, git: GitProperties?) {
+        private fun logApplicationStartup(
+            env: Environment,
+            applicationProperties: ApplicationProperties,
+            build: BuildProperties?,
+            git: GitProperties?
+        ) {
             val log = LoggerFactory.getLogger(ElsaBackendApp::class.java)
 
             val serverPort = env.getProperty("server.port")
