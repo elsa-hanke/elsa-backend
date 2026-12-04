@@ -18,7 +18,11 @@ async function findExistingTyoskentelyjakso(
 async function createTyoskentelyjakso(
   client: Client,
   opintooikeusId: number,
-  liitettyKoejaksoon = false
+  liitettyKoejaksoon = false,
+  dates: { alkamispaiva: string; paattymispaiva: string | null } = {
+    alkamispaiva: liitettyKoejaksoon ? '2025-01-01' : '2020-01-01',
+    paattymispaiva: liitettyKoejaksoon ? '2025-08-31' : null,
+  }
 ): Promise<number> {
   const kuntaResult = await client.query(`SELECT id FROM kunta LIMIT 1`)
   const kuntaId: number = kuntaResult.rows[0].id
@@ -31,9 +35,6 @@ async function createTyoskentelyjakso(
       [kuntaId]
     )
   ).rows[0].id
-  const alkamispaiva = liitettyKoejaksoon ? '2025-01-01' : '2020-01-01'
-  const paattymispaiva = liitettyKoejaksoon ? '2025-08-31' : null
-
   return (
     await client.query(
       `INSERT INTO tyoskentelyjakso
@@ -44,7 +45,7 @@ async function createTyoskentelyjakso(
        VALUES ($3, $4, 100, 'OMAN_ERIKOISALAN_KOULUTUS',
                false, $5, false, $1, $2)
        RETURNING id`,
-      [tyoskentelypaikkaId, opintooikeusId, alkamispaiva, paattymispaiva, liitettyKoejaksoon]
+      [tyoskentelypaikkaId, opintooikeusId, dates.alkamispaiva, dates.paattymispaiva, liitettyKoejaksoon]
     )
   ).rows[0].id
 }
@@ -91,6 +92,7 @@ async function ensureKoejaksoAttachment(
  * db:seedTyoskentelyjakso – Creates a työskentelyjakso for the user's active
  *                           opinto-oikeus so the arviointipyyntö form has
  *                           selectable options. Idempotent.
+ * db:seedVanhentunutTyoskentelyjakso – Adds an expired work period for a graduation request.
  * db:ensureKoejaksoTyoskentelyjakso – Creates or updates a työskentelyjakso
  *                           that satisfies the vastuuhenkilön arvio prechecks.
  */
@@ -109,6 +111,18 @@ export const tyoskentelyjaksotTasks = {
 
       const tyoskentelyjaksoId = await createTyoskentelyjakso(client, opintooikeusId)
       return { tyoskentelyjaksoId }
+    })
+  },
+
+  async 'db:seedVanhentunutTyoskentelyjakso'({ email }: { email: string }): Promise<number> {
+    return withDb(dbClient, async (client: Client) => {
+      const opintooikeusId = await getOpintooikeusId(client, email)
+      if (!opintooikeusId) throw new Error(`Missing active study right for ${email}`)
+
+      return createTyoskentelyjakso(client, opintooikeusId, false, {
+        alkamispaiva: '2010-01-01',
+        paattymispaiva: '2010-06-30',
+      })
     })
   },
 

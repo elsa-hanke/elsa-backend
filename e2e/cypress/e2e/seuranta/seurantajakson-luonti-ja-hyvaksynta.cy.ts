@@ -119,6 +119,9 @@ describe('Seurantajakson luonti', () => {
   })
 
   it('erikoistuja luo seurantajakson ja tiedot säilyvät sivun uudelleenlatauksessa', () => {
+    const lisahuomioita = 'E2E: Harjoittelin potilaan ohjaamista.'
+    const seuraavanJaksonTavoitteet = 'E2E: Harjoittelen itsenäistä vastaanottotyötä.'
+
     cy.intercept(
       'GET',
       '**/erikoistuva-laakari/seurantakeskustelut/seurantajaksontiedot**'
@@ -150,6 +153,11 @@ describe('Seurantajakson luonti', () => {
       .parent()
       .find('textarea')
       .type('E2E oma arviointi seurantajaksolta.')
+    cy.contains('label', 'Lisähuomioita').parent().find('textarea').type(lisahuomioita)
+    cy.contains('label', 'Seuraavan jakson tavoitteet')
+      .parent()
+      .find('textarea')
+      .type(seuraavanJaksonTavoitteet)
     cy.contains('label', 'Kouluttaja').parent().find('.multiselect').click()
     cy.get('.multiselect--active .multiselect__option')
       .contains(KOULUTTAJA_NIMI)
@@ -163,6 +171,8 @@ describe('Seurantajakson luonti', () => {
         alkamispaiva: '2025-01-01',
         paattymispaiva: '2025-06-30',
         omaArviointi: 'E2E oma arviointi seurantajaksolta.',
+        lisahuomioita,
+        seuraavanJaksonTavoitteet,
       })
       expect(Number(request.body.kouluttaja.id)).to.eq(Number(Cypress.expose('kouluttajaId')))
       expect(response?.statusCode).to.eq(201)
@@ -176,6 +186,8 @@ describe('Seurantajakson luonti', () => {
 
     cy.reload()
     cy.contains('E2E oma arviointi seurantajaksolta.').should('be.visible')
+    cy.contains(lisahuomioita).should('be.visible')
+    cy.contains(seuraavanJaksonTavoitteet).should('be.visible')
     cy.contains(KOULUTTAJA_NIMI).should('be.visible')
 
     cy.then(() => {
@@ -186,6 +198,7 @@ describe('Seurantajakson luonti', () => {
         url: `/api/erikoistuva-laakari/seurantakeskustelut/seurantajakso/${seurantajaksoId}`,
       }).then(({ status, body }) => {
         expect(status).to.eq(200)
+        expect(body).to.include({ lisahuomioita, seuraavanJaksonTavoitteet })
         expect(body.tila).to.eq('ODOTTAA_ARVIOINTIA_JA_YHTEISIA_MERKINTOJA')
       })
 
