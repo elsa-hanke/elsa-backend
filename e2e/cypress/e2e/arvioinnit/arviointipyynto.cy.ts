@@ -36,8 +36,9 @@ export {}
 // 4. Kouluttaja valitsee arviointityökalun ja kirjaa arviointinsa lomakkeelle
 // 5. Kouluttaja lähettää arvioinnin
 
-const KOULUTTAJA_ETUNIMI = 'E2E'
-const KOULUTTAJA_SUKUNIMI = 'Arviointikouluttaja'
+// Kutsun nimen on vastattava kouluttajan Suomi.fi-testihenkilön nimeä.
+const KOULUTTAJA_ETUNIMI = 'Lassekalevi'
+const KOULUTTAJA_SUKUNIMI = 'Hummaamistes'
 const KOULUTTAJA_TOKEN = 'arviointipyyntoKouluttajaToken'
 
 describe('Arviointipyyntö', () => {

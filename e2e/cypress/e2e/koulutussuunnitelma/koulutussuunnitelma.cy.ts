@@ -18,6 +18,9 @@ import {E2E_ERIKOISTUVA_EMAIL} from "../../support/commands";
 describe('Koulutussuunnitelma', () => {
   before(() => {
     cy.resetErikoistuvaE2eState()
+  })
+
+  beforeEach(() => {
     cy.loginAsErikoistuva()
   })
 
