@@ -236,7 +236,7 @@ describe('Arviointipyyntö', () => {
       cy.selectFirstMultiselectOption(
         cy.contains('label', /Etappi|Suoriutumisen taso/).parent()
       )
-      cy.contains('button', /^Lähetä$/).click()
+      cy.get('.arviointi form').contains('button[type="submit"]', 'Lähetä').click()
       cy.wait('@tallennaKouluttajanArvio').then(({ response }) => {
         expect(response?.statusCode).to.eq(200)
         expect(response?.body).to.include({ sanallinenArviointi: arvio, keskenerainen: false })

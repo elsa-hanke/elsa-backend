@@ -118,7 +118,7 @@ describe('Koulutussuunnitelma', () => {
     cy.get(lomake).contains('h2', 'Henkilökohtainen koulutussuunnitelma').should('be.visible')
     kentat.forEach(({ label, value }) => tekstikentta(label).clear().type(value))
 
-    cy.get(lomake).contains('button', /^Tallenna$/).click()
+    cy.get(lomake).contains('button[type="submit"]', 'Tallenna').click()
     cy.wait('@tallennaSuunnitelma').then(({ response }) => {
       expect(response?.statusCode).to.eq(200)
       kentat.forEach(({ key, value }) => expect(response?.body?.[key]).to.eq(value))
