@@ -31,14 +31,14 @@ const currentAssessment = createAssessment(201, 'Nykyinen EPA-arviointi', '2025-
 const previousAssessment = createAssessment(202, 'Aiempi EPA-arviointi', '2024-01-15', previousEpa)
 
 function openAssessments(assessments: ReturnType<typeof createAssessment>[]) {
-  cy.intercept('GET', { pathname: `${ASSESSMENTS_API}-rajaimet` }, {
+  cy.intercept({ method: 'GET', pathname: `${ASSESSMENTS_API}-rajaimet` }, {
     body: {
       arvioitavatKokonaisuudet: [currentEpa],
       tyoskentelyjaksot: [],
       kouluttajatAndVastuuhenkilot: [],
     },
   }).as('assessmentFilters')
-  cy.intercept('GET', { pathname: ASSESSMENTS_API }, { body: assessments }).as('assessments')
+  cy.intercept({ method: 'GET', pathname: ASSESSMENTS_API }, { body: assessments }).as('assessments')
 
   cy.visit('/arvioinnit')
   cy.wait(['@assessmentFilters', '@assessments'])
