@@ -14,8 +14,8 @@
           >
             {{ $t('pyyda-arviointia') }}
           </elsa-button>
-          <b-tabs content-class="mt-3" :no-fade="true" @input="onTabChange">
-            <b-tab :title="$t('arvioinnit')" active>
+          <b-tabs :value="activeTabIndex" content-class="mt-3" :no-fade="true" @input="onTabChange">
+            <b-tab :title="$t('arvioinnit')">
               <small class="text-uppercase">{{ $t('rajaa-arviointeja') }}</small>
               <b-container fluid class="px-0 mt-2">
                 <b-row :class="{ 'mb-3': !isFiltered }">
@@ -157,6 +157,9 @@
     }
   })
   export default class ArvioinnitErikoistuva extends Vue {
+    activeTabIndex = 0
+    private optionsLoaded = false
+    private latestRequestId = 0
     selected = {
       tyoskentelyjakso: null,
       arvioitavaKokonaisuus: null,
@@ -184,28 +187,23 @@
 
     async mounted() {
       await this.fetchOptions()
-      await this.fetch()
+      this.optionsLoaded = true
+      if (this.activeTabIndex === 0) {
+        await this.fetch()
+      }
     }
 
     get account() {
       return store.getters['auth/account']
     }
 
-    onTabChange(tabIndex: number) {
-      this.selected = {
-        tyoskentelyjakso: null,
-        arvioitavaKokonaisuus: null,
-        kouluttajaOrVastuuhenkilo: null
+    async onTabChange(tabIndex: number) {
+      if (tabIndex === this.activeTabIndex) {
+        return
       }
+      this.activeTabIndex = tabIndex
       this.arvioinnit = null
-      if (tabIndex === 0) {
-        this.fetch()
-      } else if (tabIndex === 1) {
-        // Hetaan arviointipyynnöt pelkästään
-        this.fetch({
-          'arviointiAika.specified': false
-        })
-      }
+      await this.resetFilters()
     }
 
     async onTyoskentelyjaksoSelect(selected: Tyoskentelyjakso) {
@@ -259,23 +257,39 @@
       }
     }
 
-    async fetch(options: any = {}) {
+    async fetch() {
+      const requestId = ++this.latestRequestId
+      const isAssessmentsTab = this.activeTabIndex === 0
+      if (isAssessmentsTab && !this.optionsLoaded) {
+        return
+      }
+
       try {
-        this.arvioinnit = (
-          await axios.get('erikoistuva-laakari/suoritusarvioinnit', {
+        const { data } = await axios.get<Suoritusarviointi[]>(
+          'erikoistuva-laakari/suoritusarvioinnit',
+          {
             params: {
-              ...options,
+              'arviointiAika.specified': isAssessmentsTab ? undefined : false,
               'tyoskentelyjaksoId.equals': this.selected.tyoskentelyjakso?.id,
               arvioitavaKokonaisuusId: this.selected.arvioitavaKokonaisuus?.id,
               'arvioinninAntajaId.equals': this.selected.kouluttajaOrVastuuhenkilo?.id
             }
-          })
-        ).data?.sort((s1: Suoritusarviointi, s2: Suoritusarviointi) => {
+          }
+        )
+        if (requestId !== this.latestRequestId) {
+          return
+        }
+
+        this.arvioinnit = data?.sort((s1, s2) => {
           return sortByDateDesc(s1?.tapahtumanAjankohta, s2?.tapahtumanAjankohta)
         })
-        this.kategoriat = this.solveKategoriat()
+        if (isAssessmentsTab) {
+          this.kategoriat = this.solveKategoriat()
+        }
       } catch {
-        this.arvioinnit = []
+        if (requestId === this.latestRequestId) {
+          this.arvioinnit = []
+        }
       }
     }
 
