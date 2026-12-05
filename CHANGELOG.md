@@ -2,6 +2,8 @@
 
 ## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.0...HEAD)
 
+- More textfield e2e tests [`#853`](https://github.com/elsa-hanke/elsa-backend/pull/853)(4 December 2026)
+- ELSA-1313 "Aiemmat arvioinnit"-kohta vilahtaa ruudulla, kun arviointien välilehden avaa [`#851`](https://github.com/elsa-hanke/elsa-backend/pull/851)(4 December 2026)
 - Bump http-proxy-middleware from 2.0.10 to 2.0.12 in /frontend [`#847`](https://github.com/elsa-hanke/elsa-backend/pull/847)(2 December 2026)
 - Bump node-forge from 1.4.3 to 1.4.4 in /frontend [`#848`](https://github.com/elsa-hanke/elsa-backend/pull/848)(2 December 2026)
 - Bump terser from 5.14.2 to 5.51.4 in /frontend [`#849`](https://github.com/elsa-hanke/elsa-backend/pull/849)(2 December 2026)
