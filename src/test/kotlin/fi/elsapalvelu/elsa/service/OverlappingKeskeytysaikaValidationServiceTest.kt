@@ -1,6 +1,5 @@
 package fi.elsapalvelu.elsa.service
 
-import fi.elsapalvelu.elsa.ElsaBackendApp
 import fi.elsapalvelu.elsa.domain.tyoskentely.Keskeytysaika
 import fi.elsapalvelu.elsa.domain.tyoskentely.Tyoskentelyjakso
 import fi.elsapalvelu.elsa.repository.tyoskentely.TyoskentelyjaksoRepository
@@ -9,21 +8,22 @@ import fi.elsapalvelu.elsa.service.helpers.KeskeytysaikaMockHelper
 import fi.elsapalvelu.elsa.service.helpers.TyoskentelyjaksoMockHelper
 import fi.elsapalvelu.elsa.service.impl.tyoskentely.OverlappingKeskeytysaikaValidationServiceImpl
 import fi.elsapalvelu.elsa.service.mapper.tyoskentely.KeskeytysaikaMapper
+import fi.elsapalvelu.elsa.service.mapper.tyoskentely.PoissaolonSyyMapper
+import fi.elsapalvelu.elsa.service.mapper.tyoskentely.TyoskentelyjaksoMapper
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 import org.mockito.Mockito.mock
-import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.transaction.annotation.Transactional
+import org.mapstruct.factory.Mappers
+import org.springframework.test.util.ReflectionTestUtils
 import java.time.LocalDate
 
-@SpringBootTest(classes = [ElsaBackendApp::class])
-@Transactional
 class OverlappingKeskeytysaikaValidationServiceTest {
 
-    @Autowired
-    private lateinit var keskeytysaikaMapper: KeskeytysaikaMapper
+    private val keskeytysaikaMapper = Mappers.getMapper(KeskeytysaikaMapper::class.java).apply {
+        ReflectionTestUtils.setField(this, "poissaolonSyyMapper", Mappers.getMapper(PoissaolonSyyMapper::class.java))
+        ReflectionTestUtils.setField(this, "tyoskentelyjaksoMapper", Mappers.getMapper(TyoskentelyjaksoMapper::class.java))
+    }
 
     private lateinit var tyoskentelyjaksoRepositoryMock: TyoskentelyjaksoRepository
 
