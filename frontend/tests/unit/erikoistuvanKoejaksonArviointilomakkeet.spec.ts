@@ -114,7 +114,7 @@ async function mountAssessment({
     locale: 'fi',
     messages: { fi: jest.requireActual('@/locales/fi.json') }
   })
-  const wrapper = shallowMount(component, {
+  const wrapper = shallowMount<Vue>(component, {
     localVue,
     i18n,
     mocks: { $date: (value: string) => value },
