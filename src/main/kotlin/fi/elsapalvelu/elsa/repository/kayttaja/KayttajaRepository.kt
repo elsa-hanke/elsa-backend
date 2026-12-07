@@ -2,6 +2,7 @@ package fi.elsapalvelu.elsa.repository.kayttaja
 
 import fi.elsapalvelu.elsa.domain.kayttaja.Kayttaja
 import fi.elsapalvelu.elsa.domain.perustiedot.VastuuhenkilonTehtavatyyppiEnum
+import fi.elsapalvelu.elsa.service.dto.kayttaja.KayttajaValintaDTO
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor
 import org.springframework.data.jpa.repository.Query
@@ -55,6 +56,34 @@ interface KayttajaRepository : JpaRepository<Kayttaja, Long>, JpaSpecificationEx
         authorities: List<String>,
         erikoisalaId: Long?
     ): MutableList<Kayttaja>
+
+    @Query(
+        """
+        select distinct new fi.elsapalvelu.elsa.service.dto.kayttaja.KayttajaValintaDTO(
+            k.id, u.firstName, u.lastName, u.email, k.nimike
+        )
+        from Kayttaja k join k.user u join u.authorities a join k.yliopistotAndErikoisalat y
+        where a.name = :authority and y.erikoisala.id = :erikoisalaId
+            and k.tila != fi.elsapalvelu.elsa.domain.kayttaja.KayttajatilinTila.PASSIIVINEN
+        """
+    )
+    fun findValinnatByAuthorityAndErikoisala(authority: String, erikoisalaId: Long): List<KayttajaValintaDTO>
+
+    @Query(
+        """
+        select distinct new fi.elsapalvelu.elsa.service.dto.kayttaja.KayttajaValintaDTO(
+            k.id, u.firstName, u.lastName, u.email, k.nimike
+        )
+        from Kayttaja k join k.user u join u.authorities a join k.yliopistotAndErikoisalat y
+        where a.name = :authority and y.yliopisto.id = :yliopistoId and y.erikoisala.id = :erikoisalaId
+            and k.tila != fi.elsapalvelu.elsa.domain.kayttaja.KayttajatilinTila.PASSIIVINEN
+        """
+    )
+    fun findValinnatByAuthorityAndYliopistoAndErikoisala(
+        authority: String,
+        yliopistoId: Long?,
+        erikoisalaId: Long
+    ): List<KayttajaValintaDTO>
 
     @Query(
         "select k from Kayttaja k join k.user u left join u.authorities a left join k.yliopistot y " +

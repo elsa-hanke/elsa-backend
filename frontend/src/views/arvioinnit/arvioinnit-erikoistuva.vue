@@ -139,7 +139,7 @@
     ArvioitavaKokonaisuus,
     ArvioitavanKokonaisuudenKategoria,
     Tyoskentelyjakso,
-    Kayttaja,
+    KayttajaValinta,
     SuoritusarvioinninArvioitavaKokonaisuus
   } from '@/types'
   import { sortByDateDesc } from '@/utils/date'
@@ -226,7 +226,7 @@
       await this.fetch()
     }
 
-    async onKouluttajaOrVastuuhenkiloSelect(selected: Kayttaja) {
+    async onKouluttajaOrVastuuhenkiloSelect(selected: KayttajaValinta) {
       this.selected.kouluttajaOrVastuuhenkilo = selected
       await this.fetch()
     }
@@ -247,7 +247,9 @@
 
     async fetchOptions() {
       this.suoritusArvioinnitOptions = (
-        await axios.get('erikoistuva-laakari/suoritusarvioinnit-rajaimet')
+        await axios.get<SuoritusarvioinnitOptions>(
+          'erikoistuva-laakari/suoritusarvioinnit-rajaimet'
+        )
       ).data
       if (this.suoritusArvioinnitOptions) {
         this.suoritusArvioinnitOptions.kouluttajatAndVastuuhenkilot = formatList(

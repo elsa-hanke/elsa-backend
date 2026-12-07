@@ -40,7 +40,6 @@
   import { validationMixin } from 'vuelidate'
   import { required } from 'vuelidate/lib/validators'
 
-  import { postLahikouluttaja } from '@/api/erikoistuva'
   import ElsaButton from '@/components/button/button.vue'
   import ElsaFormGroup from '@/components/form-group/form-group.vue'
   import ElsaFormMultiselect from '@/components/multiselect/multiselect.vue'
@@ -81,7 +80,7 @@
     async onKouluttajaSubmit(value: Kayttaja, params: { saving: boolean }, modal: BModal) {
       params.saving = true
       try {
-        await postLahikouluttaja(value)
+        await store.dispatch('erikoistuva/postLahikouluttaja', value)
         modal.hide('confirm')
         toastSuccess(this, this.$t('uusi-kouluttaja-lisatty'))
         await store.dispatch('erikoistuva/getKouluttajat')

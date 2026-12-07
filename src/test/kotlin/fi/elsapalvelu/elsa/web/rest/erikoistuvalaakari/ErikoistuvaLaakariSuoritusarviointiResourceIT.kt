@@ -131,7 +131,9 @@ class ErikoistuvaLaakariSuoritusarviointiResourceIT {
 
         val databaseSizeBeforeCreate = suoritusarviointiRepository.findAll().size
 
-        val suoritusarviointiDTO = suoritusarviointiMapper.toDto(suoritusarviointi)
+        val suoritusarviointiDTO = suoritusarviointiMapper.toDto(suoritusarviointi).apply {
+            arvioinninAntaja = null
+        }
         restSuoritusarviointiMockMvc.perform(
             post("/api/erikoistuva-laakari/suoritusarvioinnit/arviointipyynto")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -142,6 +144,7 @@ class ErikoistuvaLaakariSuoritusarviointiResourceIT {
         val suoritusarviointiList = suoritusarviointiRepository.findAll()
         assertThat(suoritusarviointiList).hasSize(databaseSizeBeforeCreate + 1)
         val testSuoritusarviointi = suoritusarviointiList[suoritusarviointiList.size - 1]
+        assertThat(testSuoritusarviointi.arvioinninAntaja?.id).isEqualTo(suoritusarviointiDTO.arvioinninAntajaId)
         assertThat(testSuoritusarviointi.tapahtumanAjankohta).isEqualTo(DEFAULT_TAPAHTUMAN_AJANKOHTA)
         assertThat(testSuoritusarviointi.arvioitavaTapahtuma).isEqualTo(DEFAULT_ARVIOITAVA_TAPAHTUMA)
         assertThat(testSuoritusarviointi.lisatiedot).isEqualTo(DEFAULT_LISATIEDOT)
