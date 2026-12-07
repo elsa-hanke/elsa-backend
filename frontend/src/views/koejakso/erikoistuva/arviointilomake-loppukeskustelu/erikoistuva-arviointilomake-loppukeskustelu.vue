@@ -280,34 +280,7 @@
 
     koejaksonVaihe = 'väliarviointi'
 
-    loppukeskusteluLomake: Partial<LoppukeskusteluLomake> = {
-      erikoistuvanErikoisala: this.account.erikoistuvaLaakari.erikoisalaNimi,
-      erikoistuvanNimi: `${this.account.firstName} ${this.account.lastName}`,
-      erikoistuvanOpiskelijatunnus: this.account.erikoistuvaLaakari.opiskelijatunnus,
-      erikoistuvanYliopisto: this.account.erikoistuvaLaakari.yliopisto,
-      esitetaanKoejaksonHyvaksymista: null,
-      id: null,
-      jatkotoimenpiteet: null,
-      korjausehdotus: '',
-      lahiesimies: {
-        id: null,
-        kayttajaUserId: null,
-        kuittausaika: '',
-        nimi: '',
-        nimike: null,
-        sopimusHyvaksytty: false
-      },
-      lahikouluttaja: {
-        id: 0,
-        kayttajaUserId: null,
-        kuittausaika: '',
-        nimi: '',
-        nimike: null,
-        sopimusHyvaksytty: false
-      },
-      muokkauspaiva: '',
-      koejaksonPaattymispaiva: ''
-    }
+    loppukeskusteluLomake: Partial<LoppukeskusteluLomake> = {}
 
     validateState(value: string) {
       const form = this.$v.loppukeskusteluLomake
@@ -346,10 +319,30 @@
       return store.getters['erikoistuva/koejakso']
     }
 
-    setKoejaksoData() {
-      if (this.koejaksoData.loppukeskustelu) {
-        this.loppukeskusteluLomake = this.koejaksoData.loppukeskustelu
+    private luoLoppukeskusteluLomake({
+      lahikouluttaja,
+      lahiesimies,
+      koejaksonPaattymispaiva
+    }: Partial<LoppukeskusteluLomake> = {}): Partial<LoppukeskusteluLomake> {
+      return {
+        erikoistuvanErikoisala: this.account.erikoistuvaLaakari.erikoisalaNimi,
+        erikoistuvanNimi: `${this.account.firstName} ${this.account.lastName}`,
+        erikoistuvanOpiskelijatunnus: this.account.erikoistuvaLaakari.opiskelijatunnus,
+        erikoistuvanYliopisto: this.account.erikoistuvaLaakari.yliopisto,
+        esitetaanKoejaksonHyvaksymista: null,
+        id: null,
+        jatkotoimenpiteet: null,
+        korjausehdotus: '',
+        lahiesimies: hyvaksynnatHelper.luoArvioijaIlmanKuittausta(lahiesimies),
+        lahikouluttaja: hyvaksynnatHelper.luoArvioijaIlmanKuittausta(lahikouluttaja, 0),
+        muokkauspaiva: '',
+        koejaksonPaattymispaiva: koejaksonPaattymispaiva ?? ''
       }
+    }
+
+    setKoejaksoData() {
+      this.loppukeskusteluLomake =
+        this.koejaksoData.loppukeskustelu ?? this.luoLoppukeskusteluLomake()
     }
 
     onLahikouluttajaSelect(lahikouluttaja: KoejaksonVaiheHyvaksyja) {
@@ -425,11 +418,12 @@
       try {
         this.buttonStates.primaryButtonLoading = true
         await store.dispatch('erikoistuva/deleteLoppukeskustelu', this.loppukeskusteluLomake)
-        this.buttonStates.primaryButtonLoading = false
+        this.loppukeskusteluLomake = this.luoLoppukeskusteluLomake(this.loppukeskusteluLomake)
         toastSuccess(this, this.$t('lomake-tyhjennetty-onnistuneesti'))
-        this.loppukeskusteluLomake.id = null
       } catch {
         toastFail(this, this.$t('lomakkeen-tyhjennys-epaonnistui'))
+      } finally {
+        this.buttonStates.primaryButtonLoading = false
       }
     }
 
