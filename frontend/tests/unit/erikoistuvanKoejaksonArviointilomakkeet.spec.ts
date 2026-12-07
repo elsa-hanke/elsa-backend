@@ -1,12 +1,13 @@
 import '@/plugins/registerComponentHooks'
 
 import { createLocalVue, shallowMount } from '@vue/test-utils'
-import { BootstrapVue } from 'bootstrap-vue'
+import { BootstrapVue, BSpinner } from 'bootstrap-vue'
 import Vue from 'vue'
 import VueI18n from 'vue-i18n'
 import Vuelidate from 'vuelidate'
 
 import ElsaButton from '@/components/button/button.vue'
+import KoulutuspaikanArvioijat from '@/components/koejakson-vaiheet/koulutuspaikan-arvioijat.vue'
 import ConfirmationModal from '@/components/modal/confirmation-modal.vue'
 import store from '@/store'
 import { LomakeTilat } from '@/utils/constants'
@@ -60,14 +61,20 @@ const cases = [
 ]
 
 const dispatch = store.dispatch as jest.Mock
+const loadAssessors = 'erikoistuva/getKouluttajatJaVastuuhenkilot'
 
-async function mountAssessment({
-  component,
-  action,
-  assessmentKey,
-  statusKey,
-  previousFields
-}: typeof cases[number]) {
+async function mountAssessment(
+  { component, action, assessmentKey, statusKey, previousFields }: typeof cases[number],
+  {
+    editable = false,
+    pendingAssessors,
+    renderAssessors = false
+  }: {
+    editable?: boolean
+    pendingAssessors?: Promise<void>
+    renderAssessors?: boolean
+  } = {}
+) {
   const savedAssessment = {
     id: 21,
     ...previousFields,
@@ -83,8 +90,8 @@ async function mountAssessment({
   const koejakso: Record<string, unknown> = {
     aloituskeskustelu: { koejaksonAlkamispaiva: '2026-01-03' },
     valiarviointi: { kehittamistoimenpiteet: 'Agreed development actions' },
-    [statusKey]: LomakeTilat.ODOTTAA_HYVAKSYNTAA,
-    [assessmentKey]: savedAssessment
+    [statusKey]: editable ? LomakeTilat.UUSI : LomakeTilat.ODOTTAA_HYVAKSYNTAA,
+    [assessmentKey]: editable ? null : savedAssessment
   }
   const getters = Vue.observable({
     'auth/account': {
@@ -97,10 +104,14 @@ async function mountAssessment({
         yliopisto: 'UEF'
       }
     },
-    'erikoistuva/koejakso': koejakso
+    'erikoistuva/koejakso': koejakso,
+    'erikoistuva/kouluttajatJaVastuuhenkilot': null
   })
   Object.assign(store, { getters })
   dispatch.mockImplementation(async (dispatchedAction: string) => {
+    if (dispatchedAction === loadAssessors) {
+      await pendingAssessors
+    }
     if (dispatchedAction === `erikoistuva/delete${action}`) {
       getters['erikoistuva/koejakso'] = {
         ...getters['erikoistuva/koejakso'],
@@ -118,9 +129,9 @@ async function mountAssessment({
     localVue,
     i18n,
     mocks: { $date: (value: string) => value },
-    stubs: { 'font-awesome-icon': true }
+    stubs: { 'font-awesome-icon': true, KoulutuspaikanArvioijat: !renderAssessors }
   })
-  await wrapper.vm.$nextTick()
+  await settleRequest()
   const modals = wrapper.findAllComponents(ConfirmationModal).wrappers
   const clearForm = modals.find((modal) => modal.props('id') === 'confirm-form-delete')
   const sendForm = modals.find((modal) => modal.props('id') === 'confirm-send')
@@ -200,5 +211,62 @@ describe.each(cases)('$action', (assessmentCase) => {
       })
     )
     wrapper.destroy()
+  })
+})
+
+describe('Interim assessment reviewer loading', () => {
+  const interimAssessment = cases[0]
+  const loadCount = () => dispatch.mock.calls.filter(([action]) => action === loadAssessors).length
+
+  it('displays the assigned reviewers without requesting the options for a submitted assessment', async () => {
+    const { wrapper } = await mountAssessment(interimAssessment)
+    await settleRequest()
+
+    const reviewers = wrapper.getComponent(KoulutuspaikanArvioijat)
+    expect(reviewers.props('lahikouluttaja')).toMatchObject({ id: 101, nimi: 'Trainer' })
+    expect(reviewers.props('lahiesimies')).toMatchObject({ id: 102, nimi: 'Supervisor' })
+    expect(loadCount()).toBe(0)
+    wrapper.destroy()
+  })
+
+  it('requests the options once when opening an editable assessment', async () => {
+    const { wrapper } = await mountAssessment(interimAssessment, { editable: true })
+    await settleRequest()
+
+    expect(loadCount()).toBe(1)
+    wrapper.destroy()
+  })
+
+  it('requests the options when clearing makes the assessment editable', async () => {
+    const { wrapper, clearForm } = await mountAssessment(interimAssessment)
+    await settleRequest()
+    dispatch.mockClear()
+
+    clearForm.vm.$emit('submit')
+    await settleRequest()
+
+    expect(loadCount()).toBe(1)
+    wrapper.destroy()
+  })
+
+  it('shows a spinner in the reviewer fields while loading the options', async () => {
+    let finishLoading: () => void = () => undefined
+    const pendingAssessors = new Promise<void>((resolve) => {
+      finishLoading = resolve
+    })
+    const { wrapper } = await mountAssessment(interimAssessment, {
+      editable: true,
+      pendingAssessors,
+      renderAssessors: true
+    })
+    try {
+      const reviewers = wrapper.findComponent(KoulutuspaikanArvioijat)
+      expect(reviewers.exists()).toBe(true)
+      expect(reviewers.findComponent(BSpinner).exists()).toBe(true)
+    } finally {
+      finishLoading()
+      await settleRequest()
+      wrapper.destroy()
+    }
   })
 })

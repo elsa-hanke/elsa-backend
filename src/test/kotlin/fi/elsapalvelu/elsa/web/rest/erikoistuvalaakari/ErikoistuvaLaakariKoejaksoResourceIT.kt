@@ -1,5 +1,6 @@
 package fi.elsapalvelu.elsa.web.rest.erikoistuvalaakari
 
+import com.fasterxml.jackson.databind.node.ObjectNode
 import fi.elsapalvelu.elsa.ElsaBackendApp
 import fi.elsapalvelu.elsa.domain.koejakso.*
 import fi.elsapalvelu.elsa.domain.kayttaja.*
@@ -389,8 +390,15 @@ class ErikoistuvaLaakariKoejaksoResourceIT : ResourceIntegrationTestBase() {
         val databaseSizeBeforeCreate = koejaksonValiarviointiRepository.findAll().size
 
         val koejaksonValiarviointiDTO = koejaksonValiarviointiMapper.toDto(koejaksonValiarviointi)
-        restKoejaksoMockMvc.perform(post("/api/erikoistuva-laakari/koejakso/valiarviointi")
-                .contentType(MediaType.APPLICATION_JSON).content(convertObjectToJsonBytes(koejaksonValiarviointiDTO)).with(csrf())).andExpect(status().isCreated)
+        val request = objectMapper.valueToTree<ObjectNode>(koejaksonValiarviointiDTO)
+        request.putPOJO("lahikouluttaja", KayttajaHelper.valintalistanKentat(requireNotNull(koejaksonValiarviointi.lahikouluttaja)))
+        request.putPOJO("lahiesimies", KayttajaHelper.valintalistanKentat(requireNotNull(koejaksonValiarviointi.lahiesimies)))
+        restKoejaksoMockMvc.perform(
+            post("/api/erikoistuva-laakari/koejakso/valiarviointi")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsBytes(request))
+                .with(csrf())
+        ).andExpect(status().isCreated)
 
         val valiarviointiList = koejaksonValiarviointiRepository.findAll()
         assertThat(valiarviointiList).hasSize(databaseSizeBeforeCreate + 1)

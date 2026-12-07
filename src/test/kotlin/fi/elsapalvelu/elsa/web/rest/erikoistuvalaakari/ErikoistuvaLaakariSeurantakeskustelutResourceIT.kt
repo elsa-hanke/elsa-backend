@@ -1,5 +1,7 @@
 package fi.elsapalvelu.elsa.web.rest.erikoistuvalaakari
 
+import com.fasterxml.jackson.databind.ObjectMapper
+import com.fasterxml.jackson.databind.node.ObjectNode
 import fi.elsapalvelu.elsa.ElsaBackendApp
 import fi.elsapalvelu.elsa.domain.kayttaja.ErikoistuvaLaakari
 import fi.elsapalvelu.elsa.domain.kayttaja.Kayttaja
@@ -73,6 +75,9 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
     @Autowired
     private lateinit var restSeurantajaksoMockMvc: MockMvc
 
+    @Autowired
+    private lateinit var objectMapper: ObjectMapper
+
     private lateinit var seurantajakso: Seurantajakso
 
     private lateinit var user: User
@@ -107,10 +112,12 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
 
         val seurantajaksoDTO = seurantajaksoMapper.toDto(seurantajakso)
         seurantajaksoDTO.hyvaksytty = null
+        val request = objectMapper.valueToTree<ObjectNode>(seurantajaksoDTO)
+        request.putPOJO("kouluttaja", KayttajaHelper.valintalistanKentat(kouluttaja))
         restSeurantajaksoMockMvc.perform(
             post("$ENTITY_API_URL/seurantajakso")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(convertObjectToJsonBytes(seurantajaksoDTO))
+                .content(objectMapper.writeValueAsBytes(request))
                 .with(csrf())
         ).andExpect(status().isCreated)
 
