@@ -197,36 +197,7 @@
 
     koejaksonVaihe = (this.$t('kehittamistoimenpiteiden-arviointi') as string).toLowerCase()
 
-    kehittamistoimenpiteetLomake: KehittamistoimenpiteetLomake = {
-      erikoistuvanKuittausaika: undefined,
-      erikoistuvanErikoisala: '',
-      erikoistuvanNimi: '',
-      erikoistuvanOpiskelijatunnus: '',
-      erikoistuvanYliopisto: '',
-      id: null,
-      kehittamistoimenpiteetRiittavat: null,
-      korjausehdotus: '',
-      lahiesimies: {
-        id: null,
-        kayttajaUserId: null,
-        kuittausaika: '',
-        nimi: '',
-        nimike: null,
-        sopimusHyvaksytty: false
-      },
-      lahikouluttaja: {
-        id: null,
-        kayttajaUserId: null,
-        kuittausaika: '',
-        nimi: '',
-        nimike: null,
-        sopimusHyvaksytty: false
-      },
-      muokkauspaiva: '',
-      kehittamistoimenpideKategoriat: [],
-      muuKategoria: null,
-      kehittamistoimenpiteetKuvaus: null
-    }
+    kehittamistoimenpiteetLomake: Partial<KehittamistoimenpiteetLomake> = {}
 
     get account() {
       return store.getters['auth/account']
@@ -262,17 +233,38 @@
       return store.getters['erikoistuva/koejakso']
     }
 
-    setKoejaksoData() {
-      if (this.koejaksoData.kehittamistoimenpiteet) {
-        this.kehittamistoimenpiteetLomake = this.koejaksoData.kehittamistoimenpiteet
+    private get erikoistuvanLomaketiedot() {
+      return {
+        erikoistuvanNimi: `${this.account.firstName} ${this.account.lastName}`,
+        erikoistuvanOpiskelijatunnus: this.account.erikoistuvaLaakari.opiskelijatunnus,
+        erikoistuvanErikoisala: this.account.erikoistuvaLaakari.erikoisalaNimi,
+        erikoistuvanYliopisto: this.account.erikoistuvaLaakari.yliopisto
       }
-      this.kehittamistoimenpiteetLomake.erikoistuvanNimi = `${this.account.firstName} ${this.account.lastName}`
-      this.kehittamistoimenpiteetLomake.erikoistuvanOpiskelijatunnus =
-        this.account.erikoistuvaLaakari.opiskelijatunnus
-      this.kehittamistoimenpiteetLomake.erikoistuvanErikoisala =
-        this.account.erikoistuvaLaakari.erikoisalaNimi
-      this.kehittamistoimenpiteetLomake.erikoistuvanYliopisto =
-        this.account.erikoistuvaLaakari.yliopisto
+    }
+
+    private luoKehittamistoimenpiteetLomake({
+      lahikouluttaja,
+      lahiesimies
+    }: Partial<KehittamistoimenpiteetLomake> = {}): KehittamistoimenpiteetLomake {
+      return {
+        ...this.erikoistuvanLomaketiedot,
+        id: null,
+        kehittamistoimenpiteetRiittavat: null,
+        korjausehdotus: '',
+        lahiesimies: hyvaksynnatHelper.luoArvioijaIlmanKuittausta(lahiesimies),
+        lahikouluttaja: hyvaksynnatHelper.luoArvioijaIlmanKuittausta(lahikouluttaja),
+        muokkauspaiva: '',
+        kehittamistoimenpideKategoriat: [],
+        muuKategoria: null,
+        kehittamistoimenpiteetKuvaus: null
+      }
+    }
+
+    setKoejaksoData() {
+      const kehittamistoimenpiteet = this.koejaksoData.kehittamistoimenpiteet
+      this.kehittamistoimenpiteetLomake = kehittamistoimenpiteet
+        ? { ...kehittamistoimenpiteet, ...this.erikoistuvanLomaketiedot }
+        : this.luoKehittamistoimenpiteetLomake()
     }
 
     get hyvaksynnat(): KoejaksonVaiheHyvaksynta[] {
@@ -339,11 +331,14 @@
           'erikoistuva/deleteKehittamistoimenpiteet',
           this.kehittamistoimenpiteetLomake
         )
-        this.buttonStates.primaryButtonLoading = false
+        this.kehittamistoimenpiteetLomake = this.luoKehittamistoimenpiteetLomake(
+          this.kehittamistoimenpiteetLomake
+        )
         toastSuccess(this, this.$t('lomake-tyhjennetty-onnistuneesti'))
-        this.kehittamistoimenpiteetLomake.id = null
       } catch {
         toastFail(this, this.$t('lomakkeen-tyhjennys-epaonnistui'))
+      } finally {
+        this.buttonStates.primaryButtonLoading = false
       }
     }
 
