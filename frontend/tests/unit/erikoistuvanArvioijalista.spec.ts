@@ -1,15 +1,19 @@
 import { createLocalVue } from '@vue/test-utils'
 import Vuex, { Store } from 'vuex'
 
-import { getKouluttajatJaVastuuhenkilot } from '@/api/erikoistuva'
+import { getKouluttajatJaVastuuhenkilot, postLahikouluttaja } from '@/api/erikoistuva'
 import erikoistuva from '@/store/erikoistuva'
 
-jest.mock('@/api/erikoistuva', () => ({ getKouluttajatJaVastuuhenkilot: jest.fn() }))
+jest.mock('@/api/erikoistuva', () => ({
+  getKouluttajatJaVastuuhenkilot: jest.fn(),
+  postLahikouluttaja: jest.fn()
+}))
 
 const localVue = createLocalVue()
 localVue.use(Vuex)
 
 const fetchAssessors = getKouluttajatJaVastuuhenkilot as jest.Mock
+const addTrainer = postLahikouluttaja as jest.Mock
 const loadAssessors = 'erikoistuva/getKouluttajatJaVastuuhenkilot'
 const assessorList = 'erikoistuva/kouluttajatJaVastuuhenkilot'
 const assessor = { id: 101, nimi: 'Test Trainer', sukunimi: 'Trainer' }
@@ -29,12 +33,13 @@ const createStore = () =>
           }
         }
       },
-      erikoistuva: { ...erikoistuva, state: { ...erikoistuva.state } }
+      erikoistuva
     }
   })
 
 beforeEach(() => {
   fetchAssessors.mockReset()
+  addTrainer.mockReset()
 })
 
 it.each([{ assessors: [assessor] }, { assessors: [] }])(
@@ -88,8 +93,48 @@ it('loads the reviewer options for the newly selected study right', async () => 
 
   await store.dispatch(loadAssessors)
   store.commit('auth/selectStudyRight', 2)
+  expect(store.getters[assessorList]).toBeNull()
   await store.dispatch(loadAssessors)
 
   expect(store.getters[assessorList]).toEqual([otherAssessor])
+  expect(fetchAssessors).toHaveBeenCalledTimes(2)
+})
+
+it('keeps the active study right options when an earlier request finishes late', async () => {
+  const store = createStore()
+  const otherAssessor = { id: 102, nimi: 'Other Trainer', sukunimi: 'Trainer' }
+  let finishRequest: () => void = () => undefined
+  fetchAssessors.mockReturnValueOnce(
+    new Promise((resolve) => {
+      finishRequest = () => resolve({ data: [assessor] })
+    })
+  )
+  fetchAssessors.mockResolvedValueOnce({ data: [otherAssessor] })
+
+  const earlierRequest = store.dispatch(loadAssessors)
+  store.commit('auth/selectStudyRight', 2)
+  await store.dispatch(loadAssessors)
+  finishRequest()
+  await earlierRequest
+
+  expect(store.getters[assessorList]).toEqual([otherAssessor])
+  expect(fetchAssessors).toHaveBeenCalledTimes(2)
+})
+
+it('reloads reviewer options after adding a trainer', async () => {
+  const store = createStore()
+  const newTrainer = { id: 103, nimi: 'New Trainer', sukunimi: 'Trainer' }
+  fetchAssessors.mockResolvedValueOnce({ data: [assessor] })
+  fetchAssessors.mockResolvedValueOnce({ data: [assessor, newTrainer] })
+  addTrainer.mockResolvedValueOnce({ data: newTrainer })
+
+  await store.dispatch(loadAssessors)
+  await expect(store.dispatch('erikoistuva/postLahikouluttaja', newTrainer)).resolves.toEqual(
+    newTrainer
+  )
+  expect(store.getters[assessorList]).toBeNull()
+  await store.dispatch(loadAssessors)
+
+  expect(store.getters[assessorList]).toEqual([assessor, newTrainer])
   expect(fetchAssessors).toHaveBeenCalledTimes(2)
 })

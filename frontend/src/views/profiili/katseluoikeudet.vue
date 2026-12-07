@@ -146,7 +146,6 @@
   import { BModal } from 'bootstrap-vue'
   import { Component, Vue } from 'vue-property-decorator'
 
-  import { postLahikouluttaja } from '@/api/erikoistuva'
   import ElsaButton from '@/components/button/button.vue'
   import ElsaFormDatepicker from '@/components/datepicker/datepicker.vue'
   import ElsaFormGroup from '@/components/form-group/form-group.vue'
@@ -198,7 +197,7 @@
     async onKouluttajaSubmit(value: Kayttaja, params: any, modal: BModal) {
       params.saving = true
       try {
-        const kouluttaja = (await postLahikouluttaja(value)).data
+        const kouluttaja: Kayttaja = await store.dispatch('erikoistuva/postLahikouluttaja', value)
 
         if (!this.kouluttajat.some((kayttaja: Kayttaja) => kayttaja.id === kouluttaja.id)) {
           this.kouluttajat.push(kouluttaja)

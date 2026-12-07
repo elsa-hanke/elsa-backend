@@ -1,6 +1,6 @@
 import '@/plugins/registerComponentHooks'
 
-import { createLocalVue, shallowMount } from '@vue/test-utils'
+import { createLocalVue, mount, shallowMount } from '@vue/test-utils'
 import { BootstrapVue, BSpinner } from 'bootstrap-vue'
 import Vue from 'vue'
 import VueI18n from 'vue-i18n'
@@ -125,11 +125,12 @@ async function mountAssessment(
     locale: 'fi',
     messages: { fi: jest.requireActual('@/locales/fi.json') }
   })
-  const wrapper = shallowMount<Vue>(component, {
+  const render = renderAssessors ? mount : shallowMount
+  const wrapper = render<Vue>(component, {
     localVue,
     i18n,
     mocks: { $date: (value: string) => value },
-    stubs: { 'font-awesome-icon': true, KoulutuspaikanArvioijat: !renderAssessors }
+    stubs: { 'font-awesome-icon': true, ElsaFormGroup: true, ErikoistuvaDetails: true }
   })
   await settleRequest()
   const modals = wrapper.findAllComponents(ConfirmationModal).wrappers
@@ -214,23 +215,25 @@ describe.each(cases)('$action', (assessmentCase) => {
   })
 })
 
-describe('Interim assessment reviewer loading', () => {
-  const interimAssessment = cases[0]
+describe.each(cases)('$action reviewer loading', (assessmentCase) => {
   const loadCount = () => dispatch.mock.calls.filter(([action]) => action === loadAssessors).length
 
   it('displays the assigned reviewers without requesting the options for a submitted assessment', async () => {
-    const { wrapper } = await mountAssessment(interimAssessment)
+    const { wrapper } = await mountAssessment(assessmentCase, { renderAssessors: true })
     await settleRequest()
 
     const reviewers = wrapper.getComponent(KoulutuspaikanArvioijat)
-    expect(reviewers.props('lahikouluttaja')).toMatchObject({ id: 101, nimi: 'Trainer' })
-    expect(reviewers.props('lahiesimies')).toMatchObject({ id: 102, nimi: 'Supervisor' })
+    expect(reviewers.text()).toContain('Trainer')
+    expect(reviewers.text()).toContain('Supervisor')
     expect(loadCount()).toBe(0)
     wrapper.destroy()
   })
 
   it('requests the options once when opening an editable assessment', async () => {
-    const { wrapper } = await mountAssessment(interimAssessment, { editable: true })
+    const { wrapper } = await mountAssessment(assessmentCase, {
+      editable: true,
+      renderAssessors: true
+    })
     await settleRequest()
 
     expect(loadCount()).toBe(1)
@@ -238,7 +241,7 @@ describe('Interim assessment reviewer loading', () => {
   })
 
   it('requests the options when clearing makes the assessment editable', async () => {
-    const { wrapper, clearForm } = await mountAssessment(interimAssessment)
+    const { wrapper, clearForm } = await mountAssessment(assessmentCase, { renderAssessors: true })
     await settleRequest()
     dispatch.mockClear()
 
@@ -254,7 +257,7 @@ describe('Interim assessment reviewer loading', () => {
     const pendingAssessors = new Promise<void>((resolve) => {
       finishLoading = resolve
     })
-    const { wrapper } = await mountAssessment(interimAssessment, {
+    const { wrapper } = await mountAssessment(assessmentCase, {
       editable: true,
       pendingAssessors,
       renderAssessors: true

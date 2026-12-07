@@ -69,7 +69,6 @@
           :lahiesimies="loppukeskusteluLomake.lahiesimies"
           :is-readonly="!editable"
           :allow-duplicates="true"
-          :kouluttajat="kouluttajat"
           @lahikouluttajaSelect="onLahikouluttajaSelect"
           @lahiesimiesSelect="onLahiesimiesSelect"
         />
@@ -311,10 +310,6 @@
       return this.koejaksoData.loppukeskustelunTila === LomakeTilat.HYVAKSYTTY
     }
 
-    get kouluttajat() {
-      return store.getters['erikoistuva/kouluttajatJaVastuuhenkilot'] || []
-    }
-
     get koejaksoData(): Koejakso {
       return store.getters['erikoistuva/koejakso']
     }
@@ -432,7 +427,6 @@
       if (!this.koejaksoData) {
         await store.dispatch('erikoistuva/getKoejakso')
       }
-      await store.dispatch('erikoistuva/getKouluttajatJaVastuuhenkilot')
       this.setKoejaksoData()
       this.loading = false
     }

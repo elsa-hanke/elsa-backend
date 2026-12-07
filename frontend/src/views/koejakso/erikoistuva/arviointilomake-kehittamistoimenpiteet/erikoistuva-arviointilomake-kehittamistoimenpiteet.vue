@@ -67,7 +67,6 @@
           :lahiesimies="kehittamistoimenpiteetLomake.lahiesimies"
           :is-readonly="!editable"
           :allow-duplicates="true"
-          :kouluttajat="kouluttajat"
           @lahikouluttajaSelect="onLahikouluttajaSelect"
           @lahiesimiesSelect="onLahiesimiesSelect"
         />
@@ -201,10 +200,6 @@
 
     get account() {
       return store.getters['auth/account']
-    }
-
-    get kouluttajat() {
-      return store.getters['erikoistuva/kouluttajatJaVastuuhenkilot'] || []
     }
 
     get editable() {
@@ -346,7 +341,6 @@
       if (!this.koejaksoData) {
         await store.dispatch('erikoistuva/getKoejakso')
       }
-      await store.dispatch('erikoistuva/getKouluttajatJaVastuuhenkilot')
       this.setKoejaksoData()
       this.loading = false
     }

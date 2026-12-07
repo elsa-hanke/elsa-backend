@@ -516,7 +516,15 @@
             {{ $t('valitse-arvioija-help') }}
             <b-link :to="{ name: 'profiili' }">{{ $t('profiilissasi') }}</b-link>
           </p>
+          <div v-if="arvioijienLataus" class="text-center">
+            <b-spinner variant="primary" :label="$t('ladataan')" />
+          </div>
+          <b-alert v-else-if="arvioijienHakuEpaonnistui" variant="warning" show>
+            {{ $t('arvioijien-hakeminen-epaonnistui') }}
+            <b-button variant="link" @click="haeArvioijat">{{ $t('yrita-uudelleen') }}</b-button>
+          </b-alert>
           <elsa-form-group
+            v-else
             :label="$t('lahikouluttaja')"
             :add-new-enabled="true"
             :add-new-label="$t('lisaa-kouluttaja')"
@@ -870,7 +878,6 @@
   import { Validation, validationMixin } from 'vuelidate'
   import { required, requiredIf } from 'vuelidate/lib/validators'
 
-  import { postLahikouluttaja } from '@/api/erikoistuva'
   import ElsaArviointiasteikonTaso from '@/components/arviointiasteikon-taso/arviointiasteikon-taso.vue'
   import ElsaButton from '@/components/button/button.vue'
   import ElsaFormDatepicker from '@/components/datepicker/datepicker.vue'
@@ -883,11 +890,13 @@
   import ElsaPopover from '@/components/popover/popover.vue'
   import ArviointiForm from '@/forms/arviointi-form.vue'
   import KouluttajaForm from '@/forms/kouluttaja-form.vue'
+  import ArvioijalistaMixin from '@/mixins/arvioijalista'
   import TyoskentelyjaksoMixin from '@/mixins/tyoskentelyjakso'
   import store from '@/store'
   import {
     ElsaError,
     Kayttaja,
+    KayttajaValinta,
     Seurantajakso,
     SeurantajaksonTiedot,
     Suoritemerkinta,
@@ -901,6 +910,7 @@
   import SuoritemerkintaDetails from '@/views/suoritemerkinnat/suoritemerkinta-details.vue'
 
   @Component({
+    mixins: [validationMixin],
     components: {
       ArviointiForm,
       ElsaArviointiasteikonTaso,
@@ -950,7 +960,7 @@
       }
     }
   })
-  export default class SeurantajaksoForm extends Mixins(validationMixin, TyoskentelyjaksoMixin) {
+  export default class SeurantajaksoForm extends Mixins(TyoskentelyjaksoMixin, ArvioijalistaMixin) {
     $refs!: {
       seuraavanKeskustelunAjankohta: ElsaFormDatepicker
     }
@@ -983,9 +993,6 @@
     @Prop({ required: false, default: false })
     editing!: boolean
 
-    @Prop({ required: false, default: () => [] })
-    kouluttajat?: Kayttaja[]
-
     form: Partial<Seurantajakso> = {
       koulutusjaksot: [],
       omaArviointi: null,
@@ -1016,11 +1023,12 @@
     ]
     childDataReceived = false
 
-    async mounted() {
+    mounted() {
       this.form = {
         ...this.seurantajakso
       }
       this.childDataReceived = true
+      if (this.editing && this.uusiJakso) void this.haeArvioijat()
     }
 
     validateState(name: string) {
@@ -1028,7 +1036,7 @@
       return $dirty ? ($error ? false : null) : null
     }
 
-    get formattedKouluttajat(): Kayttaja[] {
+    get formattedKouluttajat(): KayttajaValinta[] {
       return formatList(this, this.kouluttajat)
     }
 
@@ -1052,12 +1060,11 @@
     async onKouluttajaSubmit(value: Kayttaja, params: { saving: boolean }, modal: BModal) {
       params.saving = true
       try {
-        const kouluttaja = (await postLahikouluttaja(value)).data
-        this.formattedKouluttajat.push(kouluttaja)
+        const kouluttaja: Kayttaja = await store.dispatch('erikoistuva/postLahikouluttaja', value)
         this.form.kouluttaja = kouluttaja
         modal.hide('confirm')
         toastSuccess(this, this.$t('uusi-kouluttaja-lisatty'))
-        await store.dispatch('erikoistuva/getKouluttajat')
+        await this.haeArvioijat()
       } catch (err) {
         const axiosError = err as AxiosError<ElsaError>
         const message = axiosError?.response?.data?.message

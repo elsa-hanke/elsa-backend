@@ -189,7 +189,6 @@
       :lahiesimies="form.lahiesimies"
       :button-states="buttonStates"
       :allow-duplicates="true"
-      :kouluttajat="kouluttajat"
       @lahikouluttajaSelect="onLahikouluttajaSelect"
       @lahiesimiesSelect="onLahiesimiesSelect"
     />
@@ -289,7 +288,6 @@
   import ElsaPopover from '@/components/popover/popover.vue'
   import {
     AloituskeskusteluLomake,
-    Kouluttaja,
     UserAccount,
     KoejaksonVaiheHyvaksyja,
     KoejaksonVaiheButtonStates,
@@ -322,9 +320,6 @@
 
     @Prop({ required: true, default: {} })
     account!: UserAccount
-
-    @Prop({ required: false, default: () => [] })
-    kouluttajat!: Kouluttaja[]
 
     validations() {
       return {

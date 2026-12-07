@@ -179,7 +179,6 @@
   import { Prop, Mixins } from 'vue-property-decorator'
   import { required } from 'vuelidate/lib/validators'
 
-  import { postLahikouluttaja } from '@/api/erikoistuva'
   import ElsaButton from '@/components/button/button.vue'
   import ElsaFormDatepicker from '@/components/datepicker/datepicker.vue'
   import ElsaFormError from '@/components/form-error/form-error.vue'
@@ -194,6 +193,7 @@
     ArvioitavanKokonaisuudenKategoria,
     Erikoisala,
     Kayttaja,
+    KayttajaValinta,
     Kunta,
     Suoritusarviointi,
     ElsaError,
@@ -243,7 +243,7 @@
     arvioitavanKokonaisuudenKategoriat!: ArvioitavanKokonaisuudenKategoria[]
 
     @Prop({ required: false, default: () => [] })
-    kouluttajatAndVastuuhenkilot!: Kayttaja[]
+    kouluttajatAndVastuuhenkilot!: KayttajaValinta[]
 
     @Prop({ required: false, default: false })
     editing!: boolean
@@ -262,7 +262,9 @@
     })
     value?: Suoritusarviointi
 
-    form: Partial<Suoritusarviointi> = {
+    form: Omit<Partial<Suoritusarviointi>, 'arvioinninAntaja'> & {
+      arvioinninAntaja?: Kayttaja | KayttajaValinta
+    } = {
       arvioitavatKokonaisuudet: [],
       arvioitavaTapahtuma: null,
       lisatiedot: null,
@@ -341,13 +343,12 @@
     async onKouluttajaSubmit(value: Kayttaja, params: any, modal: BModal) {
       params.saving = true
       try {
-        const kouluttaja = (await postLahikouluttaja(value)).data
+        const kouluttaja: Kayttaja & { id: number } = await store.dispatch(
+          'erikoistuva/postLahikouluttaja',
+          value
+        )
 
-        if (
-          !this.kouluttajatAndVastuuhenkilot.some(
-            (kayttaja: Kayttaja) => kayttaja.id === kouluttaja.id
-          )
-        ) {
+        if (!this.kouluttajatAndVastuuhenkilot.some((kayttaja) => kayttaja.id === kouluttaja.id)) {
           this.kouluttajatAndVastuuhenkilot.push(kouluttaja)
         }
         this.form.arvioinninAntaja = kouluttaja

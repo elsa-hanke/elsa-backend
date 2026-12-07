@@ -6,8 +6,8 @@ import Vuelidate from 'vuelidate'
 
 import KoulutuspaikanArvioijat from '@/components/koejakson-vaiheet/koulutuspaikan-arvioijat.vue'
 import ElsaFormMultiselect from '@/components/multiselect/multiselect.vue'
+import store from '@/store'
 
-jest.mock('@/api/erikoistuva', () => ({ postLahikouluttaja: jest.fn() }))
 jest.mock('@/store', () => ({ dispatch: jest.fn() }))
 
 const localVue = createLocalVue()
@@ -20,13 +20,13 @@ const supervisor = { id: 102, nimi: 'Test Supervisor', kayttajaUserId: 'supervis
 const renderSelectors = (
   initialTrainer: typeof trainer | null = null,
   options = [trainer, supervisor]
-) =>
-  mount(KoulutuspaikanArvioijat, {
+) => {
+  Object.assign(store, { getters: { 'erikoistuva/kouluttajatJaVastuuhenkilot': options } })
+  return mount(KoulutuspaikanArvioijat, {
     localVue,
     propsData: {
       lahikouluttaja: initialTrainer,
       lahiesimies: null,
-      kouluttajat: options,
       allowDuplicates: true
     },
     mocks: { $t: (key: string) => key },
@@ -37,6 +37,7 @@ const renderSelectors = (
       'font-awesome-layers': true
     }
   })
+}
 
 describe('Saved trial-period assessors', () => {
   it('displays selected assessors while the list of options is empty', async () => {

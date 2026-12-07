@@ -188,20 +188,16 @@ class KayttajaServiceImpl(
     }
 
     @Transactional(readOnly = true)
-    override fun findKouluttajatAndVastuuhenkilotFromSameYliopisto(userId: String): List<KayttajaDTO> {
-        return erikoistuvaLaakariRepository.findOneByKayttajaUserId(userId)?.let {
-            val opintooikeus = it.getOpintooikeusKaytossa()
-            val result = kayttajaRepository.findAllByAuthoritiesAndErikoisala(
-                listOf(KOULUTTAJA),
-                opintooikeus?.erikoisala?.id
-            )
-            result.addAll(
-                kayttajaRepository.findAllByAuthoritiesAndYliopistoAndErikoisala(
-                    listOf(VASTUUHENKILO), opintooikeus?.yliopisto?.id, opintooikeus?.erikoisala?.id
-                )
-            )
-            result.map(kayttajaMapper::toDto)
-        }.orEmpty()
+    override fun findKouluttajatAndVastuuhenkilotFromSameYliopisto(userId: String): List<KayttajaValintaDTO> {
+        val opintooikeus = erikoistuvaLaakariRepository.findOneByKayttajaUserId(userId)?.getOpintooikeusKaytossa()
+        val erikoisalaId = opintooikeus?.erikoisala?.id ?: return emptyList()
+        val kouluttajat = kayttajaRepository.findValinnatByAuthorityAndErikoisala(KOULUTTAJA, erikoisalaId)
+        val vastuuhenkilot = kayttajaRepository.findValinnatByAuthorityAndYliopistoAndErikoisala(
+            VASTUUHENKILO, opintooikeus.yliopisto?.id, erikoisalaId
+        )
+        return (kouluttajat + vastuuhenkilot)
+            .distinctBy { it.id }
+            .sortedWith(compareBy(KayttajaValintaDTO::sukunimi, KayttajaValintaDTO::etunimi, KayttajaValintaDTO::id))
     }
 
     @Transactional(readOnly = true)
