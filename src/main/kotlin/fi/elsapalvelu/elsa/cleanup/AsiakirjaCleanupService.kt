@@ -1,6 +1,8 @@
 package fi.elsapalvelu.elsa.cleanup
 
 import fi.elsapalvelu.elsa.domain.kayttaja.Asiakirja
+import fi.elsapalvelu.elsa.repository.kayttaja.AsiakirjaDataRepository
+import fi.elsapalvelu.elsa.repository.kayttaja.AsiakirjaRepository
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Propagation
@@ -13,7 +15,7 @@ interface AsiakirjaCleanupService {
 }
 
 @Component
-class AsiakirjaCleanupServiceImpl: AsiakirjaCleanupService {
+class AsiakirjaCleanupServiceImpl(private val asiakirjaRepository: AsiakirjaRepository, private val asiakirjaDataRepository: AsiakirjaDataRepository): AsiakirjaCleanupService {
 
     private final val log = LoggerFactory.getLogger(AsiakirjaCleanupServiceImpl::class.java)
 
@@ -31,7 +33,9 @@ class AsiakirjaCleanupServiceImpl: AsiakirjaCleanupService {
             return
         }
         log.info("Cleaning asiakirja content for asiakirja with id: ${asiakirja.id}")
-        asiakirja.asiakirjaData?.data = byteArrayOf()
+        asiakirjaDataRepository.updateData(byteArrayOf(), asiakirja.asiakirjaData?.id ?: return)
         asiakirja.nimi = ""
+        asiakirjaRepository.save(asiakirja)
+
     }
 }
