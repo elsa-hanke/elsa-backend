@@ -28,6 +28,8 @@ import javax.xml.stream.events.EndElement
 import javax.xml.stream.events.StartElement
 
 
+internal const val SUOMIFI_REGISTRATION_ID = "suomifi"
+
 @Configuration
 @Profile("dev", "prod")
 class RelyingPartyConfiguration(
@@ -56,7 +58,7 @@ class RelyingPartyConfiguration(
             val decryptionCredential: Saml2X509Credential = Saml2X509Credential.decryption(rsa, certificate)
 
             val registration = RelyingPartyRegistrations.fromMetadataLocation(applicationProperties.getSecurity().getSuomifi().samlSuomifiMetadataLocation.required())
-                .registrationId("suomifi")
+                .registrationId(SUOMIFI_REGISTRATION_ID)
                 .assertingPartyMetadata { party -> party.entityId(applicationProperties.getSecurity().getSuomifi().samlSuomifiEntityId.required()) }
                 .apply {
                     applicationProperties.getSecurity().getSuomifi().samlSpEntityId
