@@ -299,7 +299,8 @@ class SecurityConfiguration(
         val token: Saml2Authentication =
             OpenSaml5AuthenticationProvider.ResponseAuthenticationConverter()
                 .convert(responseToken)
-        val registrationId = responseToken.token.relyingPartyRegistration.registrationId
+        val registration = responseToken.token.relyingPartyRegistration
+        val registrationId = registration.registrationId
         val principal = createPrincipal(token.name, token.principal as Saml2AuthenticatedPrincipal, registrationId)
         val firstName = principal.attributes["urn:oid:2.5.4.42"]?.get(0) as String
         val lastName = principal.attributes["urn:oid:2.5.4.4"]?.get(0) as String
@@ -311,7 +312,7 @@ class SecurityConfiguration(
 
         addLogoutNameIdAttributes(principal, responseToken)
 
-        val kirjautumistulos = kirjautumispalvelu.kirjaudu(hetu, eppn, firstName, lastName)
+        val kirjautumistulos = kirjautumispalvelu.kirjaudu(registration, hetu, eppn, firstName, lastName)
         return Saml2Authentication(createPrincipal(kirjautumistulos.kayttaja.id, principal, registrationId), token.saml2Response,
             kirjautumistulos.roolit.map { SimpleGrantedAuthority(it.name.required()) })
     }
