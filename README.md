@@ -27,6 +27,8 @@ Käynnistä applikaatio dev profiililla:
 ./gradlew
 ```
 
+Dev-profiili suorittaa odottavat Liquibase-migraatiot käynnistyksen yhteydessä.
+
 ## Tuotantoversion rakentaminen 
 
 Rakenna tuotantoversion jar komennolla:

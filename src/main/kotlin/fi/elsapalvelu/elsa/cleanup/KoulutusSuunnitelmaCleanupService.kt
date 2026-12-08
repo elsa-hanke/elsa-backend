@@ -2,6 +2,7 @@ package fi.elsapalvelu.elsa.cleanup
 
 
 import fi.elsapalvelu.elsa.domain.koulutus.Koulutussuunnitelma
+import fi.elsapalvelu.elsa.repository.koulutus.KoulutussuunnitelmaRepository
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 
@@ -11,7 +12,8 @@ interface KoulutusSuunnitelmaCleanupService {
 
 @Component
 class KoulutusSuunnitelmaCleanupServiceImpl(
-    private val asiakirjaCleanupService: AsiakirjaCleanupService
+    private val asiakirjaCleanupService: AsiakirjaCleanupService,
+    private val koulutussuunnitelmaRepository: KoulutussuunnitelmaRepository
 ) : KoulutusSuunnitelmaCleanupService {
     private final val log = LoggerFactory.getLogger(KoulutusSuunnitelmaCleanupService::class.java)
 
@@ -32,5 +34,6 @@ class KoulutusSuunnitelmaCleanupServiceImpl(
         koulutusSuunnitelma.tulevaisuudenVisiointi = ""
         koulutusSuunnitelma.vahvuudet = ""
         koulutusSuunnitelma.tulevaisuudenVisiointi = ""
+        koulutussuunnitelmaRepository.save(koulutusSuunnitelma)
     }
 }

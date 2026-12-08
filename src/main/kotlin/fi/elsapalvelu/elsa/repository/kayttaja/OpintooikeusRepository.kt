@@ -98,6 +98,7 @@ interface OpintooikeusRepository : JpaRepository<Opintooikeus, Long>,
             select id from opintooikeus
             where viimeinen_katselupaiva < current_date - interval '1 month'
             and viimeinen_katselupaiva is not null
+            and is_cleared = false
             order by id
             limit :limit
         """,

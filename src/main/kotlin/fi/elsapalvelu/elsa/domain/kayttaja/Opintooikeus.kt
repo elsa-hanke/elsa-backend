@@ -153,7 +153,11 @@ data class Opintooikeus(
 
     @NotNull
     @Column(name = "muokkausoikeudet_virkailijoilla")
-    var muokkausoikeudetVirkailijoilla: Boolean = false
+    var muokkausoikeudetVirkailijoilla: Boolean = false,
+
+    @NotNull
+    @Column(name = "is_cleared", nullable = false)
+    var isCleared: Boolean = false
 
 ) : Serializable {
 

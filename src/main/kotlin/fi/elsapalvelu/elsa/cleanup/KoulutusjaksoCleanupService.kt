@@ -1,6 +1,7 @@
 package fi.elsapalvelu.elsa.cleanup
 
 import fi.elsapalvelu.elsa.domain.koulutus.Koulutusjakso
+import fi.elsapalvelu.elsa.repository.koulutus.KoulutusjaksoRepository
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 
@@ -11,7 +12,7 @@ interface KoulutusjaksoCleanupService {
 }
 
 @Component
-class KoulutusjaksoCleanupServiceImpl : KoulutusjaksoCleanupService {
+class KoulutusjaksoCleanupServiceImpl(private val koulutusjaksoRepository: KoulutusjaksoRepository) : KoulutusjaksoCleanupService {
     private final val log = LoggerFactory.getLogger(KoulutusjaksoCleanupServiceImpl::class.java)
 
     override fun cleanKoulutusjaksot(koulutusjaksot: Set<Koulutusjakso>?) {
@@ -25,5 +26,7 @@ class KoulutusjaksoCleanupServiceImpl : KoulutusjaksoCleanupService {
         koulutusjakso.tyoskentelyjaksot
         koulutusjakso.muutOsaamistavoitteet
         koulutusjakso.osaamistavoitteet
+
+        koulutusjaksoRepository.save(koulutusjakso)
     }
 }

@@ -3,6 +3,8 @@ package fi.elsapalvelu.elsa.cleanup
 import fi.elsapalvelu.elsa.domain.kayttaja.Opintooikeus
 import fi.elsapalvelu.elsa.repository.kayttaja.OpintooikeusRepository
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Propagation
+import org.springframework.transaction.annotation.Transactional
 
 @Component
 class OpintooikeusCleanupService(
@@ -14,6 +16,7 @@ class OpintooikeusCleanupService(
     private val tyoskentelyjaksoCleanupService: TyoskentelyjaksoCleanupService
 ) {
 
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = false)
     fun clearOpintooikeus(opintooikeus: Opintooikeus) {
 
         /*
@@ -32,36 +35,8 @@ class OpintooikeusCleanupService(
         opintooikeus.opiskelijatunnus = ""
         opintooikeus.teoriakoulutukset?.let { teoriakoulutusCleanupService.cleanTeoriakoulutukset(it) }
         opintooikeus.tyoskentelyjaksot?.let { tyoskentelyjaksoCleanupService.cleanTyoskentelyjaksot(it) }
-
+        opintooikeus.isCleared = true
         opintooikeusRepository.save(opintooikeus)
-
-
-        /*
-        keskeytysaika
-koejakson_aloituskeskustelu
-koejakson_kehittamistoimenpiteet
-koejakson_koulutussopimus
-koejakson_loppukeskustelu
-koejakson_valiarviointi
-koejakson_vastuuhenkilon_arvio
-koulutusjakso
-koulutussopimuksen_kouluttaja
-koulutussuunnitelma
-opintooikeus
-opintooikeus_herate
-paivakirjamerkinta
-rel_paivakirjamerkinta__aihekategoria
-rel_paivakirjamerkinta__aihekategoria_audit
-seurantajakso
-suoritemerkinta
-suoritusarvioinnin_arviointityokalun_vastaus
-suoritusarvioinnin_kommentti
-suoritusarvioinnin_kommentti_audit
-suoritusarviointi
-teoriakoulutus
-terveyskeskuskoulutusjakson_hyvaksynta
-valmistumispyynto
-         */
     }
 
 }
