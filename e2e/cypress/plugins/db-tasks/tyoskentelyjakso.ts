@@ -1,4 +1,5 @@
 import type { Client } from 'pg'
+import { E2E_ERIKOISTUVA_EMAIL } from '../../support/commands/credentials'
 import { dbClient, withDb } from './db-client'
 import { getOpintooikeusId } from './db-helpers'
 
@@ -19,7 +20,11 @@ async function createTyoskentelyjakso(
   client: Client,
   opintooikeusId: number,
   liitettyKoejaksoon = false,
-  dates: { alkamispaiva: string; paattymispaiva: string | null } = {
+  jaksonTiedot: {
+    alkamispaiva: string
+    paattymispaiva: string | null
+    liitettyTerveyskeskuskoulutusjaksoon?: boolean
+  } = {
     alkamispaiva: liitettyKoejaksoon ? '2025-01-01' : '2020-01-01',
     paattymispaiva: liitettyKoejaksoon ? '2025-08-31' : null,
   }
@@ -43,9 +48,16 @@ async function createTyoskentelyjakso(
           liitetty_terveyskeskuskoulutusjaksoon,
           tyoskentelypaikka_id, opintooikeus_id)
        VALUES ($3, $4, 100, 'OMAN_ERIKOISALAN_KOULUTUS',
-               false, $5, false, $1, $2)
+               false, $5, $6, $1, $2)
        RETURNING id`,
-      [tyoskentelypaikkaId, opintooikeusId, dates.alkamispaiva, dates.paattymispaiva, liitettyKoejaksoon]
+      [
+        tyoskentelypaikkaId,
+        opintooikeusId,
+        jaksonTiedot.alkamispaiva,
+        jaksonTiedot.paattymispaiva,
+        liitettyKoejaksoon,
+        jaksonTiedot.liitettyTerveyskeskuskoulutusjaksoon ?? false,
+      ]
     )
   ).rows[0].id
 }
@@ -123,6 +135,40 @@ export const tyoskentelyjaksotTasks = {
         alkamispaiva: '2010-01-01',
         paattymispaiva: '2010-06-30',
       })
+    })
+  },
+
+  async 'db:seedYekFirstPeriods'({ firstPeriodLocked }: { firstPeriodLocked: boolean }) {
+    return withDb(dbClient, async (client) => {
+      const opintooikeusId = await getOpintooikeusId(client, E2E_ERIKOISTUVA_EMAIL)
+      if (!opintooikeusId) throw new Error('Missing active study right for the YEK test user')
+
+      const { rowCount } = await client.query(
+        `UPDATE erikoistuva_laakari el
+         SET laillistamispaiva = '2021-01-01',
+             laakarikoulutussuoritettusuomitaibelgia = false,
+             laakarikoulutussuoritettumuukuinsuomitaibelgia = false
+         FROM opintooikeus o
+         WHERE o.id = $1 AND o.erikoisala_id = 61 AND o.erikoistuva_laakari_id = el.id`,
+        [opintooikeusId]
+      )
+      if (rowCount !== 1) throw new Error('Expected an active YEK study right')
+
+      const laterPeriodId = await createTyoskentelyjakso(client, opintooikeusId, false, {
+        alkamispaiva: '2024-03-01',
+        paattymispaiva: '2024-04-30',
+      })
+      const firstPeriodId = await createTyoskentelyjakso(client, opintooikeusId, false, {
+        alkamispaiva: '2024-01-01',
+        paattymispaiva: '2024-02-29',
+        liitettyTerveyskeskuskoulutusjaksoon: firstPeriodLocked,
+      })
+
+      return {
+        opintooikeusId: Number(opintooikeusId),
+        firstPeriodId: Number(firstPeriodId),
+        laterPeriodId: Number(laterPeriodId),
+      }
     })
   },
 
