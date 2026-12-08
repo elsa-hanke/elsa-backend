@@ -48,6 +48,7 @@ export class DatePlugin {
         return `${Math.round(value)} vrk`
       }
 
+      // Keep this conversion in sync with Double.toRoundedPeriod() in DoubleExtensions.kt (graduation PDF).
       const years = value / 365
       const months = (years - Math.trunc(years)) * 12
       const days = (months - Math.trunc(months)) * 30.5

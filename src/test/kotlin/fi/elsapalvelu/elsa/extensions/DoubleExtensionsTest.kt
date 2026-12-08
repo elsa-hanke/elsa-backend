@@ -2,6 +2,7 @@ package fi.elsapalvelu.elsa.extensions
 
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import java.time.Period
 
 class DoubleExtensionsTest {
 
@@ -29,12 +30,15 @@ class DoubleExtensionsTest {
     }
 
     @Test
-    fun `toDays should convert remaining to days`() {
-        assertThat(0.0.toDays()).isEqualTo(0)
-        assertThat(365.0.toDays()).isEqualTo(0)
-        assertThat(29.0.toDays()).isEqualTo(29)
-        assertThat(30.0.toDays()).isEqualTo(30)
-        assertThat(31.0.toDays()).isEqualTo(0)
+    fun `toRoundedPeriod should round the remaining days to the nearest whole day`() {
+        assertThat(0.0.toRoundedPeriod()).isEqualTo(Period.ZERO)
+        assertThat(0.49.toRoundedPeriod()).isEqualTo(Period.ZERO)
+        assertThat(0.5.toRoundedPeriod()).isEqualTo(Period.ofDays(1))
+        assertThat(29.0.toRoundedPeriod()).isEqualTo(Period.ofDays(29))
+        assertThat(30.0.toRoundedPeriod()).isEqualTo(Period.ofDays(30))
+        assertThat(31.0.toRoundedPeriod()).isEqualTo(Period.of(0, 1, 1))
+        assertThat(182.5.toRoundedPeriod()).isEqualTo(Period.ofMonths(6))
+        assertThat(365.0.toRoundedPeriod()).isEqualTo(Period.ofYears(1))
     }
 
     @Test
