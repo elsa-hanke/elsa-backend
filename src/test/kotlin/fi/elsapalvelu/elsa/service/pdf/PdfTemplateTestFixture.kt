@@ -6,7 +6,10 @@ import java.time.Period
 import java.util.Locale
 
 /** Non-empty view models for the real templates, independent of database setup. */
-class PdfTemplateTestFixture(private val text: String) {
+class PdfTemplateTestFixture(
+    private val text: String,
+    otherLearningObjectives: String = "<p>Potilastyö</p>"
+) {
     private val date = LocalDate.of(2026, 10, 1)
     private val person = model(
         "nimi" to "Ääkkönen", "nimike" to "Lääkäri", "kuittausaika" to date,
@@ -35,7 +38,7 @@ class PdfTemplateTestFixture(private val text: String) {
         "vaativuustaso" to 3, "suorituspaiva" to date, "lisatiedot" to text
     )
     private val trainingPeriod = model(
-        "nimi" to "Koulutusjakso", "muutOsaamistavoitteet" to "Potilastyö",
+        "nimi" to "Koulutusjakso", "muutOsaamistavoitteet" to otherLearningObjectives,
         "tyoskentelyjaksot" to listOf(work), "osaamistavoitteet" to listOf(model("nimi" to "Potilastyö"))
     )
     private val theory = model(

@@ -70,6 +70,24 @@ class PdfRealTemplateGenerationTest {
     }
 
     @Test
+    fun `follow-up PDF renders formatted objectives and keeps line breaks and literal symbols`() {
+        val template = "pdf/erikoistujantiedot/seurantajakso.html"
+        val firstLine = "Vertaile <havaintoja> & kirjaa tulos."
+        val secondLine = "Tarkista tulos seuraavalla jaksolla."
+        val html = "<p><strong>Vertaile &lt;havaintoja&gt; &amp; kirjaa tulos.</strong><br /><br />$secondLine</p>"
+        val context = PdfTemplateTestFixture("Seurantajakso", html).context(template)
+        val output = ByteArrayOutputStream()
+        service.luoPdf(template, context, output)
+
+        Loader.loadPDF(output.toByteArray()).use { document ->
+            val extracted = PDFTextStripper().getText(document)
+            assertThat(extracted.lines().map(String::trim)).containsSubsequence(firstLine, secondLine)
+            assertThat(extracted).doesNotContain("<strong>", "&amp;")
+        }
+        assertThat(engine.process(template, context)).contains(html)
+    }
+
+    @Test
     fun `template matrix covers every PDF template resource`() {
         // New templates must be added to this matrix instead of silently losing coverage.
         val resources = PathMatchingResourcePatternResolver()

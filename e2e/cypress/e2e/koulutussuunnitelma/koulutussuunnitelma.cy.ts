@@ -1,4 +1,5 @@
 import {E2E_ERIKOISTUVA_EMAIL} from "../../support/commands";
+import { editorBody } from '../../support/rich-text'
 
 
 // Käyttötapaus 5.
@@ -25,6 +26,8 @@ describe('Koulutussuunnitelma', () => {
   })
 
   it('Käyttötapaus 5: Koulutusjakson lisääminen koulutussuunnitelmaan', () => {
+    const tavoite = 'Testataan e2e-automaatiolla.'
+
     // 2. Siirtyminen Koulutussuunnitelma-välilehdelle
     cy.visit('/koulutussuunnitelma')
     cy.contains('h1', 'Koulutussuunnitelma').should('be.visible')
@@ -47,10 +50,9 @@ describe('Koulutussuunnitelma', () => {
       .type('E2E Testi Koulutusjakso')
 
     // Muut osaamistavoitteet (valinnainen)
-    cy.contains('label', 'Muut osaamistavoitteet')
-      .parent()
-      .find('textarea')
-      .type('Testataan e2e-automaatiolla.')
+    editorBody('').find('p').type(`${tavoite}{selectall}`)
+    cy.get('.tox-toolbar__primary button[aria-label="Bold"]').click()
+    editorBody(tavoite).contains('strong', tavoite).should('be.visible')
 
     // 5. Koulutusjakson tallentaminen
     cy.intercept('POST', '**/erikoistuva-laakari/koulutussuunnitelma/koulutusjaksot').as(
@@ -61,13 +63,13 @@ describe('Koulutussuunnitelma', () => {
       expect(response?.statusCode).to.eq(201)
       expect(response?.body?.id).to.be.a('number')
       expect(response?.body?.nimi).to.eq('E2E Testi Koulutusjakso')
-      expect(response?.body?.muutOsaamistavoitteet).to.eq('Testataan e2e-automaatiolla.')
+      expect(response?.body?.muutOsaamistavoitteet).to.contain(`<strong>${tavoite}</strong>`)
     })
 
     // Tallennuksen jälkeen ohjaudutaan koulutusjakson sivulle
     cy.url().should('match', /\/koulutussuunnitelma\/koulutusjaksot\/\d+$/)
     cy.contains('E2E Testi Koulutusjakso').should('be.visible')
-    cy.contains('Testataan e2e-automaatiolla.').should('be.visible')
+    cy.contains('strong', tavoite).should('be.visible')
 
     // Muokkauslinkki on käytettävissä koulutusjakson sivulla
     cy.url().then((url) => {
@@ -81,6 +83,7 @@ describe('Koulutussuunnitelma', () => {
       .find('input[type="text"]')
       .first()
       .should('have.value', 'E2E Testi Koulutusjakso')
+    editorBody(tavoite).contains('strong', tavoite).should('be.visible')
 
     // Uusi koulutusjakso näkyy koulutussuunnitelmassa
     cy.visit('/koulutussuunnitelma')

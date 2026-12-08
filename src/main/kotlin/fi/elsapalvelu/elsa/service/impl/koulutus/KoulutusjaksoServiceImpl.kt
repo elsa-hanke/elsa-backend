@@ -2,6 +2,7 @@ package fi.elsapalvelu.elsa.service.impl.koulutus
 
 import fi.elsapalvelu.elsa.repository.koulutus.KoulutusjaksoRepository
 import fi.elsapalvelu.elsa.service.PdfTextFieldValidator
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.arviointi.ArvioitavaKokonaisuusService
 import fi.elsapalvelu.elsa.service.koulutus.KoulutusjaksoService
 import fi.elsapalvelu.elsa.service.koulutus.KoulutussuunnitelmaService
@@ -26,11 +27,12 @@ class KoulutusjaksoServiceImpl(
         koulutusjaksoDTO: KoulutusjaksoDTO,
         opintooikeusId: Long
     ): KoulutusjaksoDTO? {
+        koulutusjaksoDTO.muutOsaamistavoitteet = RichTextHtmlSanitizer
+            .sanitize(koulutusjaksoDTO.muutOsaamistavoitteet)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
         pdfTextFieldValidator.validate(
-            fields = listOf(
-                "koulutusjakson-nimi" to koulutusjaksoDTO.nimi,
-                "muut-osaamistavoitteet" to koulutusjaksoDTO.muutOsaamistavoitteet
-            ),
+            fields = listOf("koulutusjakson-nimi" to koulutusjaksoDTO.nimi),
+            htmlFields = listOf("muut-osaamistavoitteet" to koulutusjaksoDTO.muutOsaamistavoitteet),
             pdfSource = "koulutusjakso",
             sourceId = koulutusjaksoDTO.id
         )
@@ -51,9 +53,8 @@ class KoulutusjaksoServiceImpl(
                 }
             }
 
-            var koulutusjakso = koulutusjaksoMapper.toEntity(koulutusjaksoDTO)
-            koulutusjakso = koulutusjaksoRepository.save(koulutusjakso)
-            return koulutusjaksoMapper.toDto(koulutusjakso)
+            val koulutusjakso = koulutusjaksoMapper.toEntity(koulutusjaksoDTO)
+            return koulutusjaksoMapper.toDto(koulutusjaksoRepository.save(koulutusjakso))
         }
     }
 
