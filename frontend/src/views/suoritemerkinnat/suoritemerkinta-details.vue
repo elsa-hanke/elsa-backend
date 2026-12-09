@@ -60,7 +60,7 @@
     </elsa-form-group>
     <elsa-form-group v-if="suoritemerkintaWrapper.lisatiedot" :label="$t('lisatiedot')">
       <template #default="{ uid }">
-        <span :id="uid" class="text-preline">{{ suoritemerkintaWrapper.lisatiedot }}</span>
+        <rich-text-content :id="uid" :html="suoritemerkintaWrapper.lisatiedot" />
       </template>
     </elsa-form-group>
   </div>
@@ -79,6 +79,7 @@
   import ElsaButton from '@/components/button/button.vue'
   import ElsaFormGroup from '@/components/form-group/form-group.vue'
   import ElsaPopover from '@/components/popover/popover.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import ElsaVaativuustasoTooltipContent from '@/components/vaativuustaso/vaativuustaso-tooltip-content.vue'
   import ElsaVaativuustaso from '@/components/vaativuustaso/vaativuustaso.vue'
   import { Suoritemerkinta } from '@/types'
@@ -89,6 +90,7 @@
     components: {
       ElsaFormGroup,
       ElsaPopover,
+      RichTextContent,
       ElsaBadge,
       ElsaArviointiasteikonTaso,
       ElsaVaativuustaso,

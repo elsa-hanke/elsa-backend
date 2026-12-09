@@ -88,6 +88,22 @@ class PdfRealTemplateGenerationTest {
     }
 
     @Test
+    fun `procedure PDF renders formatted additional details`() {
+        val template = "pdf/erikoistujantiedot/suoritemerkinta.html"
+        val html = "<p><strong>L&amp;T</strong><br />Lisätieto</p>"
+        val context = PdfTemplateTestFixture("Suoritemerkintä", procedureDetails = html).context(template)
+        val output = ByteArrayOutputStream()
+        service.luoPdf(template, context, output)
+
+        Loader.loadPDF(output.toByteArray()).use { document ->
+            val extracted = PDFTextStripper().getText(document)
+            assertThat(extracted.lines().map(String::trim)).containsSubsequence("L&T", "Lisätieto")
+            assertThat(extracted).doesNotContain("<strong>", "&amp;")
+        }
+        assertThat(engine.process(template, context)).contains(html)
+    }
+
+    @Test
     fun `template matrix covers every PDF template resource`() {
         // New templates must be added to this matrix instead of silently losing coverage.
         val resources = PathMatchingResourcePatternResolver()

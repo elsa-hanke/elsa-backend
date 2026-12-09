@@ -8,7 +8,8 @@ import java.util.Locale
 /** Non-empty view models for the real templates, independent of database setup. */
 class PdfTemplateTestFixture(
     private val text: String,
-    otherLearningObjectives: String = "<p>Potilastyö</p>"
+    otherLearningObjectives: String = "<p>Potilastyö</p>",
+    procedureDetails: String = text
 ) {
     private val date = LocalDate.of(2026, 10, 1)
     private val person = model(
@@ -35,7 +36,7 @@ class PdfTemplateTestFixture(
     private val procedure = model(
         "tyoskentelyjakso" to work, "suorite" to model("nimi" to "Potilastyö"),
         "arviointiasteikko" to scale, "arviointiasteikonTaso" to 4,
-        "vaativuustaso" to 3, "suorituspaiva" to date, "lisatiedot" to text
+        "vaativuustaso" to 3, "suorituspaiva" to date, "lisatiedot" to procedureDetails
     )
     private val trainingPeriod = model(
         "nimi" to "Koulutusjakso", "muutOsaamistavoitteet" to otherLearningObjectives,
