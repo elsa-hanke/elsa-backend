@@ -1,7 +1,10 @@
 # Changelog
 
-## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.0...HEAD)
+## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.1...HEAD)
 
+- ELSA-1315 kouluttajat-vastuuhenkilot api optimoinnit [`#857`](https://github.com/elsa-hanke/elsa-backend/pull/857)(7 December 2026)
+- Bump dompurify from 3.4.17 to 3.5.0 in /frontend [`#855`](https://github.com/elsa-hanke/elsa-backend/pull/855)(7 December 2026)
+- Bump cross-spawn from 7.0.6 to 7.1.2 in /e2e [`#854`](https://github.com/elsa-hanke/elsa-backend/pull/854)(7 December 2026)
 - More textfield e2e tests [`#853`](https://github.com/elsa-hanke/elsa-backend/pull/853)(4 December 2026)
 - ELSA-1313 "Aiemmat arvioinnit"-kohta vilahtaa ruudulla, kun arviointien välilehden avaa [`#851`](https://github.com/elsa-hanke/elsa-backend/pull/851)(4 December 2026)
 - Bump http-proxy-middleware from 2.0.10 to 2.0.12 in /frontend [`#847`](https://github.com/elsa-hanke/elsa-backend/pull/847)(2 December 2026)
@@ -10,6 +13,10 @@
 - e2e: update Cypress to 16.5.0 [`#846`](https://github.com/elsa-hanke/elsa-backend/pull/846)(2 December 2026)
 - detekt version bump [`#844`](https://github.com/elsa-hanke/elsa-backend/pull/844)(1 December 2026)
 - ELSAINSI-60 Käyttäjätilien yhdistämisen puutteellinen valtuutustarkastus mahdollistaa mielivaltaisen käyttäjätilin poistamisen [`#845`](https://github.com/elsa-hanke/elsa-backend/pull/845)(1 December 2026)
+
+## [v2.6.1](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.0...v2.6.1) - 8 December 2026
+
+- uef dynasty release fix [`#858`](https://github.com/elsa-hanke/elsa-backend/pull/858)(8 December 2026)
 
 ## [v2.6.0](https://github.com/elsa-hanke/elsa-backend/compare/v2.5.2...v2.6.0) - 29 November 2026
 

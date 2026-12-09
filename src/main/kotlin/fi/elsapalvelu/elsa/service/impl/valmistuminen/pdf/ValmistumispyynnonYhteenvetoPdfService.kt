@@ -5,9 +5,7 @@ import fi.elsapalvelu.elsa.domain.koulutus.KaytannonKoulutusTyyppi
 import fi.elsapalvelu.elsa.domain.koulutus.OpintosuoritusTyyppiEnum
 import fi.elsapalvelu.elsa.domain.valmistuminen.Valmistumispyynto
 import fi.elsapalvelu.elsa.extensions.format
-import fi.elsapalvelu.elsa.extensions.toDays
-import fi.elsapalvelu.elsa.extensions.toMonths
-import fi.elsapalvelu.elsa.extensions.toYears
+import fi.elsapalvelu.elsa.extensions.toRoundedPeriod
 import fi.elsapalvelu.elsa.required
 import fi.elsapalvelu.elsa.service.arviointi.ArviointiasteikkoService
 import fi.elsapalvelu.elsa.service.dto.tyoskentely.TyoskentelyjaksotTilastotDTO
@@ -22,7 +20,6 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.thymeleaf.context.Context
 import java.io.ByteArrayOutputStream
-import java.time.Period
 import java.util.Locale
 
 @Service
@@ -106,7 +103,7 @@ class ValmistumispyynnonYhteenvetoPdfService(
                 "tyoskentelyjaksotSuoritettu",
                 tilastot.tyoskentelyjaksot.groupBy { it.id }
                     .mapValues { (_, jaksot) ->
-                        paivatAjanjaksoksi(jaksot.sumOf { it.suoritettu }).format()
+                        jaksot.sumOf { it.suoritettu }.toRoundedPeriod().format()
                     }
             )
 
@@ -150,7 +147,7 @@ class ValmistumispyynnonYhteenvetoPdfService(
                 "tyoskentelyjaksotSuoritettu",
                 tilastot.tyoskentelyjaksot.groupBy { it.id }
                     .mapValues { (_, jaksot) ->
-                        paivatAjanjaksoksi(jaksot.sumOf { it.suoritettu }).format()
+                        jaksot.sumOf { it.suoritettu }.toRoundedPeriod().format()
                     }
             )
             setVariable(
@@ -178,21 +175,19 @@ class ValmistumispyynnonYhteenvetoPdfService(
         val koulutustyypit = tilastot.koulutustyypit
         setVariable(
             "yliopistosairaalaSuoritettu",
-            paivatAjanjaksoksi(koulutustyypit.yliopistosairaalaSuoritettu).format()
+            koulutustyypit.yliopistosairaalaSuoritettu.toRoundedPeriod().format()
         )
         setVariable(
             "yliopistosairaalaVaadittuVahintaan",
-            paivatAjanjaksoksi(koulutustyypit.yliopistosairaalaVaadittuVahintaan).format()
+            koulutustyypit.yliopistosairaalaVaadittuVahintaan.toRoundedPeriod().format()
         )
         setVariable(
             "yliopistosairaaloidenUlkopuolinenSuoritettu",
-            paivatAjanjaksoksi(koulutustyypit.yliopistosairaaloidenUlkopuolinenSuoritettu).format()
+            koulutustyypit.yliopistosairaaloidenUlkopuolinenSuoritettu.toRoundedPeriod().format()
         )
         setVariable(
             "yliopistosairaaloidenUlkopuolinenVaadittuVahintaan",
-            paivatAjanjaksoksi(
-                koulutustyypit.yliopistosairaaloidenUlkopuolinenVaadittuVahintaan
-            ).format()
+            koulutustyypit.yliopistosairaaloidenUlkopuolinenVaadittuVahintaan.toRoundedPeriod().format()
         )
     }
 
@@ -201,21 +196,19 @@ class ValmistumispyynnonYhteenvetoPdfService(
         val koulutustyypit = tilastot.koulutustyypit
         setVariable(
             "sairaalaSuoritettu",
-            paivatAjanjaksoksi(koulutustyypit.yliopistosairaalaSuoritettu).format()
+            koulutustyypit.yliopistosairaalaSuoritettu.toRoundedPeriod().format()
         )
         setVariable(
             "sairaalaVaadittuVahintaan",
-            paivatAjanjaksoksi(koulutustyypit.yliopistosairaalaVaadittuVahintaan).format()
+            koulutustyypit.yliopistosairaalaVaadittuVahintaan.toRoundedPeriod().format()
         )
         setVariable(
             "muuSuoritettu",
-            paivatAjanjaksoksi(koulutustyypit.yliopistosairaaloidenUlkopuolinenSuoritettu).format()
+            koulutustyypit.yliopistosairaaloidenUlkopuolinenSuoritettu.toRoundedPeriod().format()
         )
         setVariable(
             "muuVaadittuVahintaan",
-            paivatAjanjaksoksi(
-                koulutustyypit.yliopistosairaaloidenUlkopuolinenVaadittuVahintaan
-            ).format()
+            koulutustyypit.yliopistosairaaloidenUlkopuolinenVaadittuVahintaan.toRoundedPeriod().format()
         )
     }
 
@@ -225,31 +218,31 @@ class ValmistumispyynnonYhteenvetoPdfService(
         val koulutustyypit = tilastot.koulutustyypit
         setVariable(
             "tyoskentelyaikaYhteensa",
-            paivatAjanjaksoksi(koulutustyypit.yhteensaSuoritettu).format()
+            koulutustyypit.yhteensaSuoritettu.toRoundedPeriod().format()
         )
         setVariable(
             "arvioErikoistumiseenHyvaksyttavista",
-            paivatAjanjaksoksi(tilastot.arvioErikoistumiseenHyvaksyttavista).format()
+            tilastot.arvioErikoistumiseenHyvaksyttavista.toRoundedPeriod().format()
         )
         setVariable(
             "arvioPuuttuvastaKoulutuksesta",
-            paivatAjanjaksoksi(tilastot.arvioPuuttuvastaKoulutuksesta).format()
+            tilastot.arvioPuuttuvastaKoulutuksesta.toRoundedPeriod().format()
         )
         setVariable(
             "terveyskeskusSuoritettu",
-            paivatAjanjaksoksi(koulutustyypit.terveyskeskusSuoritettu).format()
+            koulutustyypit.terveyskeskusSuoritettu.toRoundedPeriod().format()
         )
         setVariable(
             "terveyskeskusVaadittuVahintaan",
-            paivatAjanjaksoksi(koulutustyypit.terveyskeskusVaadittuVahintaan).format()
+            koulutustyypit.terveyskeskusVaadittuVahintaan.toRoundedPeriod().format()
         )
         setVariable(
             "yhteensaSuoritettu",
-            paivatAjanjaksoksi(koulutustyypit.yhteensaSuoritettu).format()
+            koulutustyypit.yhteensaSuoritettu.toRoundedPeriod().format()
         )
         setVariable(
             "yhteensaVaadittuVahintaan",
-            paivatAjanjaksoksi(koulutustyypit.yhteensaVaadittuVahintaan).format()
+            koulutustyypit.yhteensaVaadittuVahintaan.toRoundedPeriod().format()
         )
     }
 
@@ -269,7 +262,7 @@ class ValmistumispyynnonYhteenvetoPdfService(
                 "terveyskeskustyoSuoritettu" to "terveyskeskustyoOsuus"
             null -> return
         }
-        setVariable(suoritettuMuuttuja, paivatAjanjaksoksi(suoritettu).format())
+        setVariable(suoritettuMuuttuja, suoritettu.toRoundedPeriod().format())
         setVariable(osuusMuuttuja, (suoritettu / yhteensa * PROSENTTIA).toInt())
     }
 
@@ -299,12 +292,6 @@ class ValmistumispyynnonYhteenvetoPdfService(
         )
         return asiakirja
     }
-
-    private fun paivatAjanjaksoksi(paivat: Double) = Period.of(
-        paivat.toYears(),
-        paivat.toMonths(),
-        paivat.toDays()
-    )
 
     private companion object {
         const val PROSENTTIA = 100
