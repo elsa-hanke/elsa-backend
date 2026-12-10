@@ -4,6 +4,7 @@
 /build/resources/main/static/**
 /src/test/javascript/coverage/
 infra/.env.e2e
+/src/main/resources/config/application-encrypted.yml
 
 # Generated YEK document downloads from Cypress tests
 /e2e/cypress/downloads/*
