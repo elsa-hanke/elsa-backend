@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.1...HEAD)
+## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.2...HEAD)
 
 - ELSA-1315 kouluttajat-vastuuhenkilot api optimoinnit [`#857`](https://github.com/elsa-hanke/elsa-backend/pull/857)(7 December 2026)
 - Bump dompurify from 3.4.17 to 3.5.0 in /frontend [`#855`](https://github.com/elsa-hanke/elsa-backend/pull/855)(7 December 2026)
@@ -13,6 +13,10 @@
 - e2e: update Cypress to 16.5.0 [`#846`](https://github.com/elsa-hanke/elsa-backend/pull/846)(2 December 2026)
 - detekt version bump [`#844`](https://github.com/elsa-hanke/elsa-backend/pull/844)(1 December 2026)
 - ELSAINSI-60 Käyttäjätilien yhdistämisen puutteellinen valtuutustarkastus mahdollistaa mielivaltaisen käyttäjätilin poistamisen [`#845`](https://github.com/elsa-hanke/elsa-backend/pull/845)(1 December 2026)
+
+## [v2.6.2](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.1...v2.6.2) - 9 December 2026
+
+- update tomcat to 11.0.30 [`#863`](https://github.com/elsa-hanke/elsa-backend/pull/863)(9 December 2026)
 
 ## [v2.6.1](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.0...v2.6.1) - 8 December 2026
 
