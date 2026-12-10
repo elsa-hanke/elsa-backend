@@ -53,6 +53,7 @@ class PdfTemplateTestFixture(
     fun context(template: String): Context {
         val variables = summaryVariables() + mapOf(
             "koulutussuunnitelma" to plan(), "paivakirjamerkinnat" to listOf(diary()),
+            "opiskeluJaTyohistoriaHtml" to "Työhistoria",
             "arviointi" to assessment, "arvioinninKategoriat" to categories,
             "arviointiasteikko" to scale,
             "arviointiasteikonTasot" to if (template == "pdf/valmistumisenyhteenveto.html") listOf(level) else mapOf(4 to level),
@@ -70,7 +71,7 @@ class PdfTemplateTestFixture(
     private fun plan() = model(
         "koulutusjaksot" to listOf(trainingPeriod), "motivaatiokirje" to text,
         "motivaatiokirjeAsiakirja" to null, "motivaatiokirjeYksityinen" to false,
-        "opiskeluJaTyohistoria" to "Työhistoria", "opiskeluJaTyohistoriaYksityinen" to false,
+        "opiskeluJaTyohistoriaYksityinen" to false,
         "vahvuudet" to "Potilastyö", "vahvuudetYksityinen" to false,
         "tulevaisuudenVisiointi" to "Erikoislääkäri", "tulevaisuudenVisiointiYksityinen" to false,
         "osaamisenKartuttaminen" to "Koulutus", "osaamisenKartuttaminenYksityinen" to false,

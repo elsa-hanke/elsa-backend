@@ -4,6 +4,7 @@ import fi.elsapalvelu.elsa.domain.koulutus.Koulutussuunnitelma
 import fi.elsapalvelu.elsa.repository.koulutus.KoulutussuunnitelmaRepository
 import fi.elsapalvelu.elsa.repository.kayttaja.OpintooikeusRepository
 import fi.elsapalvelu.elsa.service.PdfTextFieldValidator
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.koulutus.KoulutussuunnitelmaService
 import fi.elsapalvelu.elsa.service.dto.koulutus.KoulutussuunnitelmaDTO
 import fi.elsapalvelu.elsa.service.mapper.koulutus.KoulutussuunnitelmaMapper
@@ -27,10 +28,12 @@ class KoulutussuunnitelmaServiceImpl(
         koulutussuunnitelmaDTO: KoulutussuunnitelmaDTO,
         opintooikeusId: Long
     ): KoulutussuunnitelmaDTO? {
+        koulutussuunnitelmaDTO.opiskeluJaTyohistoria =
+            RichTextHtmlSanitizer.sanitize(koulutussuunnitelmaDTO.opiskeluJaTyohistoria)
+                ?.takeIf(RichTextHtmlSanitizer::hasText)
         pdfTextFieldValidator.validate(
             fields = listOf(
                 "motivaatiokirje" to koulutussuunnitelmaDTO.motivaatiokirje,
-                "opiskelu-ja-tyohistoria" to koulutussuunnitelmaDTO.opiskeluJaTyohistoria,
                 "vahvuudet" to koulutussuunnitelmaDTO.vahvuudet,
                 "tulevaisuuden-visiointi" to koulutussuunnitelmaDTO.tulevaisuudenVisiointi,
                 "osaamisen-kartuttaminen" to koulutussuunnitelmaDTO.osaamisenKartuttaminen,
@@ -38,6 +41,7 @@ class KoulutussuunnitelmaServiceImpl(
                 "motivaatiokirje-tiedostonimi" to
                     koulutussuunnitelmaDTO.motivaatiokirjeAsiakirja?.nimi
             ),
+            htmlFields = listOf("opiskelu-ja-tyohistoria" to koulutussuunnitelmaDTO.opiskeluJaTyohistoria),
             pdfSource = "koulutussuunnitelma",
             sourceId = koulutussuunnitelmaDTO.id
         )

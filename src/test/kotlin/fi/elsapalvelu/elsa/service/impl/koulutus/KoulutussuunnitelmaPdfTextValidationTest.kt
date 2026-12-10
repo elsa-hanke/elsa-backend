@@ -30,7 +30,7 @@ class KoulutussuunnitelmaPdfTextValidationTest {
             val dto = KoulutussuunnitelmaDTO(id = id)
             when (field) {
                 "motivaatiokirje" -> dto.motivaatiokirje = "💗"
-                "opiskelu-ja-tyohistoria" -> dto.opiskeluJaTyohistoria = "💗"
+                "opiskelu-ja-tyohistoria" -> dto.opiskeluJaTyohistoria = "<p><strong>&#x1F497;</strong></p>"
                 "vahvuudet" -> dto.vahvuudet = "💗"
                 "tulevaisuuden-visiointi" -> dto.tulevaisuudenVisiointi = "💗"
                 "osaamisen-kartuttaminen" -> dto.osaamisenKartuttaminen = "💗"

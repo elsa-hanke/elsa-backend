@@ -91,13 +91,9 @@ describe('Koulutussuunnitelma', () => {
   })
 
   it('tallentaa henkilökohtaisen koulutussuunnitelman kaikki tekstikentät', () => {
+    const tyohistoria = 'Työskentelin vastaanotolla.'
     const kentat = [
       { label: 'Motivaatiokirje', key: 'motivaatiokirje', value: 'Haluan kehittyä lääkärinä.' },
-      {
-        label: 'Opiskelu- ja työhistoria',
-        key: 'opiskeluJaTyohistoria',
-        value: 'Työskentelin vastaanotolla.',
-      },
       { label: 'Vahvuudet', key: 'vahvuudet', value: 'Kuuntelen potilasta huolellisesti.' },
       {
         label: 'Tulevaisuuden visiointi',
@@ -120,11 +116,15 @@ describe('Koulutussuunnitelma', () => {
     cy.visit('/koulutussuunnitelma/muokkaus')
     cy.get(lomake).contains('h2', 'Henkilökohtainen koulutussuunnitelma').should('be.visible')
     kentat.forEach(({ label, value }) => tekstikentta(label).clear().type(value))
+    editorBody('').find('p').first().type(`{selectall}${tyohistoria}{selectall}`)
+    cy.get(lomake).find('.tox-toolbar__primary button[aria-label="Bold"]').click()
+    editorBody(tyohistoria).contains('strong', tyohistoria).should('be.visible')
 
     cy.get(lomake).contains('button[type="submit"]', 'Tallenna').click()
     cy.wait('@tallennaSuunnitelma').then(({ response }) => {
       expect(response?.statusCode).to.eq(200)
       kentat.forEach(({ key, value }) => expect(response?.body?.[key]).to.eq(value))
+      expect(response?.body?.opiskeluJaTyohistoria).to.contain(`<strong>${tyohistoria}</strong>`)
     })
     cy.location('pathname').should('eq', '/koulutussuunnitelma')
 
@@ -132,5 +132,6 @@ describe('Koulutussuunnitelma', () => {
     cy.visit('/koulutussuunnitelma/muokkaus')
     cy.wait('@haeTallennettuSuunnitelma').its('response.statusCode').should('eq', 200)
     kentat.forEach(({ label, value }) => tekstikentta(label).should('have.value', value))
+    editorBody(tyohistoria).contains('strong', tyohistoria).should('be.visible')
   })
 })

@@ -26,7 +26,6 @@ import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_EL
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_ELAMANKENTTA_YKSITYINEN
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_MOTIVAATIOKIRJE
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_MOTIVAATIOKIRJE_YKSITYINEN
-import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_OPISKELU_JA_TYOHISTORIA
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_OPISKELU_JA_TYOHISTORIA_YKSITYINEN
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_OSAAMISEN_KARTUTTAMINEN
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_OSAAMISEN_KARTUTTAMINEN_YKSITYINEN
@@ -84,6 +83,7 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
     fun getKoulutussuunnitelma() {
         initTest()
 
+        koulutussuunnitelma.opiskeluJaTyohistoria = UNSANITIZED_WORK_HISTORY
         koulutussuunnitelmaRepository.saveAndFlush(koulutussuunnitelma)
 
         val id = koulutussuunnitelma.id
@@ -99,7 +99,7 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
                     DEFAULT_MOTIVAATIOKIRJE_YKSITYINEN
                 )
             )
-            .andExpect(jsonPath("$.opiskeluJaTyohistoria").value(DEFAULT_OPISKELU_JA_TYOHISTORIA))
+            .andExpect(jsonPath("$.opiskeluJaTyohistoria").value(RICH_WORK_HISTORY))
             .andExpect(
                 jsonPath("$.opiskeluJaTyohistoriaYksityinen").value(
                     DEFAULT_OPISKELU_JA_TYOHISTORIA_YKSITYINEN
@@ -121,6 +121,23 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
             )
             .andExpect(jsonPath("$.elamankentta").value(DEFAULT_ELAMANKENTTA))
             .andExpect(jsonPath("$.elamankenttaYksityinen").value(DEFAULT_ELAMANKENTTA_YKSITYINEN))
+    }
+
+    @Test
+    @Transactional
+    fun getLegacyWorkHistoryWithoutConvertingStoredText() {
+        initTest()
+        val legacyText = "Työ &#39;123&#39;\r\nOpinnot"
+        koulutussuunnitelma.opiskeluJaTyohistoria = legacyText
+        val id = koulutussuunnitelmaRepository.saveAndFlush(koulutussuunnitelma).id
+
+        restKoulutussuunnitelmaMockMvc.perform(get("/api/erikoistuva-laakari/koulutussuunnitelma"))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.opiskeluJaTyohistoria").value("Työ &#39;123&#39;\nOpinnot"))
+
+        em.clear()
+        Assertions.assertThat(koulutussuunnitelmaRepository.findById(checkNotNull(id)).orElseThrow().opiskeluJaTyohistoria)
+            .isEqualTo(legacyText)
     }
 
     @Test
@@ -244,7 +261,7 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
                 .param("id", koulutussuunnitelma.id.toString())
                 .param("motivaatiokirje", UPDATED_MOTIVAATIOKIRJE)
                 .param("motivaatiokirjeYksityinen", if (UPDATED_MOTIVAATIOKIRJE_YKSITYINEN) "true" else "false")
-                .param("opiskeluJaTyohistoria", UPDATED_OPISKELU_JA_TYOHISTORIA)
+                .param("opiskeluJaTyohistoria", UNSANITIZED_WORK_HISTORY)
                 .param("opiskeluJaTyohistoriaYksityinen", UPDATED_OPISKELU_JA_TYOHISTORIA_YKSITYINEN.toString())
                 .param("vahvuudet", UPDATED_VAHVUUDET)
                 .param("vahvuudetYksityinen", UPDATED_VAHVUUDET_YKSITYINEN.toString())
@@ -259,6 +276,7 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
                 .with { it.method = "PUT"; it }
                 .with(SecurityMockMvcRequestPostProcessors.csrf())
         ).andExpect(status().isOk)
+            .andExpect(jsonPath("$.opiskeluJaTyohistoria").value(RICH_WORK_HISTORY))
 
         val koulutussuunnitelmaList = koulutussuunnitelmaRepository.findAll()
         Assertions.assertThat(koulutussuunnitelmaList).hasSize(databaseSizeBeforeUpdate)
@@ -268,7 +286,7 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
         Assertions.assertThat(testKoulutussuunnitelma.motivaatiokirjeYksityinen)
             .isEqualTo(UPDATED_MOTIVAATIOKIRJE_YKSITYINEN)
         Assertions.assertThat(testKoulutussuunnitelma.opiskeluJaTyohistoria)
-            .isEqualTo(UPDATED_OPISKELU_JA_TYOHISTORIA)
+            .isEqualTo(RICH_WORK_HISTORY)
         Assertions.assertThat(testKoulutussuunnitelma.opiskeluJaTyohistoriaYksityinen)
             .isEqualTo(UPDATED_OPISKELU_JA_TYOHISTORIA_YKSITYINEN)
         Assertions.assertThat(testKoulutussuunnitelma.vahvuudet).isEqualTo(UPDATED_VAHVUUDET)
@@ -311,4 +329,9 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
         koulutussuunnitelma = KoulutussuunnitelmaHelper.createEntity(em, user)
     }
 
+    companion object {
+        private const val RICH_WORK_HISTORY = "<p><strong>Työ</strong><br />Opinnot &amp;#39;</p>"
+        private const val UNSANITIZED_WORK_HISTORY =
+            """<p style="color:red"><strong>Työ</strong><br />Opinnot &amp;#39;</p><img alt="Poistetaan">"""
+    }
 }

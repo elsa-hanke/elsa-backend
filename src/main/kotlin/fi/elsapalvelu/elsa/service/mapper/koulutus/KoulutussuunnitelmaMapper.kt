@@ -1,6 +1,7 @@
 package fi.elsapalvelu.elsa.service.mapper.koulutus
 
 import fi.elsapalvelu.elsa.domain.koulutus.Koulutussuunnitelma
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.dto.koulutus.KoulutussuunnitelmaDTO
 import org.mapstruct.*
 
@@ -26,6 +27,11 @@ interface KoulutussuunnitelmaMapper :
         Mapping(source = "motivaatiokirjeAsiakirja", target = "motivaatiokirjeAsiakirja")
     )
     override fun toDto(entity: Koulutussuunnitelma): KoulutussuunnitelmaDTO
+
+    @AfterMapping
+    fun sanitizeOpiskeluJaTyohistoria(@MappingTarget dto: KoulutussuunnitelmaDTO) {
+        dto.opiskeluJaTyohistoria = RichTextHtmlSanitizer.sanitize(dto.opiskeluJaTyohistoria)
+    }
 
     @Mappings(
         Mapping(target = "koulutusjaksot", ignore = true)

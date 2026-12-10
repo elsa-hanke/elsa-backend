@@ -120,6 +120,24 @@ class PdfRealTemplateGenerationTest {
     }
 
     @Test
+    fun `training plan PDF renders formatted work history and literal entities`() {
+        val template = "pdf/erikoistujantiedot/koulutussuunnitelma.html"
+        val html = "<p><strong>Työ &amp;#39;123&amp;#39;</strong><br />Opinnot jatkuvat</p>"
+        val context = PdfTemplateTestFixture("Koulutussuunnitelma").context(template).apply {
+            setVariable("opiskeluJaTyohistoriaHtml", html)
+        }
+        val output = ByteArrayOutputStream()
+        service.luoPdf(template, context, output)
+
+        Loader.loadPDF(output.toByteArray()).use { document ->
+            val extracted = PDFTextStripper().getText(document)
+            assertThat(extracted.lines().map(String::trim)).containsSubsequence("Työ &#39;123&#39;", "Opinnot jatkuvat")
+            assertThat(extracted).doesNotContain("<strong>", "&amp;#39;")
+        }
+        assertThat(engine.process(template, context)).contains(html)
+    }
+
+    @Test
     fun `template matrix covers every PDF template resource`() {
         // New templates must be added to this matrix instead of silently losing coverage.
         val resources = PathMatchingResourcePatternResolver()
