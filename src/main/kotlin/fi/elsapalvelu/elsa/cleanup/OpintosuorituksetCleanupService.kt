@@ -24,7 +24,9 @@ class OpintosuorituksetCleanupServiceImpl(
 
     override fun cleanOpintosuoritus(opintosuoritus: Opintosuoritus) {
         val s = "s t o p"
-
+        if (true) {
+            return
+        }
         opintosuoritusRepository.save(opintosuoritus)
     }
 }

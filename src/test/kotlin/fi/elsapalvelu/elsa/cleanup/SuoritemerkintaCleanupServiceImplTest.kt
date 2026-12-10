@@ -11,7 +11,7 @@ import org.mockito.kotlin.mock
 import java.time.LocalDate
 
 class SuoritemerkintaCleanupServiceImplTest {
-    private val service = SuoritemerkintaCleanupServiceImpl()
+    private val service = SuoritemerkintaCleanupServiceImpl(mock())
 
     @Test
     fun `cleans every entry without changing the set or other fields`() {

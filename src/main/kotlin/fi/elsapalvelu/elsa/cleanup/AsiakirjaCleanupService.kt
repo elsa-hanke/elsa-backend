@@ -12,6 +12,10 @@ import org.springframework.transaction.annotation.Transactional
 interface AsiakirjaCleanupService {
     fun cleanAsiakirjaContent(asiakirja: Asiakirja?)
     fun cleanAsiakirjaContents(asiakirjat: Set<Asiakirja>)
+    fun cleanAsiakirjaContentByTeoriakoulutus(teoriakoulutusId: Long)
+    fun cleanAsiakirjaContentByTyoskentelyjakso(tyoskentelyjaksoId: Long)
+    fun cleanAsiakirjaContentByTyoskentelyjakso(tyoskentelyjaksoIds: List<Long>)
+    fun cleanAsiakirjaContentByTeoriakoulutus(teoriakoulutusIds: List<Long>)
 }
 
 @Component
@@ -32,10 +36,48 @@ class AsiakirjaCleanupServiceImpl(private val asiakirjaRepository: AsiakirjaRepo
         if (asiakirja == null) {
             return
         }
-        log.info("Cleaning asiakirja content for asiakirja with id: ${asiakirja.id}")
-        asiakirjaDataRepository.updateData(byteArrayOf(), asiakirja.asiakirjaData?.id ?: return)
+        log.debug("Cleaning asiakirja content for asiakirja with id: ${asiakirja.id}")
+        asiakirjaDataRepository.updateDataById(byteArrayOf(), asiakirja.asiakirjaData?.id ?: return)
         asiakirja.nimi = ""
         asiakirjaRepository.save(asiakirja)
 
+    }
+    override fun cleanAsiakirjaContentByTeoriakoulutus(teoriakoulutusId: Long) {
+        log.debug("Cleaning asiakirja content for teoriakoulutus with id: $teoriakoulutusId")
+        val updatedIds = asiakirjaRepository.updateNimiByTeoriakoulutusId("", teoriakoulutusId)
+        if( updatedIds.isEmpty() ) {
+            return
+        }
+        log.debug("Cleaning asiakirja data: $updatedIds")
+        asiakirjaDataRepository.updateDataByIds(byteArrayOf(), updatedIds)
+    }
+    override fun cleanAsiakirjaContentByTeoriakoulutus(teoriakoulutusIds: List<Long>) {
+        log.debug("Cleaning asiakirja content for teoriakoulutus with id: $teoriakoulutusIds")
+        val updatedIds = asiakirjaRepository.updateNimiByTeoriakoulutusIds("", teoriakoulutusIds)
+        if( updatedIds.isEmpty() ) {
+            return
+        }
+        log.debug("Cleaning asiakirja data: $updatedIds")
+        asiakirjaDataRepository.updateDataByIds(byteArrayOf(), updatedIds)
+    }
+
+    override fun cleanAsiakirjaContentByTyoskentelyjakso(tyoskentelyjaksoId: Long) {
+        log.debug("Cleaning asiakirja content for tyoskentelyjakso with id: $tyoskentelyjaksoId")
+        val updatedIds = asiakirjaRepository.updateNimiByTyoskentelyjaksoId("", tyoskentelyjaksoId)
+        if( updatedIds.isEmpty() ) {
+            return
+        }
+        log.debug("Cleaning asiakirja data: $updatedIds")
+        asiakirjaDataRepository.updateDataByIds(byteArrayOf(), updatedIds)
+    }
+
+    override fun cleanAsiakirjaContentByTyoskentelyjakso(tyoskentelyjaksoIds: List<Long>) {
+        log.debug("Cleaning asiakirja content for tyoskentelyjakso with ids: ${tyoskentelyjaksoIds}")
+        val updatedIds = asiakirjaRepository.updateNimiByTyoskentelyjaksoIds("", tyoskentelyjaksoIds)
+        if( updatedIds.isEmpty() ) {
+            return
+        }
+        log.debug("Cleaning asiakirja data: ${updatedIds}")
+        asiakirjaDataRepository.updateDataByIds(byteArrayOf(), updatedIds)
     }
 }

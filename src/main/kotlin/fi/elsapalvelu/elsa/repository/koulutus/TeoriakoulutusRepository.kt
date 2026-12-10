@@ -1,10 +1,11 @@
 package fi.elsapalvelu.elsa.repository.koulutus
 
-import java.time.LocalDate
 import fi.elsapalvelu.elsa.domain.koulutus.Teoriakoulutus
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
+import java.time.LocalDate
 
 
 @Repository
@@ -29,4 +30,16 @@ interface TeoriakoulutusRepository : JpaRepository<Teoriakoulutus, Long> {
         alkamispaiva: LocalDate,
         paattymispaiva: LocalDate
     ): List<Teoriakoulutus>
+
+    @Query(
+        """
+        update teoriakoulutus
+        set koulutuksen_nimi = '', koulutuksen_paikka = ''
+        where opintooikeus_id = :opintooikeusId
+        returning id
+        """,
+        nativeQuery = true
+    )
+    @Modifying
+    fun cleanTeoriakoulutukset(opintooikeusId: Long): List<Long>
 }

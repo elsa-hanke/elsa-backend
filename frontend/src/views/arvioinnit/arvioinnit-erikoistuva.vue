@@ -157,6 +157,8 @@
     }
   })
   export default class ArvioinnitErikoistuva extends Vue {
+    optionsLoaded = false
+    activeTabIndex = 0
     selected = {
       tyoskentelyjakso: null,
       arvioitavaKokonaisuus: null,
@@ -184,7 +186,14 @@
 
     async mounted() {
       await this.fetchOptions()
-      await this.fetch()
+      this.optionsLoaded = true
+      await this.fetch(
+        this.activeTabIndex === 1
+          ? {
+              'arviointiAika.specified': false
+            }
+          : {}
+      )
     }
 
     get account() {
@@ -192,12 +201,16 @@
     }
 
     onTabChange(tabIndex: number) {
+      this.activeTabIndex = tabIndex
       this.selected = {
         tyoskentelyjakso: null,
         arvioitavaKokonaisuus: null,
         kouluttajaOrVastuuhenkilo: null
       }
       this.arvioinnit = null
+      if (!this.optionsLoaded) {
+        return
+      }
       if (tabIndex === 0) {
         this.fetch()
       } else if (tabIndex === 1) {

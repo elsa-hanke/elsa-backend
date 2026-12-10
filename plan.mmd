@@ -1,0 +1,33 @@
+flowchart TD
+    schedule["Päivittäin ajettava ajastettu työ<br/>Europe/Helsinki<br/>Suoritetaan opinto-oikeustietojen tuonnin jälkeen"]
+    query["Hae käsittelyyn tulevien opinto-oikeuksien tunnisteet<br/>Sivutettu haku vakaassa järjestyksessä<br/><code>viimeinenKatselupaiva</code> &lt; tänään<br/>Tyhjennysmerkintä = false"]
+    each["Käsittele jokainen tunniste erikseen"]
+    transaction["Aloita transaktio<br/>Lataa opinto-oikeus uudelleen ja lukitse rivi"]
+    recheck{"Tarkista transaktion sisällä:<br/>ei vielä tyhjennetty JA katselupäivä &lt; tänään?"}
+    skip["Ohita; älä muuta riviä tai sen tietoja"]
+    load["Lataa liittyvät tietueet<br/>Huomioi omistajuus ja jaetut viittaukset"]
+    functions["Tietuetyyppikohtaiset tyhjennysfunktiot<br/>Jokaiselle päivitettävälle tietuetyypille oma testattava funktio<br/>Tyhjennä määritellyt sisältökentät; säilytä rakenne ja suhteet"]
+    scope["Tietojen käsittelysäännöt<br/>• Tyhjennä käyttäjän syöttämä ja arkaluonteinen vapaa teksti<br/>• Tyhjennä tavallisten asiakirjojen tiedostosisältö, säilytä rivit<br/>• Säilytä käyttäjän yleiset tiedot, päivämäärät, luokitukset, tunnisteet ja numeeriset arvot<br/>• Säilytä arkistokopiot ja Envers-muutoshistoria"]
+    commit["Aseta tyhjennysmerkintä vasta, kun kaikki tyhjennykset onnistuvat<br/>Tallenna tyhjennykset ja merkintä atomisesti"]
+    failure["Tämän opinto-oikeuden käsittely epäonnistuu<br/>Peruuta muutokset; merkintä jää false-tilaan<br/>Kirjaa vain tunniste; yritä uudelleen seuraavalla ajokerralla ja jatka muita"]
+    tests["Varmennus<br/>Kohdennetut testit jokaiselle tyhjennysfunktiolle: kaikki määritellyt kentät tyhjentyvät, rakenne säilyy<br/>Testit haulle, transaktiolle/uusintayrityksille, eristykselle, samanaikaisuudelle, asiakirjoille ja auditoinnille<br/>Esikatselu ehdokkaiden määrästä; seuraa käsiteltyjen, ohitettujen ja epäonnistuneiden määriä"]
+
+    schedule --> query --> each --> transaction --> recheck
+    recheck -- Ei --> skip
+    recheck -- Kyllä --> load --> functions --> commit
+    functions -. Virhe .-> failure
+    functions -.-> tests
+
+    classDef scheduleStyle fill:#dae8fc,stroke:#6c8ebf
+    classDef successStyle fill:#d5e8d4,stroke:#82b366
+    classDef processStyle fill:#fff2cc,stroke:#d6b656
+    classDef failureStyle fill:#f8cecc,stroke:#b85450
+    classDef functionStyle fill:#e1d5e7,stroke:#9673a6
+    classDef neutralStyle fill:#f5f5f5,stroke:#666
+
+    class schedule,transaction scheduleStyle
+    class query,load,commit successStyle
+    class each,recheck,tests processStyle
+    class failure,scope failureStyle
+    class functions functionStyle
+    class skip neutralStyle

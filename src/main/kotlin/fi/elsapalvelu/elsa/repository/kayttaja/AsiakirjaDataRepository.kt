@@ -11,7 +11,15 @@ import org.springframework.transaction.annotation.Transactional
 interface AsiakirjaDataRepository : JpaRepository<AsiakirjaData, Long> {
     @Transactional
     @Modifying
-    @Query(value = "update asiakirja_data set data = :data where id = :id", nativeQuery = true)
-    fun updateData(data: ByteArray, id: Long)
+    @Query("update asiakirja_data set data = :data where id = :id",
+        nativeQuery = true)
+
+    fun updateDataById(data: ByteArray, id: Long)
+
+    @Transactional
+    @Modifying
+    @Query("update asiakirja_data set data = :data where id in :ids",
+        nativeQuery = true)
+    fun updateDataByIds(data: ByteArray, ids: List<Long>)
 
 }

@@ -16,13 +16,16 @@ class OpintooikeusCleanupOrchestrator(
     fun clearExpiredOpintooikeusContent(size: Int = 500) {
         val expiredOpintooikeusIds = opintooikeusRepository.findOpintooikeusIdsPastViewingPeriodByMoreThanOneMonth(size)
         expiredOpintooikeusIds.forEach {
-            log.info("Clearing content for expired opintooikeus with id: $it")
+            log.debug("Clearing content for expired opintooikeus with id: $it")
             clearContent(it)
-            log.info("Cleared content for expired opintooikeus with id: $it")
+            log.debug("Cleared content for expired opintooikeus with id: $it")
         }
     }
 
     fun clearContent(opintooikeusId: Long) {
+        val start = System.currentTimeMillis()
         cleanupTransactionService.clearContent(opintooikeusId)
+        val end = System.currentTimeMillis()
+        log.info("Cleared content for opintooikeus with id: $opintooikeusId in ${end - start} ms")
     }
 }

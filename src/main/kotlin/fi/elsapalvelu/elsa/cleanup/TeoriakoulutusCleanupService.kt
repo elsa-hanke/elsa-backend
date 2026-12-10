@@ -4,12 +4,15 @@ import fi.elsapalvelu.elsa.domain.koulutus.Teoriakoulutus
 import fi.elsapalvelu.elsa.repository.koulutus.TeoriakoulutusRepository
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
+import org.springframework.transaction.annotation.Propagation
+import org.springframework.transaction.annotation.Transactional
 
 interface  TeoriakoulutusCleanupService {
 
     fun cleanTeoriakoulutukset(teoriakoulutukset: Set<Teoriakoulutus>)
 
     fun cleanTeoriakoulutus(teoriakoulutus: Teoriakoulutus)
+    fun cleanTeoriakoulutusByOpintoOikeus(opintoOikeusId: Long)
 }
 
 @Component
@@ -25,10 +28,26 @@ class TeoriakoulutusCleanupServiceImpl(
     }
 
     override fun cleanTeoriakoulutus(teoriakoulutus: Teoriakoulutus) {
-        log.info("Cleaning teoriakoulutus with id: ${teoriakoulutus.id}")
+        log.debug("Cleaning teoriakoulutus with id: ${teoriakoulutus.id}")
         teoriakoulutus.koulutuksenNimi=""
         teoriakoulutus.koulutuksenPaikka=""
-        asiakirjaCleanupService.cleanAsiakirjaContents(teoriakoulutus.todistukset)
         teoriakoulutusRepository.save(teoriakoulutus)
+        asiakirjaCleanupService.cleanAsiakirjaContentByTeoriakoulutus(teoriakoulutus.id ?: return)
     }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    override fun cleanTeoriakoulutusByOpintoOikeus(opintoOikeusId: Long) {
+        log.debug("Cleaning teoriakoulutus by opintoOikeus with id: $opintoOikeusId")
+        val start = System.currentTimeMillis()
+        //cleanTeoriakoulutukset(teoriakoulutukset)
+        val updatedIds = teoriakoulutusRepository.cleanTeoriakoulutukset(opintoOikeusId)
+        log.info("Cleaned teoriakoulutukset in ${System.currentTimeMillis() - start} milliseconds")
+        if( updatedIds.isNotEmpty() ) {
+            log.info("Cleaning asiakirja content for teoriakoulutus with ids: ${updatedIds}")
+            asiakirjaCleanupService.cleanAsiakirjaContentByTeoriakoulutus(updatedIds)
+            log.info("Cleaned asiakirja content for teoriakoulutus with ids: ${updatedIds} in ${System.currentTimeMillis() - start} milliseconds")
+        }
+    }
+
+
 }

@@ -1,0 +1,79 @@
+<mxfile host="app.diagrams.net" modified="2026-11-10T07:30:00.000Z" agent="GitHub Copilot" version="24.7.17" type="device">
+  <diagram id="expired-opintooikeus-cleanup" name="Expired opintooikeus cleanup">
+    <mxGraphModel dx="1400" dy="1100" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1400" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="title" value="Vanhentuneen opinto-oikeuden tietojen tyhjennys" style="text;html=1;align=center;verticalAlign=middle;fontSize=24;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="390" y="20" width="620" height="40" as="geometry"/>
+        </mxCell>
+        <mxCell id="schedule" value="Päivittäin ajettava ajastettu työ&#xa;Europe/Helsinki&#xa;Suoritetaan opinto-oikeustietojen tuonnin jälkeen" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="500" y="90" width="400" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="query" value="Hae käsittelyyn tulevien opinto-oikeuksien tunnisteet&#xa;Sivutettu haku vakaassa järjestyksessä&#xa;`viimeinenKatselupaiva` &lt; tänään&#xa;Tyhjennysmerkintä = false" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="500" y="210" width="400" height="90" as="geometry"/>
+        </mxCell>
+        <mxCell id="each" value="Käsittele jokainen tunniste erikseen" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="570" y="340" width="260" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="transaction" value="Aloita transaktio&#xa;Lataa opinto-oikeus uudelleen ja lukitse rivi" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="500" y="430" width="400" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="recheck" value="Tarkista transaktion sisällä:&#xa;ei vielä tyhjennetty JA katselupäivä &lt; tänään?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="535" y="545" width="330" height="115" as="geometry"/>
+        </mxCell>
+        <mxCell id="skip" value="Ei&#xa;Ohita; älä muuta riviä tai sen tietoja" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="930" y="565" width="250" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="load" value="Kyllä&#xa;Lataa liittyvät tietueet&#xa;Huomioi omistajuus ja jaetut viittaukset" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="500" y="700" width="400" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="functions" value="Tietuetyyppikohtaiset tyhjennysfunktiot&#xa;Jokaiselle päivitettävälle tietuetyypille oma testattava funktio&#xa;Tyhjennä määritellyt sisältökentät; säilytä rakenne ja suhteet" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="455" y="820" width="490" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="scope" value="Tietojen käsittelysäännöt&#xa;• Tyhjennä käyttäjän syöttämä ja arkaluonteinen vapaa teksti&#xa;• Tyhjennä tavallisten asiakirjojen tiedostosisältö, säilytä rivit&#xa;• Säilytä käyttäjän yleiset tiedot, päivämäärät, luokitukset, tunnisteet ja numeeriset arvot&#xa;• Säilytä arkistokopiot ja Envers-muutoshistoria" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;align=left;spacingLeft=12;" vertex="1" parent="1">
+          <mxGeometry x="35" y="730" width="370" height="165" as="geometry"/>
+        </mxCell>
+        <mxCell id="commit" value="Aseta tyhjennysmerkintä vasta, kun kaikki tyhjennykset onnistuvat&#xa;Tallenna tyhjennykset ja merkintä atomisesti" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="500" y="960" width="400" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="failure" value="Tämän opinto-oikeuden käsittely epäonnistuu&#xa;Peruuta muutokset; merkintä jää false-tilaan&#xa;Kirjaa vain tunniste; yritä uudelleen seuraavalla ajokerralla ja jatka muita" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="970" y="815" width="350" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="tests" value="Varmennus&#xa;Kohdennetut testit jokaiselle tyhjennysfunktiolle: kaikki määritellyt kentät tyhjentyvät, rakenne säilyy&#xa;Testit haulle, transaktiolle/uusintayrityksille, eristykselle, samanaikaisuudelle, asiakirjoille ja auditoinnille&#xa;Esikatselu ehdokkaiden määrästä; seuraa käsiteltyjen, ohitettujen ja epäonnistuneiden määriä" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="930" y="970" width="390" height="95" as="geometry"/>
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="schedule" target="query">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="query" target="each">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="each" target="transaction">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="transaction" target="recheck">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e5" value="Ei" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="recheck" target="skip">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e6" value="Kyllä" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="recheck" target="load">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="load" target="functions">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;" edge="1" parent="1" source="functions" target="commit">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e9" value="Virhe" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;dashed=1;strokeColor=#b85450;fontColor=#b85450;" edge="1" parent="1" source="functions" target="failure">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;dashed=1;strokeColor=#9673a6;" edge="1" parent="1" source="functions" target="tests">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

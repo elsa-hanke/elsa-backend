@@ -2,8 +2,9 @@ package fi.elsapalvelu.elsa.repository.kayttaja
 
 import fi.elsapalvelu.elsa.domain.kayttaja.Asiakirja
 import fi.elsapalvelu.elsa.domain.tyoskentely.TyoskentelyjaksoTyyppi
-import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.EntityGraph
+import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
 
@@ -108,4 +109,45 @@ interface AsiakirjaRepository : JpaRepository<Asiakirja, Long> {
         arviointiId: Long,
         userId: String
     ): Asiakirja?
+
+    @Query(
+        """
+        update asiakirja a set nimi = :nimi
+        where a.teoriakoulutus_id = :teoriakoulutusId returning asiakirja_data_id
+    """,
+        nativeQuery = true
+    )
+    @Modifying
+    fun updateNimiByTeoriakoulutusId(nimi: String, teoriakoulutusId: Long): List<Long>
+
+    @Query(
+        """
+        update asiakirja set nimi = :nimi
+        where teoriakoulutus_id in(:teoriakoulutusIds) returning asiakirja_data_id
+    """,
+        nativeQuery = true
+    )
+    @Modifying
+    fun updateNimiByTeoriakoulutusIds(nimi: String, teoriakoulutusIds: List<Long>): List<Long>
+
+    @Query(
+        """
+        update asiakirja a set nimi = :nimi
+        where a.tyoskentelyjakso_id = :tyoskentelyjaksoId returning asiakirja_data_id
+    """,
+        nativeQuery = true
+    )
+    @Modifying
+    fun updateNimiByTyoskentelyjaksoId(nimi: String, tyoskentelyjaksoId: Long): List<Long>
+
+    @Query(
+        """
+        update asiakirja a set nimi = :nimi
+        where a.tyoskentelyjakso_id in(:tyoskentelyjaksoIds) returning asiakirja_data_id
+    """,
+        nativeQuery = true
+    )
+    @Modifying
+    fun updateNimiByTyoskentelyjaksoIds(nimi: String, tyoskentelyjaksoId: List<Long>): List<Long>
+
 }
