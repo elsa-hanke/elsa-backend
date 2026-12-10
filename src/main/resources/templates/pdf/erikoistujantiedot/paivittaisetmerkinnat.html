@@ -51,7 +51,7 @@
                 <span class="merkinta-badge small" th:text="${aihe.nimi} + (${aihe.teoriakoulutus && merkinta.teoriakoulutus != null} ? (': ' + ${merkinta.teoriakoulutus.koulutuksenNimi}) : (${aihe.muunAiheenNimi} ? (': ' + ${merkinta.muunAiheenNimi}) : ''))"></span>
             </span>
         </div>
-        <p th:text="${merkinta.reflektio}"></p>
+        <div th:utext="${merkinta.reflektio}"></div>
     </div>
 </div>
 </body>

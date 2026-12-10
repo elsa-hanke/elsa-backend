@@ -1,4 +1,4 @@
-import { E2E_ERIKOISTUVA_EMAIL } from '../../support/commands'
+import { editorBody } from '../../support/rich-text'
 
 export {}
 
@@ -35,11 +35,8 @@ describe('Päivittäinen merkintä', () => {
       .clear()
       .type('E2E ohjauskeskustelu')
 
-    cy.contains('label', 'Ajatuksia opitusta ja sen soveltamisesta')
-      .parent()
-      .find('textarea')
-      .clear()
-      .type('E2E reflektio päivittäisestä merkinnästä.')
+    const reflektio = 'E2E reflektio päivittäisestä merkinnästä.'
+    editorBody('').find('p').type(reflektio)
 
     cy.intercept('POST', '**/erikoistuva-laakari/paivakirjamerkinnat').as('paivakirjamerkintaPost')
     cy.contains('button', 'Tallenna merkintä').click()
@@ -47,15 +44,16 @@ describe('Päivittäinen merkintä', () => {
     cy.wait('@paivakirjamerkintaPost', { timeout: 15000 }).then(({ response }) => {
       expect(response?.statusCode).to.eq(201)
       expect(response?.body?.id).to.be.a('number')
+      expect(response?.body?.reflektio).to.eq(`<p>${reflektio}</p>`)
     })
 
     cy.url().should('match', /\/paivittaiset-merkinnat\/\d+$/)
     cy.contains('h1', 'E2E ohjauskeskustelu').should('be.visible')
-    cy.contains('E2E reflektio päivittäisestä merkinnästä.').should('be.visible')
+    cy.contains('p', reflektio).should('be.visible')
 
     cy.visit('/paivittaiset-merkinnat')
     cy.contains('E2E ohjauskeskustelu').should('be.visible')
-    cy.contains('E2E reflektio päivittäisestä merkinnästä.').should('be.visible')
+    cy.contains('.line-clamp', reflektio).should('be.visible')
   })
 
   it('Erikoistuja saa tallennettaessa tarkan virheen PDF-fontista puuttuvasta merkistä', () => {
@@ -79,11 +77,8 @@ describe('Päivittäinen merkintä', () => {
       .clear()
       .type('E2E PDF-merkkien tarkistus')
 
-    cy.contains('label', 'Ajatuksia opitusta ja sen soveltamisesta')
-      .parent()
-      .find('textarea')
-      .clear()
-      .type('Pohdinta sisältää tarkistusmerkin ✓')
+    const reflektio = 'Pohdinta sisältää tarkistusmerkin ✓'
+    editorBody('').find('p').type(reflektio)
 
     cy.intercept('POST', '**/erikoistuva-laakari/paivakirjamerkinnat').as(
       'pdfMerkkiPaivakirjamerkintaPost'
@@ -91,7 +86,8 @@ describe('Päivittäinen merkintä', () => {
     cy.contains('button', 'Tallenna merkintä').click()
 
     cy.wait('@pdfMerkkiPaivakirjamerkintaPost').then(({ request, response }) => {
-      expect(request.body.reflektio).to.eq('Pohdinta sisältää tarkistusmerkin ✓')
+      const submitted = new DOMParser().parseFromString(request.body.reflektio, 'text/html')
+      expect(submitted.body.textContent).to.eq(reflektio)
       expect(response?.statusCode).to.eq(400)
       expect(response?.body).to.include({
         message: 'error.dataillegal.pdf-tiedostossa-tukemattomia-merkkeja',
@@ -108,12 +104,7 @@ describe('Päivittäinen merkintä', () => {
         'merkit ja tallenna uudelleen.'
     ).should('be.visible')
 
-    cy.contains('label', 'Ajatuksia opitusta ja sen soveltamisesta')
-      .parent()
-      .find('textarea')
-      .should('have.value', 'Pohdinta sisältää tarkistusmerkin ✓')
-      .clear()
-      .type('Pohdinta sisältää vain tuettuja merkkejä.')
+    editorBody(reflektio).find('p').type('{selectall}Pohdinta sisältää vain tuettuja merkkejä.')
 
     cy.contains('button', 'Tallenna merkintä').click()
     cy.wait('@pdfMerkkiPaivakirjamerkintaPost').then(({ response }) => {
@@ -161,11 +152,7 @@ describe('Päivittäinen merkintä', () => {
         .type(pitkaTeksti, { delay: 0 })
         .should('have.value', rajattuTeksti)
 
-      cy.contains('label', 'Ajatuksia opitusta ja sen soveltamisesta')
-        .parent()
-        .find('textarea')
-        .clear()
-        .type('E2E reflektio liian pitkän tekstin testiin.')
+      editorBody('').find('p').type('E2E reflektio liian pitkän tekstin testiin.')
 
       cy.intercept('POST', '**/erikoistuva-laakari/paivakirjamerkinnat').as(
         'pitkaTekstiPaivakirjamerkintaPost'

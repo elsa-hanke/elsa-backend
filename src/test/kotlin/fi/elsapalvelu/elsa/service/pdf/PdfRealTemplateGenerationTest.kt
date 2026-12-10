@@ -104,6 +104,22 @@ class PdfRealTemplateGenerationTest {
     }
 
     @Test
+    fun `diary PDF renders formatted reflections`() {
+        val template = "pdf/erikoistujantiedot/paivittaisetmerkinnat.html"
+        val html = "<p><strong>Opitut asiat &amp; soveltaminen</strong><br />Seuraava rivi</p>"
+        val context = PdfTemplateTestFixture("Päiväkirja", diaryReflection = html).context(template)
+        val output = ByteArrayOutputStream()
+        service.luoPdf(template, context, output)
+
+        Loader.loadPDF(output.toByteArray()).use { document ->
+            val extracted = PDFTextStripper().getText(document)
+            assertThat(extracted.lines().map(String::trim)).containsSubsequence("Opitut asiat & soveltaminen", "Seuraava rivi")
+            assertThat(extracted).doesNotContain("<strong>", "&amp;")
+        }
+        assertThat(engine.process(template, context)).contains(html)
+    }
+
+    @Test
     fun `template matrix covers every PDF template resource`() {
         // New templates must be added to this matrix instead of silently losing coverage.
         val resources = PathMatchingResourcePatternResolver()

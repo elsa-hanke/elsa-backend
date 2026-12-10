@@ -9,7 +9,8 @@ import java.util.Locale
 class PdfTemplateTestFixture(
     private val text: String,
     otherLearningObjectives: String = "<p>Potilastyö</p>",
-    procedureDetails: String = text
+    procedureDetails: String = text,
+    private val diaryReflection: String = text
 ) {
     private val date = LocalDate.of(2026, 10, 1)
     private val person = model(
@@ -77,7 +78,7 @@ class PdfTemplateTestFixture(
     )
 
     private fun diary() = model(
-        "oppimistapahtumanNimi" to "Oppimistapahtuma", "paivamaara" to date, "reflektio" to text,
+        "oppimistapahtumanNimi" to "Oppimistapahtuma", "paivamaara" to date, "reflektio" to diaryReflection,
         "aihekategoriat" to listOf(model("nimi" to "Koulutus", "teoriakoulutus" to true, "muunAiheenNimi" to false)),
         "teoriakoulutus" to theory, "muunAiheenNimi" to null
     )

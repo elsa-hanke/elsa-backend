@@ -6,9 +6,7 @@
         <b-col>
           <div v-if="paivakirjamerkinta">
             <h1>{{ paivakirjamerkinta.oppimistapahtumanNimi }}</h1>
-            <div class="text-preline">
-              {{ paivakirjamerkinta.reflektio }}
-            </div>
+            <rich-text-content :html="paivakirjamerkinta.reflektio" />
             <hr />
             <div class="d-flex flex-row-reverse flex-wrap">
               <elsa-button
@@ -51,6 +49,7 @@
 
   import { deletePaivittainenMerkinta, getPaivakirjamerkinta } from '@/api/erikoistuva'
   import ElsaButton from '@/components/button/button.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import store from '@/store'
   import { Paivakirjamerkinta } from '@/types'
   import { confirmDelete } from '@/utils/confirm'
@@ -58,7 +57,8 @@
 
   @Component({
     components: {
-      ElsaButton
+      ElsaButton,
+      RichTextContent
     }
   })
   export default class PaivittainenMerkintaView extends Vue {
