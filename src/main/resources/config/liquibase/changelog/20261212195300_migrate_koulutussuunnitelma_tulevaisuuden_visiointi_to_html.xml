@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.9.xsd">
+    <changeSet id="20261212195300" author="elsa" dbms="postgresql" runInTransaction="true">
+        <comment>Convert reviewed legacy training plan future visions to HTML in the existing column.</comment>
+        <sqlFile path="config/liquibase/sql/migrate_koulutussuunnitelma_tulevaisuuden_visiointi_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+    </changeSet>
+</databaseChangeLog>

@@ -92,10 +92,10 @@
     </elsa-form-group>
     <elsa-form-group :label="$t('muut-osaamistavoitteet')">
       <template #default="{ uid }">
-        <b-form-textarea
+        <elsa-text-editor
           :id="uid"
           v-model="form.muutOsaamistavoitteet"
-          rows="5"
+          restricted-rich-text
           @input="$emit('skipRouteExitConfirm', false)"
         />
       </template>
@@ -124,6 +124,7 @@
   import ElsaFormError from '@/components/form-error/form-error.vue'
   import ElsaFormGroup from '@/components/form-group/form-group.vue'
   import ElsaFormMultiselect from '@/components/multiselect/multiselect.vue'
+  import ElsaTextEditor from '@/components/text-editor/text-editor.vue'
   import TyoskentelyjaksoForm from '@/forms/tyoskentelyjakso-form.vue'
   import TyoskentelyjaksoMixin from '@/mixins/tyoskentelyjakso'
   import {
@@ -143,6 +144,7 @@
       ElsaFormError,
       ElsaButton,
       ElsaFormMultiselect,
+      ElsaTextEditor,
       TyoskentelyjaksoForm
     },
     validations: {

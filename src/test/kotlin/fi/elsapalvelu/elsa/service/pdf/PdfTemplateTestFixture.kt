@@ -6,7 +6,12 @@ import java.time.Period
 import java.util.Locale
 
 /** Non-empty view models for the real templates, independent of database setup. */
-class PdfTemplateTestFixture(private val text: String) {
+class PdfTemplateTestFixture(
+    private val text: String,
+    otherLearningObjectives: String = "<p>Potilastyö</p>",
+    procedureDetails: String = text,
+    private val diaryReflection: String = text
+) {
     private val date = LocalDate.of(2026, 10, 1)
     private val person = model(
         "nimi" to "Ääkkönen", "nimike" to "Lääkäri", "kuittausaika" to date,
@@ -32,10 +37,10 @@ class PdfTemplateTestFixture(private val text: String) {
     private val procedure = model(
         "tyoskentelyjakso" to work, "suorite" to model("nimi" to "Potilastyö"),
         "arviointiasteikko" to scale, "arviointiasteikonTaso" to 4,
-        "vaativuustaso" to 3, "suorituspaiva" to date, "lisatiedot" to text
+        "vaativuustaso" to 3, "suorituspaiva" to date, "lisatiedot" to procedureDetails
     )
     private val trainingPeriod = model(
-        "nimi" to "Koulutusjakso", "muutOsaamistavoitteet" to "Potilastyö",
+        "nimi" to "Koulutusjakso", "muutOsaamistavoitteet" to otherLearningObjectives,
         "tyoskentelyjaksot" to listOf(work), "osaamistavoitteet" to listOf(model("nimi" to "Potilastyö"))
     )
     private val theory = model(
@@ -48,6 +53,8 @@ class PdfTemplateTestFixture(private val text: String) {
     fun context(template: String): Context {
         val variables = summaryVariables() + mapOf(
             "koulutussuunnitelma" to plan(), "paivakirjamerkinnat" to listOf(diary()),
+            "opiskeluJaTyohistoriaHtml" to "Työhistoria", "vahvuudetHtml" to "Potilastyö",
+            "tulevaisuudenVisiointiHtml" to "Erikoislääkäri",
             "arviointi" to assessment, "arvioinninKategoriat" to categories,
             "arviointiasteikko" to scale,
             "arviointiasteikonTasot" to if (template == "pdf/valmistumisenyhteenveto.html") listOf(level) else mapOf(4 to level),
@@ -65,15 +72,15 @@ class PdfTemplateTestFixture(private val text: String) {
     private fun plan() = model(
         "koulutusjaksot" to listOf(trainingPeriod), "motivaatiokirje" to text,
         "motivaatiokirjeAsiakirja" to null, "motivaatiokirjeYksityinen" to false,
-        "opiskeluJaTyohistoria" to "Työhistoria", "opiskeluJaTyohistoriaYksityinen" to false,
-        "vahvuudet" to "Potilastyö", "vahvuudetYksityinen" to false,
-        "tulevaisuudenVisiointi" to "Erikoislääkäri", "tulevaisuudenVisiointiYksityinen" to false,
+        "opiskeluJaTyohistoriaYksityinen" to false,
+        "vahvuudetYksityinen" to false,
+        "tulevaisuudenVisiointiYksityinen" to false,
         "osaamisenKartuttaminen" to "Koulutus", "osaamisenKartuttaminenYksityinen" to false,
         "elamankentta" to "Jyväskylä", "elamankenttaYksityinen" to false
     )
 
     private fun diary() = model(
-        "oppimistapahtumanNimi" to "Oppimistapahtuma", "paivamaara" to date, "reflektio" to text,
+        "oppimistapahtumanNimi" to "Oppimistapahtuma", "paivamaara" to date, "reflektio" to diaryReflection,
         "aihekategoriat" to listOf(model("nimi" to "Koulutus", "teoriakoulutus" to true, "muunAiheenNimi" to false)),
         "teoriakoulutus" to theory, "muunAiheenNimi" to null
     )

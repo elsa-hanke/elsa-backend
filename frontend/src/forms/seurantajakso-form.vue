@@ -99,9 +99,11 @@
             :label="$t('muut-osaamistavoitteet')"
           >
             <template #default="{ uid }">
-              <div :id="uid" class="mb-1">
-                {{ koulutusjakso.muutOsaamistavoitteet }}
-              </div>
+              <rich-text-content
+                :id="uid"
+                :html="koulutusjakso.muutOsaamistavoitteet"
+                class="mb-1"
+              />
             </template>
           </elsa-form-group>
           <hr />
@@ -888,6 +890,7 @@
   import ElsaReturnToSenderModal from '@/components/modal/return-to-sender-modal.vue'
   import ElsaFormMultiselect from '@/components/multiselect/multiselect.vue'
   import ElsaPopover from '@/components/popover/popover.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import ArviointiForm from '@/forms/arviointi-form.vue'
   import KouluttajaForm from '@/forms/kouluttaja-form.vue'
   import ArvioijalistaMixin from '@/mixins/arvioijalista'
@@ -924,6 +927,7 @@
       ElsaReturnToSenderModal,
       ErikoistuvaDetails,
       KouluttajaForm,
+      RichTextContent,
       SuoritemerkintaDetails
     },
     validations() {

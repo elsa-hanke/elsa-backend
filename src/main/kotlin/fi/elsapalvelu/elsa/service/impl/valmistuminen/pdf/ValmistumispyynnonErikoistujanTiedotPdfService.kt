@@ -5,7 +5,9 @@ import fi.elsapalvelu.elsa.repository.koulutus.KoulutussuunnitelmaRepository
 import fi.elsapalvelu.elsa.repository.seuranta.PaivakirjamerkintaRepository
 import fi.elsapalvelu.elsa.required
 import fi.elsapalvelu.elsa.service.PdfContentValidator
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.impl.valmistuminen.ValmistumispyynnonAsiakirjanTallennusService
+import fi.elsapalvelu.elsa.service.mapper.seuranta.PaivakirjamerkintaMapper
 import fi.elsapalvelu.elsa.service.seuranta.SeurantajaksoService
 import fi.elsapalvelu.elsa.service.seuranta.SeurantajaksoPdfTextValidator
 import fi.elsapalvelu.elsa.service.valmistuminen.PdfAssembler
@@ -25,6 +27,7 @@ class ValmistumispyynnonErikoistujanTiedotPdfService(
     private val asiakirjanTallennusService: ValmistumispyynnonAsiakirjanTallennusService,
     private val koulutussuunnitelmaRepository: KoulutussuunnitelmaRepository,
     private val paivakirjamerkintaRepository: PaivakirjamerkintaRepository,
+    private val paivakirjamerkintaMapper: PaivakirjamerkintaMapper,
     private val seurantajaksoService: SeurantajaksoService,
     private val arviointiPdfService: ValmistumispyynnonArviointiPdfService,
     private val suoritemerkintaPdfService: ValmistumispyynnonSuoritemerkintaPdfService,
@@ -77,6 +80,12 @@ class ValmistumispyynnonErikoistujanTiedotPdfService(
             "pdf/erikoistujantiedot/koulutussuunnitelma.html",
             Context(SUOMEN_LOCALE).apply {
                 setVariable("koulutussuunnitelma", koulutussuunnitelma)
+                setVariable(
+                    "opiskeluJaTyohistoriaHtml",
+                    RichTextHtmlSanitizer.sanitize(koulutussuunnitelma?.opiskeluJaTyohistoria)
+                )
+                setVariable("vahvuudetHtml", RichTextHtmlSanitizer.sanitize(koulutussuunnitelma?.vahvuudet))
+                setVariable("tulevaisuudenVisiointiHtml", RichTextHtmlSanitizer.sanitize(koulutussuunnitelma?.tulevaisuudenVisiointi))
             },
             koulutussuunnitelmaStream
         )
@@ -116,6 +125,7 @@ class ValmistumispyynnonErikoistujanTiedotPdfService(
     ) {
         val paivakirjamerkinnat =
             paivakirjamerkintaRepository.findAllByOpintooikeusId(opintooikeusId)
+                .map(paivakirjamerkintaMapper::toDto)
         val paivakirjamerkinnatStream = ByteArrayOutputStream()
         pdfService.luoPdf(
             "pdf/erikoistujantiedot/paivittaisetmerkinnat.html",

@@ -1,4 +1,5 @@
 import {E2E_ERIKOISTUVA_EMAIL} from "../../support/commands";
+import { editorBody } from '../../support/rich-text'
 
 
 // Käyttötapaus 5.
@@ -25,6 +26,8 @@ describe('Koulutussuunnitelma', () => {
   })
 
   it('Käyttötapaus 5: Koulutusjakson lisääminen koulutussuunnitelmaan', () => {
+    const tavoite = 'Testataan e2e-automaatiolla.'
+
     // 2. Siirtyminen Koulutussuunnitelma-välilehdelle
     cy.visit('/koulutussuunnitelma')
     cy.contains('h1', 'Koulutussuunnitelma').should('be.visible')
@@ -47,10 +50,9 @@ describe('Koulutussuunnitelma', () => {
       .type('E2E Testi Koulutusjakso')
 
     // Muut osaamistavoitteet (valinnainen)
-    cy.contains('label', 'Muut osaamistavoitteet')
-      .parent()
-      .find('textarea')
-      .type('Testataan e2e-automaatiolla.')
+    editorBody('').find('p').type(`${tavoite}{selectall}`)
+    cy.get('.tox-toolbar__primary button[aria-label="Bold"]').click()
+    editorBody(tavoite).contains('strong', tavoite).should('be.visible')
 
     // 5. Koulutusjakson tallentaminen
     cy.intercept('POST', '**/erikoistuva-laakari/koulutussuunnitelma/koulutusjaksot').as(
@@ -61,13 +63,13 @@ describe('Koulutussuunnitelma', () => {
       expect(response?.statusCode).to.eq(201)
       expect(response?.body?.id).to.be.a('number')
       expect(response?.body?.nimi).to.eq('E2E Testi Koulutusjakso')
-      expect(response?.body?.muutOsaamistavoitteet).to.eq('Testataan e2e-automaatiolla.')
+      expect(response?.body?.muutOsaamistavoitteet).to.contain(`<strong>${tavoite}</strong>`)
     })
 
     // Tallennuksen jälkeen ohjaudutaan koulutusjakson sivulle
     cy.url().should('match', /\/koulutussuunnitelma\/koulutusjaksot\/\d+$/)
     cy.contains('E2E Testi Koulutusjakso').should('be.visible')
-    cy.contains('Testataan e2e-automaatiolla.').should('be.visible')
+    cy.contains('strong', tavoite).should('be.visible')
 
     // Muokkauslinkki on käytettävissä koulutusjakson sivulla
     cy.url().then((url) => {
@@ -81,6 +83,7 @@ describe('Koulutussuunnitelma', () => {
       .find('input[type="text"]')
       .first()
       .should('have.value', 'E2E Testi Koulutusjakso')
+    editorBody(tavoite).contains('strong', tavoite).should('be.visible')
 
     // Uusi koulutusjakso näkyy koulutussuunnitelmassa
     cy.visit('/koulutussuunnitelma')
@@ -88,19 +91,17 @@ describe('Koulutussuunnitelma', () => {
   })
 
   it('tallentaa henkilökohtaisen koulutussuunnitelman kaikki tekstikentät', () => {
-    const kentat = [
-      { label: 'Motivaatiokirje', key: 'motivaatiokirje', value: 'Haluan kehittyä lääkärinä.' },
-      {
-        label: 'Opiskelu- ja työhistoria',
-        key: 'opiskeluJaTyohistoria',
-        value: 'Työskentelin vastaanotolla.',
-      },
+    const muotoiltavatKentat = [
+      { label: 'Opiskelu- ja työhistoria', key: 'opiskeluJaTyohistoria', value: 'Työskentelin vastaanotolla.' },
       { label: 'Vahvuudet', key: 'vahvuudet', value: 'Kuuntelen potilasta huolellisesti.' },
       {
         label: 'Tulevaisuuden visiointi',
         key: 'tulevaisuudenVisiointi',
         value: 'Haluan toimia kouluttajana.',
       },
+    ]
+    const kentat = [
+      { label: 'Motivaatiokirje', key: 'motivaatiokirje', value: 'Haluan kehittyä lääkärinä.' },
       {
         label: 'Osaamisen kartuttaminen',
         key: 'osaamisenKartuttaminen',
@@ -112,16 +113,28 @@ describe('Koulutussuunnitelma', () => {
     const lomake = '.muokkaa-koulutussuunnitelma'
     const tekstikentta = (label: string) =>
       cy.get(lomake).contains('label', label).parent().find('textarea')
+    const muotoiltavaKentta = (label: string) =>
+      cy.get(lomake).contains('label', label).closest('.form-group')
 
     cy.intercept('PUT', suunnitelmaApi).as('tallennaSuunnitelma')
     cy.visit('/koulutussuunnitelma/muokkaus')
     cy.get(lomake).contains('h2', 'Henkilökohtainen koulutussuunnitelma').should('be.visible')
     kentat.forEach(({ label, value }) => tekstikentta(label).clear().type(value))
+    muotoiltavatKentat.forEach(({ label, value }) => {
+      muotoiltavaKentta(label).within(() => {
+        editorBody('').find('p').first().type(`{selectall}${value}{selectall}`)
+        cy.get('.tox-toolbar__primary button[aria-label="Bold"]').click()
+        editorBody(value).contains('strong', value).should('be.visible')
+      })
+    })
 
     cy.get(lomake).contains('button[type="submit"]', 'Tallenna').click()
     cy.wait('@tallennaSuunnitelma').then(({ response }) => {
       expect(response?.statusCode).to.eq(200)
       kentat.forEach(({ key, value }) => expect(response?.body?.[key]).to.eq(value))
+      muotoiltavatKentat.forEach(({ key, value }) => {
+        expect(response?.body?.[key]).to.contain(`<strong>${value}</strong>`)
+      })
     })
     cy.location('pathname').should('eq', '/koulutussuunnitelma')
 
@@ -129,5 +142,10 @@ describe('Koulutussuunnitelma', () => {
     cy.visit('/koulutussuunnitelma/muokkaus')
     cy.wait('@haeTallennettuSuunnitelma').its('response.statusCode').should('eq', 200)
     kentat.forEach(({ label, value }) => tekstikentta(label).should('have.value', value))
+    muotoiltavatKentat.forEach(({ label, value }) => {
+      muotoiltavaKentta(label).within(() => {
+        editorBody(value).contains('strong', value).should('be.visible')
+      })
+    })
   })
 })

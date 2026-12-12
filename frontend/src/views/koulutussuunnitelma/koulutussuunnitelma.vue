@@ -153,9 +153,10 @@
                     <span class="text-lowercase">({{ $t('yksityinen') }})</span>
                   </span>
                 </template>
-                <div v-if="koulutussuunnitelma.opiskeluJaTyohistoria" class="text-preline">
-                  {{ koulutussuunnitelma.opiskeluJaTyohistoria }}
-                </div>
+                <rich-text-content
+                  v-if="koulutussuunnitelma.opiskeluJaTyohistoria"
+                  :html="koulutussuunnitelma.opiskeluJaTyohistoria"
+                />
               </elsa-accordian>
               <elsa-accordian ref="vahvuudetYksityinenAccordian" icon="dumbbell">
                 <template #title>
@@ -167,9 +168,10 @@
                     <span class="text-lowercase">({{ $t('yksityinen') }})</span>
                   </span>
                 </template>
-                <div v-if="koulutussuunnitelma.vahvuudet" class="text-preline">
-                  {{ koulutussuunnitelma.vahvuudet }}
-                </div>
+                <rich-text-content
+                  v-if="koulutussuunnitelma.vahvuudet"
+                  :html="koulutussuunnitelma.vahvuudet"
+                />
               </elsa-accordian>
               <elsa-accordian
                 ref="tulevaisuudenVisiointiYksityinenAccordian"
@@ -184,9 +186,10 @@
                     <span class="text-lowercase">({{ $t('yksityinen') }})</span>
                   </span>
                 </template>
-                <div v-if="koulutussuunnitelma.tulevaisuudenVisiointi" class="text-preline">
-                  {{ koulutussuunnitelma.tulevaisuudenVisiointi }}
-                </div>
+                <rich-text-content
+                  v-if="koulutussuunnitelma.tulevaisuudenVisiointi"
+                  :html="koulutussuunnitelma.tulevaisuudenVisiointi"
+                />
               </elsa-accordian>
               <elsa-accordian ref="osaamisenKartuttaminenYksityinenAccordian" icon="chart-line">
                 <template #title>
@@ -235,6 +238,7 @@
   import ElsaAccordian from '@/components/accordian/accordian.vue'
   import AsiakirjatContent from '@/components/asiakirjat/asiakirjat-content.vue'
   import ElsaButton from '@/components/button/button.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import store from '@/store'
   import { Koulutusjakso, Koulutussuunnitelma } from '@/types'
   import { toastFail } from '@/utils/toast'
@@ -243,7 +247,8 @@
     components: {
       ElsaAccordian,
       ElsaButton,
-      AsiakirjatContent
+      AsiakirjatContent,
+      RichTextContent
     }
   })
   export default class KoulutussuunnitelmaView extends Vue {

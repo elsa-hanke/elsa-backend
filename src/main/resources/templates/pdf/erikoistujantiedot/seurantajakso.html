@@ -146,7 +146,7 @@
             </span>
             <div th:if="${koulutusjakso.muutOsaamistavoitteet != null}">
                 <h5 th:text="#{erikoistujantiedot.muutOsaamistavoitteet}"></h5>
-                <p th:text="${koulutusjakso.muutOsaamistavoitteet}"></p>
+                <div th:utext="${koulutusjakso.muutOsaamistavoitteet}"></div>
             </div>
             <hr/>
         </div>

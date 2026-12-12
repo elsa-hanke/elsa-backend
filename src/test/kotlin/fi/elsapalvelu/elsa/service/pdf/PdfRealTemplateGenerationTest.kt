@@ -70,6 +70,81 @@ class PdfRealTemplateGenerationTest {
     }
 
     @Test
+    fun `follow-up PDF renders formatted objectives and keeps line breaks and literal symbols`() {
+        val template = "pdf/erikoistujantiedot/seurantajakso.html"
+        val firstLine = "Vertaile <havaintoja> & kirjaa tulos."
+        val secondLine = "Tarkista tulos seuraavalla jaksolla."
+        val html = "<p><strong>Vertaile &lt;havaintoja&gt; &amp; kirjaa tulos.</strong><br /><br />$secondLine</p>"
+        val context = PdfTemplateTestFixture("Seurantajakso", html).context(template)
+        val output = ByteArrayOutputStream()
+        service.luoPdf(template, context, output)
+
+        Loader.loadPDF(output.toByteArray()).use { document ->
+            val extracted = PDFTextStripper().getText(document)
+            assertThat(extracted.lines().map(String::trim)).containsSubsequence(firstLine, secondLine)
+            assertThat(extracted).doesNotContain("<strong>", "&amp;")
+        }
+        assertThat(engine.process(template, context)).contains(html)
+    }
+
+    @Test
+    fun `procedure PDF renders formatted additional details`() {
+        val template = "pdf/erikoistujantiedot/suoritemerkinta.html"
+        val html = "<p><strong>L&amp;T</strong><br />Lisätieto</p>"
+        val context = PdfTemplateTestFixture("Suoritemerkintä", procedureDetails = html).context(template)
+        val output = ByteArrayOutputStream()
+        service.luoPdf(template, context, output)
+
+        Loader.loadPDF(output.toByteArray()).use { document ->
+            val extracted = PDFTextStripper().getText(document)
+            assertThat(extracted.lines().map(String::trim)).containsSubsequence("L&T", "Lisätieto")
+            assertThat(extracted).doesNotContain("<strong>", "&amp;")
+        }
+        assertThat(engine.process(template, context)).contains(html)
+    }
+
+    @Test
+    fun `diary PDF renders formatted reflections`() {
+        val template = "pdf/erikoistujantiedot/paivittaisetmerkinnat.html"
+        val html = "<p><strong>Opitut asiat &amp; soveltaminen</strong><br />Seuraava rivi</p>"
+        val context = PdfTemplateTestFixture("Päiväkirja", diaryReflection = html).context(template)
+        val output = ByteArrayOutputStream()
+        service.luoPdf(template, context, output)
+
+        Loader.loadPDF(output.toByteArray()).use { document ->
+            val extracted = PDFTextStripper().getText(document)
+            assertThat(extracted.lines().map(String::trim)).containsSubsequence("Opitut asiat & soveltaminen", "Seuraava rivi")
+            assertThat(extracted).doesNotContain("<strong>", "&amp;")
+        }
+        assertThat(engine.process(template, context)).contains(html)
+    }
+
+    @Test
+    fun `training plan PDF renders formatted work history strengths and future vision`() {
+        val template = "pdf/erikoistujantiedot/koulutussuunnitelma.html"
+        val html = "<p><strong>Työ &amp;#39;123&amp;#39;</strong><br />Opinnot jatkuvat</p>"
+        val strengths = "<p><strong>Vahva kuuntelija</strong><br />Tieto-osaaminen</p>"
+        val futureVision = "<p><strong>♦ Tavoite</strong><br />→ Seuraava askel</p>"
+        val context = PdfTemplateTestFixture("Koulutussuunnitelma").context(template).apply {
+            setVariable("opiskeluJaTyohistoriaHtml", html)
+            setVariable("vahvuudetHtml", strengths)
+            setVariable("tulevaisuudenVisiointiHtml", futureVision)
+        }
+        val output = ByteArrayOutputStream()
+        service.luoPdf(template, context, output)
+
+        Loader.loadPDF(output.toByteArray()).use { document ->
+            val extracted = PDFTextStripper().getText(document)
+            val lines = extracted.lines().map(String::trim)
+            assertThat(lines).containsSubsequence("Työ &#39;123&#39;", "Opinnot jatkuvat")
+            assertThat(lines).containsSubsequence("Vahva kuuntelija", "Tieto-osaaminen")
+            assertThat(lines).containsSubsequence("♦ Tavoite", "→ Seuraava askel")
+            assertThat(extracted).doesNotContain("<strong>", "&amp;#39;")
+        }
+        assertThat(engine.process(template, context)).contains(html, strengths, futureVision)
+    }
+
+    @Test
     fun `template matrix covers every PDF template resource`() {
         // New templates must be added to this matrix instead of silently losing coverage.
         val resources = PathMatchingResourcePatternResolver()

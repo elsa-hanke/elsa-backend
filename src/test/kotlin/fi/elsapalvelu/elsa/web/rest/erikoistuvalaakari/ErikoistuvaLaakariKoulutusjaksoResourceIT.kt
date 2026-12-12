@@ -22,6 +22,8 @@ import org.hamcrest.Matchers
 import org.hamcrest.Matchers.hasItem
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.MockitoAnnotations
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
@@ -94,6 +96,39 @@ class ErikoistuvaLaakariKoulutusjaksoResourceIT {
         assertThat(testKoulutusjakso.luotu).isEqualTo(DEFAULT_LUOTU)
         assertThat(testKoulutusjakso.tallennettu).isEqualTo(DEFAULT_TALLENNETTU)
         assertThat(testKoulutusjakso.lukittu).isEqualTo(DEFAULT_LUKITTU)
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    @Transactional
+    fun sanitizesOtherLearningObjectivesBeforeSaving(update: Boolean) {
+        initTest()
+        val request = if (update) {
+            koulutusjaksoRepository.saveAndFlush(koulutusjakso)
+            put(ENTITY_API_URL_ID, koulutusjakso.id)
+        } else {
+            post(ENTITY_API_URL)
+        }
+        val dto = koulutusjaksoMapper.toDto(koulutusjakso).apply {
+            nimi = "Koulutusjakso muotoilluilla tavoitteilla"
+            muutOsaamistavoitteet = """<p style="color:red"><strong>Tavoite</strong></p><img alt="Poistettava kuva">"""
+        }
+        val expected = "<p><strong>Tavoite</strong></p>"
+
+        restKoulutusjaksoMockMvc.perform(
+            request.with(csrf()).contentType(MediaType.APPLICATION_JSON)
+                .content(convertObjectToJsonBytes(dto))
+        )
+            .andExpect(status().`is`(if (update) 200 else 201))
+            .andExpect(jsonPath("$.muutOsaamistavoitteet").value(expected))
+
+        em.flush()
+        em.clear()
+        val saved = koulutusjaksoRepository.findAll().single { it.nimi == dto.nimi }
+        assertThat(saved.muutOsaamistavoitteet).isEqualTo(expected)
+        restKoulutusjaksoMockMvc.perform(get(ENTITY_API_URL_ID, saved.id))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.muutOsaamistavoitteet").value(expected))
     }
 
     @Test
@@ -216,23 +251,37 @@ class ErikoistuvaLaakariKoulutusjaksoResourceIT {
 
     @Test
     @Transactional
-    fun getKoulutusjakso() {
+    fun getAndRenameKoulutusjaksoWithStoredHtmlObjectives() {
         initTest()
+        val expected = "<p>Vertaile &lt;havaintoja&gt; &amp; kirjaa tulos.<br /><br />Uusi rivi.</p>"
+        koulutusjakso.muutOsaamistavoitteet = expected.replace("<p>", """<p style="color:red">""")
 
-        koulutusjaksoRepository.saveAndFlush(koulutusjakso)
+        val id = requireNotNull(koulutusjaksoRepository.saveAndFlush(koulutusjakso).id)
 
-        val id = koulutusjakso.id
-        assertNotNull(id)
-
-        restKoulutusjaksoMockMvc.perform(get(ENTITY_API_URL_ID, koulutusjakso.id))
+        restKoulutusjaksoMockMvc.perform(get(ENTITY_API_URL_ID, id))
             .andExpect(status().isOk)
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
             .andExpect(jsonPath("$.id").value(koulutusjakso.id?.toInt()))
             .andExpect(jsonPath("$.nimi").value(DEFAULT_NIMI))
-            .andExpect(jsonPath("$.muutOsaamistavoitteet").value(DEFAULT_MUUT_OSAAMISTAVOITTEET))
+            .andExpect(jsonPath("$.muutOsaamistavoitteet").value(expected))
             .andExpect(jsonPath("$.luotu").value(DEFAULT_LUOTU.toString()))
             .andExpect(jsonPath("$.tallennettu").value(DEFAULT_TALLENNETTU.toString()))
             .andExpect(jsonPath("$.lukittu").value(DEFAULT_LUKITTU))
+
+        val dto = koulutusjaksoMapper.toDto(koulutusjakso).apply { nimi = UPDATED_NIMI }
+
+        restKoulutusjaksoMockMvc.perform(
+            put(ENTITY_API_URL_ID, id).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(convertObjectToJsonBytes(dto))
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.nimi").value(UPDATED_NIMI))
+            .andExpect(jsonPath("$.muutOsaamistavoitteet").value(expected))
+
+        em.flush()
+        em.clear()
+        assertThat(koulutusjaksoRepository.findById(id).orElseThrow().muutOsaamistavoitteet).isEqualTo(expected)
     }
 
     @Test

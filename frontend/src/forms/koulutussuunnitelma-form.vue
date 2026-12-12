@@ -79,10 +79,10 @@
         </b-form-checkbox>
       </template>
       <template #default="{ uid }">
-        <b-form-textarea
+        <elsa-text-editor
           :id="uid"
           v-model="form.opiskeluJaTyohistoria"
-          rows="3"
+          restricted-rich-text
           @input="$emit('skipRouteExitConfirm', false)"
         />
       </template>
@@ -99,10 +99,10 @@
         </b-form-checkbox>
       </template>
       <template #default="{ uid }">
-        <b-form-textarea
+        <elsa-text-editor
           :id="uid"
           v-model="form.vahvuudet"
-          rows="3"
+          restricted-rich-text
           @input="$emit('skipRouteExitConfirm', false)"
         />
       </template>
@@ -123,10 +123,10 @@
         </b-form-checkbox>
       </template>
       <template #default="{ uid }">
-        <b-form-textarea
+        <elsa-text-editor
           :id="uid"
           v-model="form.tulevaisuudenVisiointi"
-          rows="3"
+          restricted-rich-text
           @input="$emit('skipRouteExitConfirm', false)"
         />
       </template>
@@ -204,6 +204,7 @@
   import ElsaFormError from '@/components/form-error/form-error.vue'
   import ElsaFormGroup from '@/components/form-group/form-group.vue'
   import ElsaPopover from '@/components/popover/popover.vue'
+  import ElsaTextEditor from '@/components/text-editor/text-editor.vue'
   import { Koulutussuunnitelma } from '@/types'
   import { mapFile } from '@/utils/fileMapper'
 
@@ -214,7 +215,8 @@
       ElsaButton,
       ElsaFormGroup,
       ElsaFormError,
-      ElsaPopover
+      ElsaPopover,
+      ElsaTextEditor
     },
     validations: {
       form: {}
