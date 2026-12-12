@@ -31,17 +31,21 @@ class KoulutussuunnitelmaServiceImpl(
         koulutussuunnitelmaDTO.opiskeluJaTyohistoria =
             RichTextHtmlSanitizer.sanitize(koulutussuunnitelmaDTO.opiskeluJaTyohistoria)
                 ?.takeIf(RichTextHtmlSanitizer::hasText)
+        koulutussuunnitelmaDTO.vahvuudet = RichTextHtmlSanitizer.sanitize(koulutussuunnitelmaDTO.vahvuudet)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
         pdfTextFieldValidator.validate(
             fields = listOf(
                 "motivaatiokirje" to koulutussuunnitelmaDTO.motivaatiokirje,
-                "vahvuudet" to koulutussuunnitelmaDTO.vahvuudet,
                 "tulevaisuuden-visiointi" to koulutussuunnitelmaDTO.tulevaisuudenVisiointi,
                 "osaamisen-kartuttaminen" to koulutussuunnitelmaDTO.osaamisenKartuttaminen,
                 "elamankentta" to koulutussuunnitelmaDTO.elamankentta,
                 "motivaatiokirje-tiedostonimi" to
                     koulutussuunnitelmaDTO.motivaatiokirjeAsiakirja?.nimi
             ),
-            htmlFields = listOf("opiskelu-ja-tyohistoria" to koulutussuunnitelmaDTO.opiskeluJaTyohistoria),
+            htmlFields = listOf(
+                "opiskelu-ja-tyohistoria" to koulutussuunnitelmaDTO.opiskeluJaTyohistoria,
+                "vahvuudet" to koulutussuunnitelmaDTO.vahvuudet
+            ),
             pdfSource = "koulutussuunnitelma",
             sourceId = koulutussuunnitelmaDTO.id
         )

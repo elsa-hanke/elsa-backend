@@ -120,11 +120,13 @@ class PdfRealTemplateGenerationTest {
     }
 
     @Test
-    fun `training plan PDF renders formatted work history and literal entities`() {
+    fun `training plan PDF renders formatted work history and strengths`() {
         val template = "pdf/erikoistujantiedot/koulutussuunnitelma.html"
         val html = "<p><strong>Työ &amp;#39;123&amp;#39;</strong><br />Opinnot jatkuvat</p>"
+        val strengths = "<p><strong>Vahva kuuntelija</strong><br />Tieto-osaaminen</p>"
         val context = PdfTemplateTestFixture("Koulutussuunnitelma").context(template).apply {
             setVariable("opiskeluJaTyohistoriaHtml", html)
+            setVariable("vahvuudetHtml", strengths)
         }
         val output = ByteArrayOutputStream()
         service.luoPdf(template, context, output)
@@ -132,9 +134,10 @@ class PdfRealTemplateGenerationTest {
         Loader.loadPDF(output.toByteArray()).use { document ->
             val extracted = PDFTextStripper().getText(document)
             assertThat(extracted.lines().map(String::trim)).containsSubsequence("Työ &#39;123&#39;", "Opinnot jatkuvat")
+            assertThat(extracted.lines().map(String::trim)).containsSubsequence("Vahva kuuntelija", "Tieto-osaaminen")
             assertThat(extracted).doesNotContain("<strong>", "&amp;#39;")
         }
-        assertThat(engine.process(template, context)).contains(html)
+        assertThat(engine.process(template, context)).contains(html, strengths)
     }
 
     @Test

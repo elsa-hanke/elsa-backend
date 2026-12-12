@@ -168,9 +168,10 @@
                     <span class="text-lowercase">({{ $t('yksityinen') }})</span>
                   </span>
                 </template>
-                <div v-if="koulutussuunnitelma.vahvuudet" class="text-preline">
-                  {{ koulutussuunnitelma.vahvuudet }}
-                </div>
+                <rich-text-content
+                  v-if="koulutussuunnitelma.vahvuudet"
+                  :html="koulutussuunnitelma.vahvuudet"
+                />
               </elsa-accordian>
               <elsa-accordian
                 ref="tulevaisuudenVisiointiYksityinenAccordian"

@@ -84,6 +84,7 @@ class ValmistumispyynnonErikoistujanTiedotPdfService(
                     "opiskeluJaTyohistoriaHtml",
                     RichTextHtmlSanitizer.sanitize(koulutussuunnitelma?.opiskeluJaTyohistoria)
                 )
+                setVariable("vahvuudetHtml", RichTextHtmlSanitizer.sanitize(koulutussuunnitelma?.vahvuudet))
             },
             koulutussuunnitelmaStream
         )

@@ -29,8 +29,9 @@ interface KoulutussuunnitelmaMapper :
     override fun toDto(entity: Koulutussuunnitelma): KoulutussuunnitelmaDTO
 
     @AfterMapping
-    fun sanitizeOpiskeluJaTyohistoria(@MappingTarget dto: KoulutussuunnitelmaDTO) {
+    fun sanitizeRichTextFields(@MappingTarget dto: KoulutussuunnitelmaDTO) {
         dto.opiskeluJaTyohistoria = RichTextHtmlSanitizer.sanitize(dto.opiskeluJaTyohistoria)
+        dto.vahvuudet = RichTextHtmlSanitizer.sanitize(dto.vahvuudet)
     }
 
     @Mappings(

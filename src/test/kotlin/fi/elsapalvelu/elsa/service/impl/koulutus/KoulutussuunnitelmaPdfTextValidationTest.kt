@@ -31,7 +31,7 @@ class KoulutussuunnitelmaPdfTextValidationTest {
             when (field) {
                 "motivaatiokirje" -> dto.motivaatiokirje = "💗"
                 "opiskelu-ja-tyohistoria" -> dto.opiskeluJaTyohistoria = "<p><strong>&#x1F497;</strong></p>"
-                "vahvuudet" -> dto.vahvuudet = "💗"
+                "vahvuudet" -> dto.vahvuudet = "<p><strong>&#x1F497;</strong></p>"
                 "tulevaisuuden-visiointi" -> dto.tulevaisuudenVisiointi = "💗"
                 "osaamisen-kartuttaminen" -> dto.osaamisenKartuttaminen = "💗"
                 "elamankentta" -> dto.elamankentta = "💗"

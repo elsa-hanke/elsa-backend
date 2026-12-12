@@ -31,7 +31,6 @@ import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_OS
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_OSAAMISEN_KARTUTTAMINEN_YKSITYINEN
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_TULEVAISUUDEN_VISIOINTI
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_TULEVAISUUDEN_VISIOINTI_YKSITYINEN
-import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_VAHVUUDET
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_VAHVUUDET_YKSITYINEN
 import org.assertj.core.api.Assertions
 import org.junit.jupiter.api.BeforeEach
@@ -84,6 +83,7 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
         initTest()
 
         koulutussuunnitelma.opiskeluJaTyohistoria = UNSANITIZED_WORK_HISTORY
+        koulutussuunnitelma.vahvuudet = UNSANITIZED_STRENGTHS
         koulutussuunnitelmaRepository.saveAndFlush(koulutussuunnitelma)
 
         val id = koulutussuunnitelma.id
@@ -105,7 +105,7 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
                     DEFAULT_OPISKELU_JA_TYOHISTORIA_YKSITYINEN
                 )
             )
-            .andExpect(jsonPath("$.vahvuudet").value(DEFAULT_VAHVUUDET))
+            .andExpect(jsonPath("$.vahvuudet").value(RICH_STRENGTHS))
             .andExpect(jsonPath("$.vahvuudetYksityinen").value(DEFAULT_VAHVUUDET_YKSITYINEN))
             .andExpect(jsonPath("$.tulevaisuudenVisiointi").value(DEFAULT_TULEVAISUUDEN_VISIOINTI))
             .andExpect(
@@ -263,7 +263,7 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
                 .param("motivaatiokirjeYksityinen", if (UPDATED_MOTIVAATIOKIRJE_YKSITYINEN) "true" else "false")
                 .param("opiskeluJaTyohistoria", UNSANITIZED_WORK_HISTORY)
                 .param("opiskeluJaTyohistoriaYksityinen", UPDATED_OPISKELU_JA_TYOHISTORIA_YKSITYINEN.toString())
-                .param("vahvuudet", UPDATED_VAHVUUDET)
+                .param("vahvuudet", UNSANITIZED_STRENGTHS)
                 .param("vahvuudetYksityinen", UPDATED_VAHVUUDET_YKSITYINEN.toString())
                 .param("tulevaisuudenVisiointi", UPDATED_TULEVAISUUDEN_VISIOINTI)
                 .param("tulevaisuudenVisiointiYksityinen", UPDATED_TULEVAISUUDEN_VISIOINTI_YKSITYINEN.toString())
@@ -277,6 +277,7 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
                 .with(SecurityMockMvcRequestPostProcessors.csrf())
         ).andExpect(status().isOk)
             .andExpect(jsonPath("$.opiskeluJaTyohistoria").value(RICH_WORK_HISTORY))
+            .andExpect(jsonPath("$.vahvuudet").value(RICH_STRENGTHS))
 
         val koulutussuunnitelmaList = koulutussuunnitelmaRepository.findAll()
         Assertions.assertThat(koulutussuunnitelmaList).hasSize(databaseSizeBeforeUpdate)
@@ -289,9 +290,8 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
             .isEqualTo(RICH_WORK_HISTORY)
         Assertions.assertThat(testKoulutussuunnitelma.opiskeluJaTyohistoriaYksityinen)
             .isEqualTo(UPDATED_OPISKELU_JA_TYOHISTORIA_YKSITYINEN)
-        Assertions.assertThat(testKoulutussuunnitelma.vahvuudet).isEqualTo(UPDATED_VAHVUUDET)
-        Assertions.assertThat(testKoulutussuunnitelma.vahvuudetYksityinen)
-            .isEqualTo(UPDATED_VAHVUUDET_YKSITYINEN)
+        Assertions.assertThat(testKoulutussuunnitelma.vahvuudet).isEqualTo(RICH_STRENGTHS)
+        Assertions.assertThat(testKoulutussuunnitelma.vahvuudetYksityinen).isEqualTo(UPDATED_VAHVUUDET_YKSITYINEN)
         Assertions.assertThat(testKoulutussuunnitelma.tulevaisuudenVisiointi)
             .isEqualTo(UPDATED_TULEVAISUUDEN_VISIOINTI)
         Assertions.assertThat(testKoulutussuunnitelma.tulevaisuudenVisiointiYksityinen)
@@ -333,5 +333,8 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
         private const val RICH_WORK_HISTORY = "<p><strong>Työ</strong><br />Opinnot &amp;#39;</p>"
         private const val UNSANITIZED_WORK_HISTORY =
             """<p style="color:red"><strong>Työ</strong><br />Opinnot &amp;#39;</p><img alt="Poistetaan">"""
+        private const val RICH_STRENGTHS = "<p><strong>Vahva kuuntelija</strong><br />Tieto-osaaminen</p>"
+        private const val UNSANITIZED_STRENGTHS =
+            """<p style="color:red"><strong>Vahva kuuntelija</strong><br />Tieto-osaaminen</p><img alt="Poistetaan">"""
     }
 }
