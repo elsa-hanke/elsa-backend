@@ -33,10 +33,11 @@ class KoulutussuunnitelmaServiceImpl(
                 ?.takeIf(RichTextHtmlSanitizer::hasText)
         koulutussuunnitelmaDTO.vahvuudet = RichTextHtmlSanitizer.sanitize(koulutussuunnitelmaDTO.vahvuudet)
             ?.takeIf(RichTextHtmlSanitizer::hasText)
+        koulutussuunnitelmaDTO.tulevaisuudenVisiointi = RichTextHtmlSanitizer.sanitize(koulutussuunnitelmaDTO.tulevaisuudenVisiointi)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
         pdfTextFieldValidator.validate(
             fields = listOf(
                 "motivaatiokirje" to koulutussuunnitelmaDTO.motivaatiokirje,
-                "tulevaisuuden-visiointi" to koulutussuunnitelmaDTO.tulevaisuudenVisiointi,
                 "osaamisen-kartuttaminen" to koulutussuunnitelmaDTO.osaamisenKartuttaminen,
                 "elamankentta" to koulutussuunnitelmaDTO.elamankentta,
                 "motivaatiokirje-tiedostonimi" to
@@ -44,7 +45,8 @@ class KoulutussuunnitelmaServiceImpl(
             ),
             htmlFields = listOf(
                 "opiskelu-ja-tyohistoria" to koulutussuunnitelmaDTO.opiskeluJaTyohistoria,
-                "vahvuudet" to koulutussuunnitelmaDTO.vahvuudet
+                "vahvuudet" to koulutussuunnitelmaDTO.vahvuudet,
+                "tulevaisuuden-visiointi" to koulutussuunnitelmaDTO.tulevaisuudenVisiointi
             ),
             pdfSource = "koulutussuunnitelma",
             sourceId = koulutussuunnitelmaDTO.id

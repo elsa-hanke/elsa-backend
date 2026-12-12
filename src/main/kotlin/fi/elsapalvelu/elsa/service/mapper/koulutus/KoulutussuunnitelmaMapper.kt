@@ -32,6 +32,7 @@ interface KoulutussuunnitelmaMapper :
     fun sanitizeRichTextFields(@MappingTarget dto: KoulutussuunnitelmaDTO) {
         dto.opiskeluJaTyohistoria = RichTextHtmlSanitizer.sanitize(dto.opiskeluJaTyohistoria)
         dto.vahvuudet = RichTextHtmlSanitizer.sanitize(dto.vahvuudet)
+        dto.tulevaisuudenVisiointi = RichTextHtmlSanitizer.sanitize(dto.tulevaisuudenVisiointi)
     }
 
     @Mappings(

@@ -120,24 +120,28 @@ class PdfRealTemplateGenerationTest {
     }
 
     @Test
-    fun `training plan PDF renders formatted work history and strengths`() {
+    fun `training plan PDF renders formatted work history strengths and future vision`() {
         val template = "pdf/erikoistujantiedot/koulutussuunnitelma.html"
         val html = "<p><strong>Työ &amp;#39;123&amp;#39;</strong><br />Opinnot jatkuvat</p>"
         val strengths = "<p><strong>Vahva kuuntelija</strong><br />Tieto-osaaminen</p>"
+        val futureVision = "<p><strong>♦ Tavoite</strong><br />→ Seuraava askel</p>"
         val context = PdfTemplateTestFixture("Koulutussuunnitelma").context(template).apply {
             setVariable("opiskeluJaTyohistoriaHtml", html)
             setVariable("vahvuudetHtml", strengths)
+            setVariable("tulevaisuudenVisiointiHtml", futureVision)
         }
         val output = ByteArrayOutputStream()
         service.luoPdf(template, context, output)
 
         Loader.loadPDF(output.toByteArray()).use { document ->
             val extracted = PDFTextStripper().getText(document)
-            assertThat(extracted.lines().map(String::trim)).containsSubsequence("Työ &#39;123&#39;", "Opinnot jatkuvat")
-            assertThat(extracted.lines().map(String::trim)).containsSubsequence("Vahva kuuntelija", "Tieto-osaaminen")
+            val lines = extracted.lines().map(String::trim)
+            assertThat(lines).containsSubsequence("Työ &#39;123&#39;", "Opinnot jatkuvat")
+            assertThat(lines).containsSubsequence("Vahva kuuntelija", "Tieto-osaaminen")
+            assertThat(lines).containsSubsequence("♦ Tavoite", "→ Seuraava askel")
             assertThat(extracted).doesNotContain("<strong>", "&amp;#39;")
         }
-        assertThat(engine.process(template, context)).contains(html, strengths)
+        assertThat(engine.process(template, context)).contains(html, strengths, futureVision)
     }
 
     @Test

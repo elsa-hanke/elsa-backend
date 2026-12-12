@@ -94,14 +94,14 @@ describe('Koulutussuunnitelma', () => {
     const muotoiltavatKentat = [
       { label: 'Opiskelu- ja työhistoria', key: 'opiskeluJaTyohistoria', value: 'Työskentelin vastaanotolla.' },
       { label: 'Vahvuudet', key: 'vahvuudet', value: 'Kuuntelen potilasta huolellisesti.' },
-    ]
-    const kentat = [
-      { label: 'Motivaatiokirje', key: 'motivaatiokirje', value: 'Haluan kehittyä lääkärinä.' },
       {
         label: 'Tulevaisuuden visiointi',
         key: 'tulevaisuudenVisiointi',
         value: 'Haluan toimia kouluttajana.',
       },
+    ]
+    const kentat = [
+      { label: 'Motivaatiokirje', key: 'motivaatiokirje', value: 'Haluan kehittyä lääkärinä.' },
       {
         label: 'Osaamisen kartuttaminen',
         key: 'osaamisenKartuttaminen',
