@@ -292,5 +292,7 @@
     <include file="config/liquibase/changelog/20261107090000_added_arkistointi_job_requested_by_user_id.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261212090000_migrate_paivakirjamerkinta_reflektio_to_html.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261212163000_migrate_koulutusjakso_muut_osaamistavoitteet_to_html.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261212170000_migrate_suoritemerkinta_lisatiedot_to_html.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261212184700_migrate_koulutussuunnitelma_opiskelu_ja_tyohistoria_to_html.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>
 <!-- @formatter:on -->
