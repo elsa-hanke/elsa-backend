@@ -188,7 +188,7 @@
             <span th:if="${koulutussuunnitelma.osaamisenKartuttaminenYksityinen}" th:text="'(' + #{erikoistujantiedot.yksityinen} + ')'"></span>
         </header>
         <div class="koulutussuunnitelma-content">
-            <div th:if="${koulutussuunnitelma.osaamisenKartuttaminen != null}" th:text="${koulutussuunnitelma.osaamisenKartuttaminen}"></div>
+            <div th:utext="${osaamisenKartuttaminenHtml}"></div>
         </div>
     </div>
     <div class="koulutussuunnitelma-item">

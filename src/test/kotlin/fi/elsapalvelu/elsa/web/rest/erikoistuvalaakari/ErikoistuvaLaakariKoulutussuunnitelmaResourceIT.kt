@@ -27,7 +27,6 @@ import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_EL
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_MOTIVAATIOKIRJE
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_MOTIVAATIOKIRJE_YKSITYINEN
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_OPISKELU_JA_TYOHISTORIA_YKSITYINEN
-import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_OSAAMISEN_KARTUTTAMINEN
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_OSAAMISEN_KARTUTTAMINEN_YKSITYINEN
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_TULEVAISUUDEN_VISIOINTI_YKSITYINEN
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_VAHVUUDET_YKSITYINEN
@@ -84,6 +83,7 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
         koulutussuunnitelma.opiskeluJaTyohistoria = UNSANITIZED_WORK_HISTORY
         koulutussuunnitelma.vahvuudet = UNSANITIZED_STRENGTHS
         koulutussuunnitelma.tulevaisuudenVisiointi = UNSANITIZED_FUTURE_VISION
+        koulutussuunnitelma.osaamisenKartuttaminen = UNSANITIZED_COMPETENCE_DEVELOPMENT
         koulutussuunnitelmaRepository.saveAndFlush(koulutussuunnitelma)
 
         val id = koulutussuunnitelma.id
@@ -113,7 +113,7 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
                     DEFAULT_TULEVAISUUDEN_VISIOINTI_YKSITYINEN
                 )
             )
-            .andExpect(jsonPath("$.osaamisenKartuttaminen").value(DEFAULT_OSAAMISEN_KARTUTTAMINEN))
+            .andExpect(jsonPath("$.osaamisenKartuttaminen").value(RICH_COMPETENCE_DEVELOPMENT))
             .andExpect(
                 jsonPath("$.osaamisenKartuttaminenYksityinen").value(
                     DEFAULT_OSAAMISEN_KARTUTTAMINEN_YKSITYINEN
@@ -267,7 +267,7 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
                 .param("vahvuudetYksityinen", UPDATED_VAHVUUDET_YKSITYINEN.toString())
                 .param("tulevaisuudenVisiointi", UNSANITIZED_FUTURE_VISION)
                 .param("tulevaisuudenVisiointiYksityinen", UPDATED_TULEVAISUUDEN_VISIOINTI_YKSITYINEN.toString())
-                .param("osaamisenKartuttaminen", UPDATED_OSAAMISEN_KARTUTTAMINEN)
+                .param("osaamisenKartuttaminen", UNSANITIZED_COMPETENCE_DEVELOPMENT)
                 .param("osaamisenKartuttaminenYksityinen", UPDATED_OSAAMISEN_KARTUTTAMINEN_YKSITYINEN.toString())
                 .param("elamankentta", UPDATED_ELAMANKENTTA)
                 .param("elamankenttaYksityinen", UPDATED_ELAMANKENTTA_YKSITYINEN.toString())
@@ -279,6 +279,7 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
             .andExpect(jsonPath("$.opiskeluJaTyohistoria").value(RICH_WORK_HISTORY))
             .andExpect(jsonPath("$.vahvuudet").value(RICH_STRENGTHS))
             .andExpect(jsonPath("$.tulevaisuudenVisiointi").value(RICH_FUTURE_VISION))
+            .andExpect(jsonPath("$.osaamisenKartuttaminen").value(RICH_COMPETENCE_DEVELOPMENT))
 
         val koulutussuunnitelmaList = koulutussuunnitelmaRepository.findAll()
         Assertions.assertThat(koulutussuunnitelmaList).hasSize(databaseSizeBeforeUpdate)
@@ -296,8 +297,7 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
         Assertions.assertThat(testKoulutussuunnitelma.tulevaisuudenVisiointi).isEqualTo(RICH_FUTURE_VISION)
         Assertions.assertThat(testKoulutussuunnitelma.tulevaisuudenVisiointiYksityinen)
             .isEqualTo(UPDATED_TULEVAISUUDEN_VISIOINTI_YKSITYINEN)
-        Assertions.assertThat(testKoulutussuunnitelma.osaamisenKartuttaminen)
-            .isEqualTo(UPDATED_OSAAMISEN_KARTUTTAMINEN)
+        Assertions.assertThat(testKoulutussuunnitelma.osaamisenKartuttaminen).isEqualTo(RICH_COMPETENCE_DEVELOPMENT)
         Assertions.assertThat(testKoulutussuunnitelma.osaamisenKartuttaminenYksityinen)
             .isEqualTo(UPDATED_OSAAMISEN_KARTUTTAMINEN_YKSITYINEN)
         Assertions.assertThat(testKoulutussuunnitelma.elamankentta).isEqualTo(UPDATED_ELAMANKENTTA)
@@ -339,5 +339,8 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
         private const val RICH_FUTURE_VISION = "<p><strong>♦ Tavoite</strong><br />→ Seuraava askel</p>"
         private const val UNSANITIZED_FUTURE_VISION =
             """<p style="color:red"><strong>♦ Tavoite</strong><br />→ Seuraava askel</p><img alt="Poistetaan">"""
+        private const val RICH_COMPETENCE_DEVELOPMENT = "<p><strong>Kehitän osaamista</strong><br />Opiskelu jatkuu</p>"
+        private const val UNSANITIZED_COMPETENCE_DEVELOPMENT =
+            """<p style="color:red"><strong>Kehitän osaamista</strong><br />Opiskelu jatkuu</p><img alt="Poistetaan">"""
     }
 }

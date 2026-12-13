@@ -33,7 +33,7 @@ class KoulutussuunnitelmaPdfTextValidationTest {
                 "opiskelu-ja-tyohistoria" -> dto.opiskeluJaTyohistoria = "<p><strong>&#x1F497;</strong></p>"
                 "vahvuudet" -> dto.vahvuudet = "<p><strong>&#x1F497;</strong></p>"
                 "tulevaisuuden-visiointi" -> dto.tulevaisuudenVisiointi = "<p><strong>&#x1F497;</strong></p>"
-                "osaamisen-kartuttaminen" -> dto.osaamisenKartuttaminen = "💗"
+                "osaamisen-kartuttaminen" -> dto.osaamisenKartuttaminen = "<p><strong>&#x1F497;</strong></p>"
                 "elamankentta" -> dto.elamankentta = "💗"
                 "motivaatiokirje-tiedostonimi" -> dto.motivaatiokirjeAsiakirja = AsiakirjaDTO(nimi = "💗.pdf")
             }

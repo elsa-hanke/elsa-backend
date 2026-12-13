@@ -54,7 +54,7 @@ class PdfTemplateTestFixture(
         val variables = summaryVariables() + mapOf(
             "koulutussuunnitelma" to plan(), "paivakirjamerkinnat" to listOf(diary()),
             "opiskeluJaTyohistoriaHtml" to "Työhistoria", "vahvuudetHtml" to "Potilastyö",
-            "tulevaisuudenVisiointiHtml" to "Erikoislääkäri",
+            "tulevaisuudenVisiointiHtml" to "Erikoislääkäri", "osaamisenKartuttaminenHtml" to "Koulutus",
             "arviointi" to assessment, "arvioinninKategoriat" to categories,
             "arviointiasteikko" to scale,
             "arviointiasteikonTasot" to if (template == "pdf/valmistumisenyhteenveto.html") listOf(level) else mapOf(4 to level),
@@ -75,7 +75,7 @@ class PdfTemplateTestFixture(
         "opiskeluJaTyohistoriaYksityinen" to false,
         "vahvuudetYksityinen" to false,
         "tulevaisuudenVisiointiYksityinen" to false,
-        "osaamisenKartuttaminen" to "Koulutus", "osaamisenKartuttaminenYksityinen" to false,
+        "osaamisenKartuttaminenYksityinen" to false,
         "elamankentta" to "Jyväskylä", "elamankenttaYksityinen" to false
     )
 
