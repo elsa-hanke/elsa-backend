@@ -148,7 +148,7 @@
                     </tbody>
                 </table>
             </div>
-            <div th:if="${koulutussuunnitelma.motivaatiokirje != null}" th:text="${koulutussuunnitelma.motivaatiokirje}"></div>
+            <div th:utext="${motivaatiokirjeHtml}"></div>
         </div>
     </div>
     <div class="koulutussuunnitelma-item">

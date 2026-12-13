@@ -23,7 +23,6 @@ import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.DEFAULT_TU
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.DEFAULT_VAHVUUDET
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.DEFAULT_VAHVUUDET_YKSITYINEN
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_ELAMANKENTTA_YKSITYINEN
-import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_MOTIVAATIOKIRJE
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_MOTIVAATIOKIRJE_YKSITYINEN
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_OPISKELU_JA_TYOHISTORIA_YKSITYINEN
 import fi.elsapalvelu.elsa.web.rest.helpers.KoulutussuunnitelmaHelper.UPDATED_OSAAMISEN_KARTUTTAMINEN_YKSITYINEN
@@ -84,6 +83,7 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
         koulutussuunnitelma.tulevaisuudenVisiointi = UNSANITIZED_FUTURE_VISION
         koulutussuunnitelma.osaamisenKartuttaminen = UNSANITIZED_COMPETENCE_DEVELOPMENT
         koulutussuunnitelma.elamankentta = UNSANITIZED_LIFE_SITUATION
+        koulutussuunnitelma.motivaatiokirje = UNSANITIZED_MOTIVATION_LETTER
         koulutussuunnitelmaRepository.saveAndFlush(koulutussuunnitelma)
 
         val id = koulutussuunnitelma.id
@@ -93,12 +93,8 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
             .andExpect(status().isOk)
             .andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE))
             .andExpect(jsonPath("$.id").value(koulutussuunnitelma.id?.toInt()))
-            .andExpect(jsonPath("$.motivaatiokirje").value(DEFAULT_MOTIVAATIOKIRJE))
-            .andExpect(
-                jsonPath("$.motivaatiokirjeYksityinen").value(
-                    DEFAULT_MOTIVAATIOKIRJE_YKSITYINEN
-                )
-            )
+            .andExpect(jsonPath("$.motivaatiokirje").value(RICH_MOTIVATION_LETTER))
+            .andExpect(jsonPath("$.motivaatiokirjeYksityinen").value(DEFAULT_MOTIVAATIOKIRJE_YKSITYINEN))
             .andExpect(jsonPath("$.opiskeluJaTyohistoria").value(RICH_WORK_HISTORY))
             .andExpect(
                 jsonPath("$.opiskeluJaTyohistoriaYksityinen").value(
@@ -259,7 +255,7 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
                 .file(MockMultipartFile("koulutussuunnitelmaFile", "koulutussuunnitelma.pdf", "application/pdf", DEFAULT_FILE))
                 .file(MockMultipartFile("motivaatiokirjeFile", "motivaatiokirje.pdf", "application/pdf", DEFAULT_FILE))
                 .param("id", koulutussuunnitelma.id.toString())
-                .param("motivaatiokirje", UPDATED_MOTIVAATIOKIRJE)
+                .param("motivaatiokirje", UNSANITIZED_MOTIVATION_LETTER)
                 .param("motivaatiokirjeYksityinen", if (UPDATED_MOTIVAATIOKIRJE_YKSITYINEN) "true" else "false")
                 .param("opiskeluJaTyohistoria", UNSANITIZED_WORK_HISTORY)
                 .param("opiskeluJaTyohistoriaYksityinen", UPDATED_OPISKELU_JA_TYOHISTORIA_YKSITYINEN.toString())
@@ -281,12 +277,12 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
             .andExpect(jsonPath("$.tulevaisuudenVisiointi").value(RICH_FUTURE_VISION))
             .andExpect(jsonPath("$.osaamisenKartuttaminen").value(RICH_COMPETENCE_DEVELOPMENT))
             .andExpect(jsonPath("$.elamankentta").value(RICH_LIFE_SITUATION))
+            .andExpect(jsonPath("$.motivaatiokirje").value(RICH_MOTIVATION_LETTER))
 
         val koulutussuunnitelmaList = koulutussuunnitelmaRepository.findAll()
         Assertions.assertThat(koulutussuunnitelmaList).hasSize(databaseSizeBeforeUpdate)
         val testKoulutussuunnitelma = koulutussuunnitelmaList[koulutussuunnitelmaList.size - 1]
-        Assertions.assertThat(testKoulutussuunnitelma.motivaatiokirje)
-            .isEqualTo(UPDATED_MOTIVAATIOKIRJE)
+        Assertions.assertThat(testKoulutussuunnitelma.motivaatiokirje).isEqualTo(RICH_MOTIVATION_LETTER)
         Assertions.assertThat(testKoulutussuunnitelma.motivaatiokirjeYksityinen)
             .isEqualTo(UPDATED_MOTIVAATIOKIRJE_YKSITYINEN)
         Assertions.assertThat(testKoulutussuunnitelma.opiskeluJaTyohistoria)
@@ -345,5 +341,8 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
         private const val RICH_LIFE_SITUATION = "<table><tbody><tr><td>Viikonloppu</td><td>Retkeily</td></tr></tbody></table>"
         private const val UNSANITIZED_LIFE_SITUATION =
             """<table style="color:red"><tbody><tr><td>Viikonloppu</td><td>Retkeily</td></tr></tbody></table><img alt="Poistetaan">"""
+        private const val RICH_MOTIVATION_LETTER = "<p><strong>Motivaatio</strong><br />Haluan oppia lisää</p>"
+        private const val UNSANITIZED_MOTIVATION_LETTER =
+            """<p style="color:red"><strong>Motivaatio</strong><br />Haluan oppia lisää</p><img alt="Poistetaan">"""
     }
 }

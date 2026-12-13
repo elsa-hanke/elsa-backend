@@ -55,10 +55,10 @@
           :show-info-if-empty="false"
           @deleteAsiakirja="onMotivaatiokirjeFileDeleted"
         />
-        <b-form-textarea
+        <elsa-text-editor
           :id="uid"
           v-model="form.motivaatiokirje"
-          rows="3"
+          restricted-rich-text
           @input="$emit('skipRouteExitConfirm', false)"
         />
       </template>

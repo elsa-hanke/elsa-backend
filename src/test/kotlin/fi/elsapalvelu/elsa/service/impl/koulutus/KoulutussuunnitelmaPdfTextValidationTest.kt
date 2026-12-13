@@ -29,7 +29,7 @@ class KoulutussuunnitelmaPdfTextValidationTest {
         listOf(null, 42L).forEach { id ->
             val dto = KoulutussuunnitelmaDTO(id = id)
             when (field) {
-                "motivaatiokirje" -> dto.motivaatiokirje = "💗"
+                "motivaatiokirje" -> dto.motivaatiokirje = "<p><strong>&#x1F497;</strong></p>"
                 "opiskelu-ja-tyohistoria" -> dto.opiskeluJaTyohistoria = "<p><strong>&#x1F497;</strong></p>"
                 "vahvuudet" -> dto.vahvuudet = "<p><strong>&#x1F497;</strong></p>"
                 "tulevaisuuden-visiointi" -> dto.tulevaisuudenVisiointi = "<p><strong>&#x1F497;</strong></p>"

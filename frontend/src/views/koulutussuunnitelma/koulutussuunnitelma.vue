@@ -139,9 +139,10 @@
                   :enable-delete="false"
                   :show-info-if-empty="false"
                 />
-                <div v-if="koulutussuunnitelma.motivaatiokirje" class="text-preline">
-                  {{ koulutussuunnitelma.motivaatiokirje }}
-                </div>
+                <rich-text-content
+                  v-if="koulutussuunnitelma.motivaatiokirje"
+                  :html="koulutussuunnitelma.motivaatiokirje"
+                />
               </elsa-accordian>
               <elsa-accordian ref="opiskeluJaTyohistoriaYksityinenAccordian" icon="toolbox">
                 <template #title>

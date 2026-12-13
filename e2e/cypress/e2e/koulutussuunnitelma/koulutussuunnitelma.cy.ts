@@ -92,6 +92,7 @@ describe('Koulutussuunnitelma', () => {
 
   it('tallentaa henkilökohtaisen koulutussuunnitelman kaikki tekstikentät', () => {
     const muotoiltavatKentat = [
+      { label: 'Motivaatiokirje', key: 'motivaatiokirje', value: 'Haluan kehittyä lääkärinä.' },
       { label: 'Opiskelu- ja työhistoria', key: 'opiskeluJaTyohistoria', value: 'Työskentelin vastaanotolla.' },
       { label: 'Vahvuudet', key: 'vahvuudet', value: 'Kuuntelen potilasta huolellisesti.' },
       {
@@ -106,20 +107,14 @@ describe('Koulutussuunnitelma', () => {
       },
       { label: 'Elämänkenttä', key: 'elamankentta', value: 'Varaan aikaa palautumiselle.' },
     ]
-    const kentat = [
-      { label: 'Motivaatiokirje', key: 'motivaatiokirje', value: 'Haluan kehittyä lääkärinä.' },
-    ]
     const suunnitelmaApi = '**/erikoistuva-laakari/koulutussuunnitelma'
     const lomake = '.muokkaa-koulutussuunnitelma'
-    const tekstikentta = (label: string) =>
-      cy.get(lomake).contains('label', label).parent().find('textarea')
     const muotoiltavaKentta = (label: string) =>
       cy.get(lomake).contains('label', label).closest('.form-group')
 
     cy.intercept('PUT', suunnitelmaApi).as('tallennaSuunnitelma')
     cy.visit('/koulutussuunnitelma/muokkaus')
     cy.get(lomake).contains('h2', 'Henkilökohtainen koulutussuunnitelma').should('be.visible')
-    kentat.forEach(({ label, value }) => tekstikentta(label).clear().type(value))
     muotoiltavatKentat.forEach(({ label, value }) => {
       muotoiltavaKentta(label).within(() => {
         editorBody('').find('p').first().type(`{selectall}${value}{selectall}`)
@@ -131,7 +126,6 @@ describe('Koulutussuunnitelma', () => {
     cy.get(lomake).contains('button[type="submit"]', 'Tallenna').click()
     cy.wait('@tallennaSuunnitelma').then(({ response }) => {
       expect(response?.statusCode).to.eq(200)
-      kentat.forEach(({ key, value }) => expect(response?.body?.[key]).to.eq(value))
       muotoiltavatKentat.forEach(({ key, value }) => {
         expect(response?.body?.[key]).to.contain(`<strong>${value}</strong>`)
       })
@@ -141,7 +135,6 @@ describe('Koulutussuunnitelma', () => {
     cy.intercept('GET', suunnitelmaApi).as('haeTallennettuSuunnitelma')
     cy.visit('/koulutussuunnitelma/muokkaus')
     cy.wait('@haeTallennettuSuunnitelma').its('response.statusCode').should('eq', 200)
-    kentat.forEach(({ label, value }) => tekstikentta(label).should('have.value', value))
     muotoiltavatKentat.forEach(({ label, value }) => {
       muotoiltavaKentta(label).within(() => {
         editorBody(value).contains('strong', value).should('be.visible')
