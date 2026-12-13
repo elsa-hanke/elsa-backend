@@ -55,6 +55,7 @@ class PdfTemplateTestFixture(
             "koulutussuunnitelma" to plan(), "paivakirjamerkinnat" to listOf(diary()),
             "opiskeluJaTyohistoriaHtml" to "Työhistoria", "vahvuudetHtml" to "Potilastyö",
             "tulevaisuudenVisiointiHtml" to "Erikoislääkäri", "osaamisenKartuttaminenHtml" to "Koulutus",
+            "elamankenttaHtml" to "Jyväskylä",
             "arviointi" to assessment, "arvioinninKategoriat" to categories,
             "arviointiasteikko" to scale,
             "arviointiasteikonTasot" to if (template == "pdf/valmistumisenyhteenveto.html") listOf(level) else mapOf(4 to level),
@@ -76,7 +77,7 @@ class PdfTemplateTestFixture(
         "vahvuudetYksityinen" to false,
         "tulevaisuudenVisiointiYksityinen" to false,
         "osaamisenKartuttaminenYksityinen" to false,
-        "elamankentta" to "Jyväskylä", "elamankenttaYksityinen" to false
+        "elamankenttaYksityinen" to false
     )
 
     private fun diary() = model(

@@ -34,6 +34,7 @@ interface KoulutussuunnitelmaMapper :
         dto.vahvuudet = RichTextHtmlSanitizer.sanitize(dto.vahvuudet)
         dto.tulevaisuudenVisiointi = RichTextHtmlSanitizer.sanitize(dto.tulevaisuudenVisiointi)
         dto.osaamisenKartuttaminen = RichTextHtmlSanitizer.sanitize(dto.osaamisenKartuttaminen)
+        dto.elamankentta = RichTextHtmlSanitizer.sanitize(dto.elamankentta)
     }
 
     @Mappings(

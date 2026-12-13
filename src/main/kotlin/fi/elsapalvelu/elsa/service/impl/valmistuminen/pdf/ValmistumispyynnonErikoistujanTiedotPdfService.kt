@@ -87,6 +87,7 @@ class ValmistumispyynnonErikoistujanTiedotPdfService(
                 setVariable("vahvuudetHtml", RichTextHtmlSanitizer.sanitize(koulutussuunnitelma?.vahvuudet))
                 setVariable("tulevaisuudenVisiointiHtml", RichTextHtmlSanitizer.sanitize(koulutussuunnitelma?.tulevaisuudenVisiointi))
                 setVariable("osaamisenKartuttaminenHtml", RichTextHtmlSanitizer.sanitize(koulutussuunnitelma?.osaamisenKartuttaminen))
+                setVariable("elamankenttaHtml", RichTextHtmlSanitizer.sanitize(koulutussuunnitelma?.elamankentta))
             },
             koulutussuunnitelmaStream
         )

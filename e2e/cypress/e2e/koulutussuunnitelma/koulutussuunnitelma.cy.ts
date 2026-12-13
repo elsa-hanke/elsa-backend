@@ -104,10 +104,10 @@ describe('Koulutussuunnitelma', () => {
         key: 'osaamisenKartuttaminen',
         value: 'Harjoittelen palautteen antamista.',
       },
+      { label: 'Elämänkenttä', key: 'elamankentta', value: 'Varaan aikaa palautumiselle.' },
     ]
     const kentat = [
       { label: 'Motivaatiokirje', key: 'motivaatiokirje', value: 'Haluan kehittyä lääkärinä.' },
-      { label: 'Elämänkenttä', key: 'elamankentta', value: 'Varaan aikaa palautumiselle.' },
     ]
     const suunnitelmaApi = '**/erikoistuva-laakari/koulutussuunnitelma'
     const lomake = '.muokkaa-koulutussuunnitelma'

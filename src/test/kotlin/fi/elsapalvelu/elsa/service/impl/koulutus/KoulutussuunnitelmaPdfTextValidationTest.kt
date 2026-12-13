@@ -34,7 +34,7 @@ class KoulutussuunnitelmaPdfTextValidationTest {
                 "vahvuudet" -> dto.vahvuudet = "<p><strong>&#x1F497;</strong></p>"
                 "tulevaisuuden-visiointi" -> dto.tulevaisuudenVisiointi = "<p><strong>&#x1F497;</strong></p>"
                 "osaamisen-kartuttaminen" -> dto.osaamisenKartuttaminen = "<p><strong>&#x1F497;</strong></p>"
-                "elamankentta" -> dto.elamankentta = "💗"
+                "elamankentta" -> dto.elamankentta = "<p><strong>&#x1F497;</strong></p>"
                 "motivaatiokirje-tiedostonimi" -> dto.motivaatiokirjeAsiakirja = AsiakirjaDTO(nimi = "💗.pdf")
             }
             val error = assertFailsWith<UnsupportedPdfCharactersException> { service.save(dto, 1L) }

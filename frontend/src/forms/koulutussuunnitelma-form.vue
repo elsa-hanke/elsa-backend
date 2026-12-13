@@ -171,10 +171,10 @@
         </b-form-checkbox>
       </template>
       <template #default="{ uid }">
-        <b-form-textarea
+        <elsa-text-editor
           :id="uid"
           v-model="form.elamankentta"
-          rows="3"
+          restricted-rich-text
           @input="$emit('skipRouteExitConfirm', false)"
         />
       </template>
