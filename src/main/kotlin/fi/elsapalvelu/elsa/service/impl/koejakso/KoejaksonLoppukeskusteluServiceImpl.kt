@@ -262,9 +262,10 @@ class KoejaksonLoppukeskusteluServiceImpl(
     private fun mapLoppukeskustelu(loppukeskustelu: KoejaksonLoppukeskustelu): KoejaksonLoppukeskusteluDTO {
         val result = koejaksonLoppukeskusteluMapper.toDto(loppukeskustelu)
         val opintoOikeusId = loppukeskustelu.opintooikeus?.id.required()
-        result.koejaksonOsaamistavoitteet =
+        result.koejaksonOsaamistavoitteet = RichTextHtmlSanitizer.sanitize(
             koejaksonAloituskeskusteluRepository.findByOpintooikeusId(opintoOikeusId)
                 .get().koejaksonOsaamistavoitteet
+        )
         koejaksonValiarviointiRepository.findByOpintooikeusId(opintoOikeusId).let {
             result.edistyminenTavoitteidenMukaista = it.get().edistyminenTavoitteidenMukaista
             result.kehittamistoimenpideKategoriat =

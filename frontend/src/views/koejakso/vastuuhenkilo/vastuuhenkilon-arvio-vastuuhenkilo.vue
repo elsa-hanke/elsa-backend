@@ -206,7 +206,9 @@
           <b-row>
             <b-col>
               <h5>{{ $t('koejakso-osaamistavoitteet') }}</h5>
-              <p>{{ vastuuhenkilonArvio.aloituskeskustelu.koejaksonOsaamistavoitteet }}</p>
+              <rich-text-content
+                :html="vastuuhenkilonArvio.aloituskeskustelu.koejaksonOsaamistavoitteet"
+              />
             </b-col>
           </b-row>
           <b-row>
@@ -687,6 +689,7 @@
   import ElsaReturnToSenderModal from '@/components/modal/return-to-sender-modal.vue'
   import ElsaFormMultiselect from '@/components/multiselect/multiselect.vue'
   import ElsaPoissaolotDisplay from '@/components/poissaolot-display/poissaolot-display.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import store from '@/store'
   import {
     Koejakso,
@@ -713,6 +716,7 @@
 
   @Component({
     components: {
+      RichTextContent,
       ErikoistuvaDetails,
       ElsaFormGroup,
       ElsaFormMultiselect,

@@ -1,9 +1,12 @@
 package fi.elsapalvelu.elsa.service.mapper.koejakso
 
 import fi.elsapalvelu.elsa.domain.koejakso.KoejaksonAloituskeskustelu
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.dto.koejakso.KoejaksonAloituskeskusteluDTO
+import org.mapstruct.AfterMapping
 import org.mapstruct.Mapper
 import org.mapstruct.Mapping
+import org.mapstruct.MappingTarget
 import org.mapstruct.Mappings
 import org.mapstruct.ReportingPolicy
 
@@ -44,6 +47,11 @@ interface KoejaksonAloituskeskusteluMapper :
         Mapping(source = "lahiesimiehenKuittausaika", target = "lahiesimies.kuittausaika")
     )
     override fun toDto(entity: KoejaksonAloituskeskustelu): KoejaksonAloituskeskusteluDTO
+
+    @AfterMapping
+    fun sanitizeRichText(@MappingTarget dto: KoejaksonAloituskeskusteluDTO) {
+        dto.koejaksonOsaamistavoitteet = RichTextHtmlSanitizer.sanitize(dto.koejaksonOsaamistavoitteet)
+    }
 
     @Mappings(
         Mapping(source = "lahikouluttaja.id", target = "lahikouluttaja"),

@@ -75,7 +75,7 @@
           <b-row v-if="valiarviointi.koejaksonOsaamistavoitteet">
             <b-col>
               <h5>{{ $t('koejakso-osaamistavoitteet') }}</h5>
-              <p>{{ valiarviointi.koejaksonOsaamistavoitteet }}</p>
+              <rich-text-content :html="valiarviointi.koejaksonOsaamistavoitteet" />
             </b-col>
           </b-row>
           <b-row>
@@ -306,6 +306,7 @@
   import KoulutuspaikanArvioijat from '@/components/koejakson-vaiheet/koulutuspaikan-arvioijat.vue'
   import ElsaConfirmationModal from '@/components/modal/confirmation-modal.vue'
   import ElsaReturnToSenderModal from '@/components/modal/return-to-sender-modal.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import store from '@/store'
   import {
     ValiarviointiLomake,
@@ -322,6 +323,7 @@
 
   @Component({
     components: {
+      RichTextContent,
       ErikoistuvaDetails,
       ElsaFormGroup,
       ElsaFormError,

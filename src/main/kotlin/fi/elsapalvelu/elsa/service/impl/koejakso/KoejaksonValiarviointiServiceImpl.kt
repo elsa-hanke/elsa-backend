@@ -256,9 +256,10 @@ class KoejaksonValiarviointiServiceImpl(
 
     private fun mapValiarviointi(valiarviointi: KoejaksonValiarviointi): KoejaksonValiarviointiDTO {
         val result = koejaksonValiarviointiMapper.toDto(valiarviointi)
-        result.koejaksonOsaamistavoitteet =
+        result.koejaksonOsaamistavoitteet = RichTextHtmlSanitizer.sanitize(
             koejaksonAloituskeskusteluRepository.findByOpintooikeusId(valiarviointi.opintooikeus?.id.required())
                 .get().koejaksonOsaamistavoitteet
+        )
         return result
     }
 }

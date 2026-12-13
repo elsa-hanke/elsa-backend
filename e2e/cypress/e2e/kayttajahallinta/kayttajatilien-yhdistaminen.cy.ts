@@ -8,11 +8,13 @@ import {
   SSN_ESIHENKILO,
   SSN_VIRKAILIJA
 } from '../../support/commands/credentials'
+import { editorBody } from '../../support/rich-text'
 
 const MAIN = 'main[role="main"]'
 const OWNER_API = '/api/erikoistuva-laakari/koejakso'
 const APPROVAL_API = '/api/kouluttaja/koejakso/aloituskeskustelu'
 const OBJECTIVES = 'E2E yhdistämisen jälkeen säilyvät osaamistavoitteet'
+const OBJECTIVES_HTML = `<p>${OBJECTIVES}</p>`
 const TRAINER = /^\s*Kouluttaja\s*\*/
 const SUPERVISOR = /Lähiesihenkil[oö] tai vastaava/
 
@@ -145,10 +147,7 @@ describe('Käyttäjätilien yhdistäminen säilyttää toisen erikoistujan koeja
     cy.visit('/koejakso/aloituskeskustelu')
     selectAssessor(TRAINER, samePerson ? MERGE_SOURCE_EMAIL : KOULUTTAJA_EMAIL)
     selectAssessor(SUPERVISOR, MERGE_SOURCE_EMAIL)
-    field(/Koejakson osaamistavoitteet/)
-      .find('textarea')
-      .clear()
-      .type(OBJECTIVES)
+    editorBody('').find('p').type(OBJECTIVES)
     cy.intercept('POST', `**${OWNER_API}/aloituskeskustelu`).as('saveInitialDraft')
     cy.get(MAIN).contains('button', 'Tallenna keskeneräisenä').click()
     cy.get('#confirm-save').contains('button', 'Tallenna keskeneräisenä').click()
@@ -157,9 +156,7 @@ describe('Käyttäjätilien yhdistäminen säilyttää toisen erikoistujan koeja
     cy.visit('/koejakso/aloituskeskustelu')
     selectedAssessor(TRAINER, samePerson ? 'Tessa Testilä' : 'Lassekalevi Hummaamistes')
     selectedAssessor(SUPERVISOR, 'Tessa Testilä')
-    field(/Koejakson osaamistavoitteet/)
-      .find('textarea')
-      .should('have.value', OBJECTIVES)
+    editorBody(OBJECTIVES).contains('p', OBJECTIVES).should('be.visible')
     return cy.apiRequest({ method: 'GET', url: OWNER_API }).then(({ body }) => {
       const draft = body.aloituskeskustelu as InitialDiscussion
       expect(draft.lahetetty).to.eq(false)
@@ -201,7 +198,7 @@ describe('Käyttäjätilien yhdistäminen säilyttää toisen erikoistujan koeja
       expect(body.aloituskeskustelu).to.include({
         id: discussionId,
         lahetetty: false,
-        koejaksonOsaamistavoitteet: OBJECTIVES
+        koejaksonOsaamistavoitteet: OBJECTIVES_HTML
       })
       for (const role of ['lahikouluttaja', 'lahiesimies']) {
         expect(body.aloituskeskustelu[role]).to.include({
@@ -220,9 +217,7 @@ describe('Käyttäjätilien yhdistäminen säilyttää toisen erikoistujan koeja
     cy.visit('/koejakso/aloituskeskustelu')
     selectedAssessor(TRAINER, 'Tessa Testilä')
     selectedAssessor(SUPERVISOR, 'Tessa Testilä')
-    field(/Koejakson osaamistavoitteet/)
-      .find('textarea')
-      .should('have.value', OBJECTIVES)
+    editorBody(OBJECTIVES).contains('p', OBJECTIVES).should('be.visible')
   })
 
   it('yhdistää lähiesihenkilön ennen kouluttajan hyväksyntää ja sallii hyväksynnän yhdistetyllä tilillä', () => {
@@ -263,7 +258,7 @@ describe('Käyttäjätilien yhdistäminen säilyttää toisen erikoistujan koeja
       expect(body.aloituskeskustelu).to.include({
         id: discussion.id,
         lahetetty: true,
-        koejaksonOsaamistavoitteet: OBJECTIVES
+        koejaksonOsaamistavoitteet: OBJECTIVES_HTML
       })
       expect(body.aloituskeskustelu.lahikouluttaja).to.include({
         id: Cypress.expose('kouluttajaId'),

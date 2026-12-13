@@ -61,7 +61,7 @@ class KoejaksonAloituskeskusteluServiceImpl(
         return opintooikeusRepository.findByIdOrNull(opintooikeusId)?.let {
             var aloituskeskustelu =
                 koejaksonAloituskeskusteluMapper.toEntity(koejaksonAloituskeskusteluDTO)
-            validatePdfText(aloituskeskustelu)
+            sanitizeAndValidateText(aloituskeskustelu)
             aloituskeskustelu.opintooikeus = it
             if (koejaksonAloituskeskusteluDTO.lahetetty == true) aloituskeskustelu.erikoistuvanKuittausaika =
                 LocalDate.now(clock)
@@ -134,7 +134,7 @@ class KoejaksonAloituskeskusteluServiceImpl(
         aloituskeskustelu: KoejaksonAloituskeskustelu,
         updated: KoejaksonAloituskeskustelu
     ): KoejaksonAloituskeskustelu {
-        validatePdfText(updated)
+        sanitizeAndValidateText(updated)
         aloituskeskustelu.koejaksonSuorituspaikka = updated.koejaksonSuorituspaikka
         aloituskeskustelu.koejaksonToinenSuorituspaikka = updated.koejaksonToinenSuorituspaikka
         aloituskeskustelu.koejaksonAlkamispaiva = updated.koejaksonAlkamispaiva
@@ -287,11 +287,15 @@ class KoejaksonAloituskeskusteluServiceImpl(
         )
     }
 
-    private fun validatePdfText(value: KoejaksonAloituskeskustelu) {
+    private fun sanitizeAndValidateText(value: KoejaksonAloituskeskustelu) {
+        value.koejaksonOsaamistavoitteet = RichTextHtmlSanitizer.sanitize(value.koejaksonOsaamistavoitteet)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
         pdfTextFieldValidator.validate(
             fields = listOf(
                 "koejakson-suorituspaikka" to value.koejaksonSuorituspaikka,
-                "koejakson-toinen-suorituspaikka" to value.koejaksonToinenSuorituspaikka,
+                "koejakson-toinen-suorituspaikka" to value.koejaksonToinenSuorituspaikka
+            ),
+            htmlFields = listOf(
                 "koejakso-osaamistavoitteet" to value.koejaksonOsaamistavoitteet
             ),
             pdfSource = "koejaksonaloituskeskustelu",
