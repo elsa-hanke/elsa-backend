@@ -300,5 +300,6 @@
     <include file="config/liquibase/changelog/20261213103500_migrate_koulutussuunnitelma_elamankentta_to_html.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261213110000_migrate_koulutussuunnitelma_motivaatiokirje_to_html.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261213165000_migrate_koejakson_aloituskeskustelu_osaamistavoitteet_to_html.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261213173000_migrate_suoritusarviointi_sanallinen_arviointi_to_html.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>
 <!-- @formatter:on -->
