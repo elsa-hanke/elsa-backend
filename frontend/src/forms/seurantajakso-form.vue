@@ -645,10 +645,10 @@
         </elsa-form-group>
         <elsa-form-group :label="$t('erikoisalan-tyoskentelyvalmiudet')" class="mt-4">
           <template #default="{ uid }">
-            <b-form-textarea
+            <elsa-text-editor
               :id="uid"
               v-model="form.erikoisalanTyoskentelyvalmiudet"
-              rows="3"
+              restricted-rich-text
               @input="$emit('skipRouteExitConfirm', false)"
             />
           </template>
@@ -697,7 +697,11 @@
           :label="$t('erikoisalan-tyoskentelyvalmiudet')"
         >
           <template #default="{ uid }">
-            <div :id="uid">{{ form.erikoisalanTyoskentelyvalmiudet }}</div>
+            <rich-text-content
+              :id="uid"
+              class="text-break"
+              :html="form.erikoisalanTyoskentelyvalmiudet"
+            />
           </template>
         </elsa-form-group>
         <elsa-form-group

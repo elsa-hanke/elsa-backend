@@ -143,12 +143,12 @@ class SeurantajaksoServiceImpl(
             if (updatedSeurantajakso.korjausehdotus != null) {
                 seurantajakso.korjausehdotus = updatedSeurantajakso.korjausehdotus
             } else {
-                val kouluttajanArvio = validatedKouluttajanArvio(seurantajaksoDTO)
+                val arvio = validatedKouluttajanKentat(seurantajaksoDTO)
 
                 seurantajakso.edistyminenTavoitteidenMukaista = updatedSeurantajakso.edistyminenTavoitteidenMukaista
                 seurantajakso.huolenaiheet = updatedSeurantajakso.huolenaiheet
-                seurantajakso.kouluttajanArvio = kouluttajanArvio
-                seurantajakso.erikoisalanTyoskentelyvalmiudet = updatedSeurantajakso.erikoisalanTyoskentelyvalmiudet
+                seurantajakso.kouluttajanArvio = arvio.kouluttajanArvio
+                seurantajakso.erikoisalanTyoskentelyvalmiudet = arvio.erikoisalanTyoskentelyvalmiudet
                 seurantajakso.jatkotoimetJaRaportointi = updatedSeurantajakso.jatkotoimetJaRaportointi
 
                 if (seurantajakso.seurantakeskustelunYhteisetMerkinnat != null && seurantajakso.korjausehdotus == null) {
@@ -185,16 +185,21 @@ class SeurantajaksoServiceImpl(
         return seurantajaksoMapper.toDto(seurantajakso)
     }
 
-    private fun validatedKouluttajanArvio(seurantajaksoDTO: SeurantajaksoDTO): String {
-        val html = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.kouluttajanArvio)
+    private fun validatedKouluttajanKentat(seurantajaksoDTO: SeurantajaksoDTO): SeurantajaksoDTO {
+        val kouluttajanArvio = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.kouluttajanArvio)
             ?.takeIf(RichTextHtmlSanitizer::hasText)
             ?: throw BadRequestAlertException(
                 "Kouluttajan arviointi on pakollinen.",
                 "seurantajakso",
                 "dataillegal.kouluttajan-arvio-pakollinen"
             )
-        seurantajaksoPdfTextValidator.validateKouluttajanKentat(seurantajaksoDTO.copy(kouluttajanArvio = html))
-        return html
+        val arvio = seurantajaksoDTO.copy(
+            kouluttajanArvio = kouluttajanArvio,
+            erikoisalanTyoskentelyvalmiudet = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.erikoisalanTyoskentelyvalmiudet)
+                ?.takeIf(RichTextHtmlSanitizer::hasText)
+        )
+        seurantajaksoPdfTextValidator.validateKouluttajanKentat(arvio)
+        return arvio
     }
 
     @Transactional(readOnly = true)

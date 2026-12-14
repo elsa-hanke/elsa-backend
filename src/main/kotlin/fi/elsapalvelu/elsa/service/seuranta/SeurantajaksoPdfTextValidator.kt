@@ -26,11 +26,12 @@ class SeurantajaksoPdfTextValidator(
             seurantajakso,
             fields = listOf(
                 "huolenaiheet" to seurantajakso.huolenaiheet,
-                "erikoisalan-tyoskentelyvalmiudet" to
-                    seurantajakso.erikoisalanTyoskentelyvalmiudet,
                 "jatkotoimet-ja-raportointi" to seurantajakso.jatkotoimetJaRaportointi
             ),
-            htmlFields = listOf("lahikouluttajan-arviointi-jaksosta" to seurantajakso.kouluttajanArvio)
+            htmlFields = listOf(
+                "lahikouluttajan-arviointi-jaksosta" to seurantajakso.kouluttajanArvio,
+                "erikoisalan-tyoskentelyvalmiudet" to seurantajakso.erikoisalanTyoskentelyvalmiudet
+            )
         )
     }
 

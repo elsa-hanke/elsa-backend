@@ -49,11 +49,13 @@ const odotettuArvio = (edistyminen: boolean): KouluttajanArvio => ({
   edistyminenTavoitteidenMukaista: edistyminen,
   huolenaiheet: edistyminen ? null : HUOLENAIHEET,
   kouluttajanArvio: `<p>${ARVIO}</p>`,
-  erikoisalanTyoskentelyvalmiudet: edistyminen ? null : VALMIUDET,
+  erikoisalanTyoskentelyvalmiudet: edistyminen ? null : `<p>${VALMIUDET}</p>`,
   jatkotoimetJaRaportointi: edistyminen ? null : RAPORTOINTI
 })
 
 const kentta = (label: string) => cy.get(SIVU).contains('label', label).closest('.form-group')
+const richTextKentta = (label: string, text = '') =>
+  editorBody(text, kentta(label).find<HTMLIFrameElement>('iframe.tox-edit-area__iframe'))
 const lahetaPainike = () => cy.get(SIVU).contains('button', /^\s*Tallenna ja lähetä\s*$/)
 
 const valitseEdistyminen = (edistyminen: boolean) => {
@@ -86,7 +88,7 @@ const tarkistaArvioNakyvissa = (edistyminen: boolean) => {
       [JATKOTOIMET, RAPORTOINTI]
     ]) {
       kentta(label).should('be.visible').and('contain.text', teksti)
-      kentta(label).find('textarea').should('not.exist')
+      kentta(label).find('textarea, iframe').should('not.exist')
     }
   }
   cy.get(SIVU).contains(HYVAKSYTTY_ILMOITUS).should('not.exist')
@@ -167,7 +169,7 @@ describe('Seurantajakson kouluttajan arviointi käyttöliittymässä', () => {
       avaaJakso('kouluttaja', 'arvioEnnenTallennusta', true).then(tarkistaOdottaaArviointia)
     })
     cy.get(SIVU).contains('h1', 'Seurantajakson yhteenveto').should('be.visible')
-    editorBody('').should('be.visible').and('have.text', '')
+    richTextKentta(KOULUTTAJAN_ARVIO).should('be.visible').and('have.text', '')
     kentta(EDISTYMINEN).find('input[type="radio"]:checked').should('not.exist')
     kentta('Oma arviointi seurantajaksolta').find('textarea').should('not.exist')
   })
@@ -183,18 +185,18 @@ describe('Seurantajakson kouluttajan arviointi käyttöliittymässä', () => {
     kentta(KOULUTTAJAN_ARVIO).contains('.invalid-feedback', 'Pakollinen tieto').should('be.visible')
     tarkistaEtteiLahetetty()
 
-    editorBody('').find('p').type(ARVIO)
+    richTextKentta(KOULUTTAJAN_ARVIO).find('p').type(ARVIO)
     lahetaPainike().click()
     kentta(EDISTYMINEN).contains('.invalid-feedback', 'Pakollinen tieto').should('be.visible')
     tarkistaEtteiLahetetty()
 
-    editorBody(ARVIO).find('p').type('{selectall}{backspace}')
+    richTextKentta(KOULUTTAJAN_ARVIO, ARVIO).find('p').type('{selectall}{backspace}')
     valitseEdistyminen(true)
     lahetaPainike().click()
     kentta(KOULUTTAJAN_ARVIO).contains('.invalid-feedback', 'Pakollinen tieto').should('be.visible')
     tarkistaEtteiLahetetty()
 
-    editorBody('').find('p').type(ARVIO)
+    richTextKentta(KOULUTTAJAN_ARVIO).find('p').type(ARVIO)
     valitseEdistyminen(false)
     lahetaPainike().click()
     kentta('Huolenaiheet').find('textarea').should('have.class', 'is-invalid')
@@ -228,10 +230,10 @@ describe('Seurantajakson kouluttajan arviointi käyttöliittymässä', () => {
           valitseEdistyminen(true)
           cy.get(SIVU).contains('label', 'Huolenaiheet').should('not.exist')
         } else {
-          kentta(TYOSKENTELYVALMIUDET).find('textarea').type(VALMIUDET)
+          richTextKentta(TYOSKENTELYVALMIUDET).find('p').type(VALMIUDET)
           kentta(JATKOTOIMET).find('textarea').type(RAPORTOINTI)
         }
-        editorBody('').find('p').type(ARVIO)
+        richTextKentta(KOULUTTAJAN_ARVIO).find('p').type(ARVIO)
 
         lahetaPainike().click()
         cy.get(VAHVISTUS)
@@ -244,13 +246,13 @@ describe('Seurantajakson kouluttajan arviointi käyttöliittymässä', () => {
         cy.get('@arviointipyynto').should('not.have.been.called')
         cy.get(VAHVISTUS).contains('button', 'Peruuta').click()
         tarkistaEtteiLahetetty()
-        editorBody(ARVIO).find('p').should('have.text', ARVIO)
+        richTextKentta(KOULUTTAJAN_ARVIO, ARVIO).find('p').should('have.text', ARVIO)
         kentta(EDISTYMINEN)
           .find('input[type="radio"]:checked')
           .should('have.value', String(edistyminen))
-        kentta(TYOSKENTELYVALMIUDET)
-          .find('textarea')
-          .should('have.value', edistyminen ? '' : VALMIUDET)
+        richTextKentta(TYOSKENTELYVALMIUDET, edistyminen ? '' : VALMIUDET)
+          .find('p')
+          .should('have.text', edistyminen ? '' : VALMIUDET)
         kentta(JATKOTOIMET)
           .find('textarea')
           .should('have.value', edistyminen ? '' : RAPORTOINTI)
@@ -293,13 +295,13 @@ describe('Seurantajakson kouluttajan arviointi käyttöliittymässä', () => {
           tarkistaTallennettuArvio(tallennettu, edistyminen)
           expect(tallennettu.tila).to.eq('ODOTTAA_YHTEISIA_MERKINTOJA')
         })
-        editorBody(ARVIO).find('p').should('have.text', ARVIO)
+        richTextKentta(KOULUTTAJAN_ARVIO, ARVIO).find('p').should('have.text', ARVIO)
         kentta(EDISTYMINEN)
           .find('input[type="radio"]:checked')
           .should('have.value', String(edistyminen))
-        kentta(TYOSKENTELYVALMIUDET)
-          .find('textarea')
-          .should('have.value', edistyminen ? '' : VALMIUDET)
+        richTextKentta(TYOSKENTELYVALMIUDET, edistyminen ? '' : VALMIUDET)
+          .find('p')
+          .should('have.text', edistyminen ? '' : VALMIUDET)
         kentta(JATKOTOIMET)
           .find('textarea')
           .should('have.value', edistyminen ? '' : RAPORTOINTI)

@@ -24,6 +24,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.collection.IsCollectionWithSize.hasSize
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.MockitoAnnotations
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
@@ -190,6 +192,9 @@ class KouluttajaSeurantakeskustelutResourceIT {
         val html = "<p><strong>Kouluttajan arvio</strong></p>"
         val storedHtml = html + "<script>ignored</script>"
         seurantajakso.kouluttajanArvio = storedHtml
+        val readiness = "<p><strong>Vastaanotto &amp; arviointi</strong><br />Ohjatusti</p>"
+        val storedReadiness = readiness + "<script>ignored</script>"
+        seurantajakso.erikoisalanTyoskentelyvalmiudet = storedReadiness
         seurantajaksoRepository.saveAndFlush(seurantajakso)
 
         val id = seurantajakso.id
@@ -204,11 +209,13 @@ class KouluttajaSeurantakeskustelutResourceIT {
             .andExpect(jsonPath("$.omaArviointi").value(DEFAULT_OMA_ARVIOINTI))
             .andExpect(jsonPath("$.lisahuomioita").value(DEFAULT_LISAHUOMIOITA))
             .andExpect(jsonPath("$.kouluttajanArvio").value(html))
+            .andExpect(jsonPath("$.erikoisalanTyoskentelyvalmiudet").value(readiness))
             .andExpect(
                 jsonPath("$.seuraavanJaksonTavoitteet").value(DEFAULT_TAVOITTEET)
             )
 
         assertThat(seurantajaksoRepository.findById(id).get().kouluttajanArvio).isEqualTo(storedHtml)
+        assertThat(seurantajaksoRepository.findById(id).get().erikoisalanTyoskentelyvalmiudet).isEqualTo(storedReadiness)
     }
 
     @Test
@@ -231,12 +238,13 @@ class KouluttajaSeurantakeskustelutResourceIT {
         val updatedSeurantajakso = seurantajaksoRepository.findById(seurantajakso.id!!).get()
         em.detach(updatedSeurantajakso)
         val html = "<p><strong>Hyvä kehitys &amp; palaute</strong><br />Seuraava tavoite :)</p>"
+        val readiness = "<p><strong>Ohjattu vastaanotto</strong><br />A&amp;B</p>"
         updatedSeurantajakso.edistyminenTavoitteidenMukaista = false
         updatedSeurantajakso.huolenaiheet = DEFAULT_HUOLENAIHEET
-        updatedSeurantajakso.erikoisalanTyoskentelyvalmiudet = DEFAULT_TYOSKENTELYVALMIUDET
         updatedSeurantajakso.jatkotoimetJaRaportointi = DEFAULT_JATKOTOIMET
         val seurantajaksoDTO = seurantajaksoMapper.toDto(updatedSeurantajakso).apply {
             kouluttajanArvio = html + "<script>ignored 🙂</script>"
+            erikoisalanTyoskentelyvalmiudet = readiness + "<script>ignored 🙂</script>"
         }
 
         restSeurantajaksoMockMvc.perform(
@@ -246,6 +254,7 @@ class KouluttajaSeurantakeskustelutResourceIT {
                 .with(csrf())
         ).andExpect(status().isOk)
             .andExpect(jsonPath("$.kouluttajanArvio").value(html))
+            .andExpect(jsonPath("$.erikoisalanTyoskentelyvalmiudet").value(readiness))
 
         em.flush()
         em.clear()
@@ -255,25 +264,27 @@ class KouluttajaSeurantakeskustelutResourceIT {
         assertThat(testSeurantajakso.edistyminenTavoitteidenMukaista).isEqualTo(false)
         assertThat(testSeurantajakso.huolenaiheet).isEqualTo(DEFAULT_HUOLENAIHEET)
         assertThat(testSeurantajakso.kouluttajanArvio).isEqualTo(html)
-        assertThat(testSeurantajakso.erikoisalanTyoskentelyvalmiudet).isEqualTo(
-            DEFAULT_TYOSKENTELYVALMIUDET
-        )
+        assertThat(testSeurantajakso.erikoisalanTyoskentelyvalmiudet).isEqualTo(readiness)
         assertThat(testSeurantajakso.jatkotoimetJaRaportointi).isEqualTo(DEFAULT_JATKOTOIMET)
         assertThat(testSeurantajakso.hyvaksytty).isFalse
     }
 
-    @Test
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
     @Transactional
-    fun updateSeurantajaksoRejectsCharactersMissingFromPdfFonts() {
+    fun updateSeurantajaksoRejectsCharactersMissingFromPdfFonts(specialtyReadiness: Boolean) {
         initTest()
         seurantajaksoRepository.saveAndFlush(seurantajakso)
 
         val updatedSeurantajakso = seurantajaksoRepository.findById(seurantajakso.id!!).get()
         em.detach(updatedSeurantajakso)
         updatedSeurantajakso.edistyminenTavoitteidenMukaista = true
+        val unsupportedHtml = "<p>Erikoistuminen etenee hyvin &#x1F642;</p>"
         val seurantajaksoDTO = seurantajaksoMapper.toDto(updatedSeurantajakso).apply {
-            kouluttajanArvio = "<p>Erikoistuminen etenee hyvin &#x1F642;</p>"
+            kouluttajanArvio = if (specialtyReadiness) DEFAULT_KOULUTTAJAN_ARVIO else unsupportedHtml
+            erikoisalanTyoskentelyvalmiudet = unsupportedHtml.takeIf { specialtyReadiness }
         }
+        val field = if (specialtyReadiness) "erikoisalan-tyoskentelyvalmiudet" else "lahikouluttajan-arviointi-jaksosta"
 
         restSeurantajaksoMockMvc.perform(
             put(ENTITY_API_URL_ID, seurantajakso.id)
@@ -286,13 +297,41 @@ class KouluttajaSeurantakeskustelutResourceIT {
                 jsonPath("$.message")
                     .value("error.dataillegal.pdf-tiedostossa-tukemattomia-merkkeja")
             )
-            .andExpect(jsonPath("$.field").value("lahikouluttajan-arviointi-jaksosta"))
+            .andExpect(jsonPath("$.field").value(field))
             .andExpect(jsonPath("$.unsupportedCharacters[0]").value("🙂 (U+1F642)"))
             .andExpect(jsonPath("$.seurantajaksoId").value(seurantajakso.id))
             .andExpect(jsonPath("$.seurantajaksoStartDate").value(DEFAULT_ALKAMISPAIVA.toString()))
 
-        assertThat(seurantajaksoRepository.findById(seurantajakso.id!!).get().kouluttajanArvio)
-            .isNull()
+        val stored = seurantajaksoRepository.findById(seurantajakso.id!!).get()
+        assertThat(stored.kouluttajanArvio).isNull()
+        assertThat(stored.erikoisalanTyoskentelyvalmiudet).isNull()
+    }
+
+    @Test
+    @Transactional
+    fun updateSeurantajaksoClearsEmptySpecialtyReadiness() {
+        initTest()
+        seurantajakso.erikoisalanTyoskentelyvalmiudet = "<p>Aiemmat valmiudet</p>"
+        seurantajaksoRepository.saveAndFlush(seurantajakso)
+        val seurantajaksoDTO = seurantajaksoMapper.toDto(seurantajakso).apply {
+            edistyminenTavoitteidenMukaista = true
+            kouluttajanArvio = DEFAULT_KOULUTTAJAN_ARVIO
+            erikoisalanTyoskentelyvalmiudet = "<p>&nbsp;<br /></p><script>ignored</script>"
+        }
+
+        restSeurantajaksoMockMvc.perform(
+            put(ENTITY_API_URL_ID, seurantajakso.id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(convertObjectToJsonBytes(seurantajaksoDTO))
+                .with(csrf())
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.erikoisalanTyoskentelyvalmiudet").doesNotExist())
+
+        em.flush()
+        em.clear()
+        val stored = seurantajaksoRepository.findById(seurantajakso.id!!).get()
+        assertThat(stored.erikoisalanTyoskentelyvalmiudet).isNull()
     }
 
     @Test

@@ -58,8 +58,11 @@ export function announcementContent() {
   return cy.contains('.ilmoitus h2', 'Hyvää & tärkeää – Åland').parent()
 }
 
-export function editorBody(expectedText = 'Hyvää & tärkeää – Åland') {
-  return cy.get<HTMLIFrameElement>('iframe.tox-edit-area__iframe')
+export function editorBody(
+  expectedText = 'Hyvää & tärkeää – Åland',
+  frame = cy.get<HTMLIFrameElement>('iframe.tox-edit-area__iframe')
+) {
+  return frame
     .should(($frame) => {
       const body = $frame[0].contentDocument?.body
       expect(body?.isContentEditable).to.eq(true)

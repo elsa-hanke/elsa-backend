@@ -35,12 +35,15 @@ interface SeurantajaksoMapper :
     override fun toDto(entity: Seurantajakso): SeurantajaksoDTO
 
     @AfterMapping
-    fun sanitizeKouluttajanArvio(@MappingTarget dto: SeurantajaksoDTO) {
+    fun sanitizeKouluttajanRichText(@MappingTarget dto: SeurantajaksoDTO) {
         dto.kouluttajanArvio = RichTextHtmlSanitizer.sanitize(dto.kouluttajanArvio)
+        dto.erikoisalanTyoskentelyvalmiudet = RichTextHtmlSanitizer.sanitize(dto.erikoisalanTyoskentelyvalmiudet)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
     }
 
-    // The trainer assessment is set only by the authorized service update.
+    // The trainer's rich-text fields are set only by the authorized service update.
     @Mapping(target = "kouluttajanArvio", ignore = true)
+    @Mapping(target = "erikoisalanTyoskentelyvalmiudet", ignore = true)
     override fun toEntity(dto: SeurantajaksoDTO): Seurantajakso
 
     fun fromId(id: Long?) = id?.let {
