@@ -37,6 +37,7 @@ import fi.elsapalvelu.elsa.service.dto.perustiedot.*
 import fi.elsapalvelu.elsa.service.dto.enumeration.SeurantajaksoTila
 import fi.elsapalvelu.elsa.service.mapper.arviointi.ArviointiasteikkoMapper
 import fi.elsapalvelu.elsa.service.mapper.seuranta.SeurantajaksoMapper
+import fi.elsapalvelu.elsa.web.rest.errors.BadRequestAlertException
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -142,11 +143,11 @@ class SeurantajaksoServiceImpl(
             if (updatedSeurantajakso.korjausehdotus != null) {
                 seurantajakso.korjausehdotus = updatedSeurantajakso.korjausehdotus
             } else {
-                seurantajaksoPdfTextValidator.validateKouluttajanKentat(seurantajaksoDTO)
+                val kouluttajanArvio = validatedKouluttajanArvio(seurantajaksoDTO)
 
                 seurantajakso.edistyminenTavoitteidenMukaista = updatedSeurantajakso.edistyminenTavoitteidenMukaista
                 seurantajakso.huolenaiheet = updatedSeurantajakso.huolenaiheet
-                seurantajakso.kouluttajanArvio = updatedSeurantajakso.kouluttajanArvio
+                seurantajakso.kouluttajanArvio = kouluttajanArvio
                 seurantajakso.erikoisalanTyoskentelyvalmiudet = updatedSeurantajakso.erikoisalanTyoskentelyvalmiudet
                 seurantajakso.jatkotoimetJaRaportointi = updatedSeurantajakso.jatkotoimetJaRaportointi
 
@@ -182,6 +183,18 @@ class SeurantajaksoServiceImpl(
         }
 
         return seurantajaksoMapper.toDto(seurantajakso)
+    }
+
+    private fun validatedKouluttajanArvio(seurantajaksoDTO: SeurantajaksoDTO): String {
+        val html = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.kouluttajanArvio)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
+            ?: throw BadRequestAlertException(
+                "Kouluttajan arviointi on pakollinen.",
+                "seurantajakso",
+                "dataillegal.kouluttajan-arvio-pakollinen"
+            )
+        seurantajaksoPdfTextValidator.validateKouluttajanKentat(seurantajaksoDTO.copy(kouluttajanArvio = html))
+        return html
     }
 
     @Transactional(readOnly = true)

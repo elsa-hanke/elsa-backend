@@ -301,5 +301,8 @@
     <include file="config/liquibase/changelog/20261213110000_migrate_koulutussuunnitelma_motivaatiokirje_to_html.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261213165000_migrate_koejakson_aloituskeskustelu_osaamistavoitteet_to_html.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261213173000_migrate_suoritusarviointi_sanallinen_arviointi_to_html.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261213183000_migrate_suoritusarviointi_sanallinen_itsearviointi_to_html.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261214091500_migrate_seurantajakso_kouluttajan_arvio_to_html.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261214135500_migrate_seurantajakso_erikoisalan_tyoskentelyvalmiudet_to_html.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>
 <!-- @formatter:on -->

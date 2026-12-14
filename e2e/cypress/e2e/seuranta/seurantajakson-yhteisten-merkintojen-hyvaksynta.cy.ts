@@ -1,4 +1,5 @@
 import { E2E_ERIKOISTUVA_EMAIL } from '../../support/commands/credentials'
+import { editorBody } from '../../support/rich-text'
 
 const SIVU = 'main[role="main"]'
 const VAHVISTUS = '#confirm-modal'
@@ -40,7 +41,6 @@ type Seurantajakso = {
 }
 
 const kentta = (label: string) => cy.get(SIVU).contains('label', label).closest('.form-group')
-const arvio = () => kentta(ARVION_OTSIKKO).find('textarea')
 const lahetaPainike = () => cy.get(SIVU).contains('button', /^\s*Tallenna ja lähetä\s*$/)
 
 const seuraavaKeskustelupaiva = () => {
@@ -96,7 +96,7 @@ describe('Kouluttajan seurantajakson lopullinen hyväksyntä käyttöliittymäss
     expect(tallennettu).to.include({
       edistyminenTavoitteidenMukaista: edistyminen,
       huolenaiheet: edistyminen ? null : ALKUPERAINEN_ARVIO.huolenaiheet,
-      kouluttajanArvio: TARKENNETTU_ARVIO,
+      kouluttajanArvio: `<p>${TARKENNETTU_ARVIO}</p>`,
       hyvaksytty: true
     })
   }
@@ -212,7 +212,8 @@ describe('Kouluttajan seurantajakson lopullinen hyväksyntä käyttöliittymäss
     })
     cy.get(SIVU).contains('a', 'Muokkaa arviointia').should('be.visible').click()
     cy.get(SIVU).contains('h1', 'Seurantajakson yhteenveto').should('be.visible')
-    arvio().should('be.visible').and('have.value', ALKUPERAINEN_ARVIO.kouluttajanArvio)
+    editorBody(ALKUPERAINEN_ARVIO.kouluttajanArvio).find('p')
+      .should('be.visible').and('have.text', ALKUPERAINEN_ARVIO.kouluttajanArvio)
     kentta(EDISTYMINEN).find('input[type="radio"]:checked').should('have.value', 'false')
     tarkistaYhteisetMerkinnatNakyvissa()
     kentta('Oma arviointi seurantajaksolta').find('textarea').should('not.exist')
@@ -229,7 +230,7 @@ describe('Kouluttajan seurantajakson lopullinen hyväksyntä käyttöliittymäss
         ? 'hyväksyy tarkennetun myönteisen arvion ja poistaa aiemmat huolenaiheet'
         : 'hyväksyy yhteiset merkinnät säilyttäen huolenaiheet ja jatkotoimet',
       () => {
-        arvio().clear().type(TARKENNETTU_ARVIO)
+        editorBody(ALKUPERAINEN_ARVIO.kouluttajanArvio).find('p').type(`{selectall}${TARKENNETTU_ARVIO}`)
         if (edistyminen) {
           kentta(EDISTYMINEN)
             .contains('label', /^\s*Kyllä\s*$/)
@@ -248,7 +249,7 @@ describe('Kouluttajan seurantajakson lopullinen hyväksyntä käyttöliittymäss
         cy.get(VAHVISTUS).contains('button', 'Peruuta').click()
         cy.get('body').find(`${VAHVISTUS}:visible`).should('have.length', 0)
         cy.get('@hyvaksymispyynto').should('not.have.been.called')
-        arvio().should('have.value', TARKENNETTU_ARVIO)
+        editorBody(TARKENNETTU_ARVIO).find('p').should('have.text', TARKENNETTU_ARVIO)
         kentta(EDISTYMINEN)
           .find('input[type="radio"]:checked')
           .should('have.value', String(edistyminen))
@@ -267,7 +268,7 @@ describe('Kouluttajan seurantajakson lopullinen hyväksyntä käyttöliittymäss
           tarkistaSailyvatTiedot(request.body)
           expect(request.body).to.include({
             edistyminenTavoitteidenMukaista: edistyminen,
-            kouluttajanArvio: TARKENNETTU_ARVIO,
+            kouluttajanArvio: `<p>${TARKENNETTU_ARVIO}</p>`,
             // Approval is performed by the server, not by toggling a client-side flag.
             hyvaksytty: false
           })

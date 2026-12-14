@@ -2,12 +2,33 @@ package fi.elsapalvelu.elsa.service.mapper.arviointi
 
 import fi.elsapalvelu.elsa.domain.arviointi.Suoritusarviointi
 import fi.elsapalvelu.elsa.service.dto.arviointi.SuoritusarviointiDTO
+import fi.elsapalvelu.elsa.service.mapper.kayttaja.KayttajaMapper
+import fi.elsapalvelu.elsa.service.mapper.tyoskentely.TyoskentelyjaksoMapper
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.mock
+import org.springframework.test.util.ReflectionTestUtils
 
 class SuoritusarviointiMapperTest {
 
-    private val mapper: SuoritusarviointiMapper = SuoritusarviointiMapperImpl()
+    private val mapper = SuoritusarviointiMapperImpl()
+
+    @Test
+    fun sanitizesBothNarrativeAssessmentsOnReadWithoutChangingStoredValues() {
+        ReflectionTestUtils.setField(mapper, "kayttajaMapper", mock<KayttajaMapper>())
+        ReflectionTestUtils.setField(mapper, "tyoskentelyjaksoMapper", mock<TyoskentelyjaksoMapper>())
+        ReflectionTestUtils.setField(mapper, "arviointiasteikkoMapper", mock<ArviointiasteikkoMapper>())
+        val trainerHtml = "<p><strong>Arviointi</strong></p><script>ignored</script>"
+        val traineeHtml = """<table><tbody><tr><td colspan="2" style="color:red">Itsearviointi</td></tr></tbody></table>"""
+        val assessment = Suoritusarviointi(sanallinenArviointi = trainerHtml, sanallinenItsearviointi = traineeHtml)
+
+        val dto = mapper.toDto(assessment)
+
+        assertThat(dto.sanallinenArviointi).isEqualTo("<p><strong>Arviointi</strong></p>")
+        assertThat(dto.sanallinenItsearviointi).isEqualTo("""<table><tbody><tr><td colspan="2">Itsearviointi</td></tr></tbody></table>""")
+        assertThat(assessment.sanallinenArviointi).isEqualTo(trainerHtml)
+        assertThat(assessment.sanallinenItsearviointi).isEqualTo(traineeHtml)
+    }
 
     @Test
     fun partialUpdateShouldUpdateProvidedValuesAndPreserveNullValues() {

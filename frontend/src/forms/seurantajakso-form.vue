@@ -622,14 +622,18 @@
           class="mt-4"
         >
           <template #default="{ uid }">
-            <b-form-textarea
+            <elsa-text-editor
               :id="uid"
               v-model="form.kouluttajanArvio"
-              :state="validateState('kouluttajanArvio')"
-              rows="3"
+              restricted-rich-text
+              :aria-invalid="validateState('kouluttajanArvio') === false"
+              :aria-describedby="`${uid}-feedback`"
               @input="$emit('skipRouteExitConfirm', false)"
             />
-            <b-form-invalid-feedback :id="`${uid}-feedback`">
+            <b-form-invalid-feedback
+              :id="`${uid}-feedback`"
+              :state="validateState('kouluttajanArvio')"
+            >
               {{ $t('pakollinen-tieto') }}
             </b-form-invalid-feedback>
           </template>
@@ -685,7 +689,7 @@
         </elsa-form-group>
         <elsa-form-group :label="$t('lahikouluttajan-arviointi-jaksosta')">
           <template #default="{ uid }">
-            <div :id="uid">{{ form.kouluttajanArvio }}</div>
+            <rich-text-content :id="uid" class="text-break" :html="form.kouluttajanArvio" />
           </template>
         </elsa-form-group>
         <elsa-form-group
@@ -891,6 +895,7 @@
   import ElsaFormMultiselect from '@/components/multiselect/multiselect.vue'
   import ElsaPopover from '@/components/popover/popover.vue'
   import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
+  import ElsaTextEditor from '@/components/text-editor/text-editor.vue'
   import ArviointiForm from '@/forms/arviointi-form.vue'
   import KouluttajaForm from '@/forms/kouluttaja-form.vue'
   import ArvioijalistaMixin from '@/mixins/arvioijalista'
@@ -908,6 +913,7 @@
   } from '@/types'
   import { resolveRolePath } from '@/utils/apiRolePathResolver'
   import { formatList } from '@/utils/kouluttajaAndVastuuhenkiloListFormatter'
+  import { sanitizeRichText } from '@/utils/richText'
   import { toastFail, toastSuccess } from '@/utils/toast'
   import { ajankohtaLabel } from '@/utils/tyoskentelyjakso'
   import SuoritemerkintaDetails from '@/views/suoritemerkinnat/suoritemerkinta-details.vue'
@@ -925,6 +931,7 @@
       ElsaFormMultiselect,
       ElsaPopover,
       ElsaReturnToSenderModal,
+      ElsaTextEditor,
       ErikoistuvaDetails,
       KouluttajaForm,
       RichTextContent,
@@ -956,9 +963,12 @@
             })
           },
           kouluttajanArvio: {
-            required: requiredIf(function () {
-              return !vm.$isErikoistuva()
-            })
+            required: (html?: string | null) => {
+              if (vm.$isErikoistuva()) return true
+              const content = document.createElement('template')
+              content.innerHTML = sanitizeRichText(html)
+              return Boolean(content.content.textContent?.trim())
+            }
           }
         }
       }

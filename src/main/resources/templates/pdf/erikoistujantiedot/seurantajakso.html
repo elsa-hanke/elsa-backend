@@ -25,6 +25,17 @@
             border-spacing: 0;
         }
 
+        .kouluttajan-arvio-rich-text table {
+            border-collapse: collapse;
+            max-width: 100%;
+        }
+
+        .kouluttajan-arvio-rich-text th,
+        .kouluttajan-arvio-rich-text td {
+            border: 1px solid #dee2e6;
+            padding: 0.25rem 0.5rem;
+        }
+
         .alert {
             padding: 1rem;
             background-color: #e8e9ec;
@@ -266,7 +277,7 @@
         <p class="mb-1" th:text="${seurantajakso.huolenaiheet}"></p>
     </div>
     <h4 th:text="#{erikoistujantiedot.lahikouluttajanArviointiJaksosta}"></h4>
-    <p class="mb-1" th:text="${seurantajakso.kouluttajanArvio}"></p>
+    <div class="kouluttajan-arvio-rich-text mb-1" th:utext="${seurantajakso.kouluttajanArvio}"></div>
     <div th:if="${seurantajakso.erikoisalanTyoskentelyvalmiudet != null}">
         <h4 th:text="#{erikoistujantiedot.erikoisalanTyoskentelyvalmiudet}"></h4>
         <p class="mb-1" th:text="${seurantajakso.erikoisalanTyoskentelyvalmiudet}"></p>

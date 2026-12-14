@@ -88,6 +88,26 @@ class PdfRealTemplateGenerationTest {
     }
 
     @Test
+    fun `follow-up PDF renders trainer assessment formatting and breaks`() {
+        val template = "pdf/erikoistujantiedot/seurantajakso.html"
+        val html = "<p><strong>Arvio &amp; palaute</strong><br />Seuraava tavoite :)</p>" +
+            "<table><tbody><tr><td>Osaaminen</td><td>Ohjatusti</td></tr></tbody></table>"
+        val context = PdfTemplateTestFixture("Seurantajakso").context(template).apply {
+            val followUp = getVariable("seurantajakso") as Map<*, *>
+            setVariable("seurantajakso", followUp + ("kouluttajanArvio" to html))
+        }
+        val output = ByteArrayOutputStream()
+        service.luoPdf(template, context, output)
+
+        Loader.loadPDF(output.toByteArray()).use { document ->
+            val extracted = PDFTextStripper().getText(document)
+            assertThat(extracted.lines().map(String::trim)).containsSubsequence("Arvio & palaute", "Seuraava tavoite :)")
+            assertThat(extracted).contains("Osaaminen", "Ohjatusti").doesNotContain("<strong>", "<table>", "&amp;")
+        }
+        assertThat(engine.process(template, context)).contains(html)
+    }
+
+    @Test
     fun `procedure PDF renders formatted additional details`() {
         val template = "pdf/erikoistujantiedot/suoritemerkinta.html"
         val html = "<p><strong>L&amp;T</strong><br />Lisätieto</p>"
@@ -117,6 +137,32 @@ class PdfRealTemplateGenerationTest {
             assertThat(extracted).doesNotContain("<strong>", "&amp;")
         }
         assertThat(engine.process(template, context)).contains(html)
+    }
+
+    @Test
+    fun `assessment PDF renders both narratives with breaks and table cells`() {
+        val template = "pdf/erikoistujantiedot/arviointi.html"
+        val trainerHtml = "<p><strong>Arvio &amp; palaute</strong><br />Seuraava tavoite</p>" +
+            """<table><tbody><tr><td colspan="2">Arviointiperusteet</td></tr><tr><td>Osaaminen</td><td>3</td></tr></tbody></table>"""
+        val traineeHtml = "<p><em>Oma arvio &lt;tavoitteesta&gt;</em><br />Sovellan opittua</p>"
+        val context = PdfTemplateTestFixture("Arviointi").context(template).apply {
+            val assessment = getVariable("arviointi") as Map<*, *>
+            setVariable("arviointi", assessment + mapOf(
+                "sanallinenArviointi" to trainerHtml,
+                "sanallinenItsearviointi" to traineeHtml
+            ))
+        }
+        val output = ByteArrayOutputStream()
+        service.luoPdf(template, context, output)
+
+        Loader.loadPDF(output.toByteArray()).use { document ->
+            val extracted = PDFTextStripper().getText(document)
+            assertThat(extracted.lines().map(String::trim)).containsSubsequence(
+                "Arvio & palaute", "Seuraava tavoite", "Arviointiperusteet", "Oma arvio <tavoitteesta>", "Sovellan opittua"
+            )
+            assertThat(extracted).contains("Osaaminen").doesNotContain("<strong>", "<table>", "<em>", "&amp;")
+        }
+        assertThat(engine.process(template, context)).contains(trainerHtml, traineeHtml)
     }
 
     @Test

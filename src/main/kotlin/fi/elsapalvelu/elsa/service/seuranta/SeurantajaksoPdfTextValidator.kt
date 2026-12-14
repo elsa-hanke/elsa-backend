@@ -24,13 +24,13 @@ class SeurantajaksoPdfTextValidator(
     fun validateKouluttajanKentat(seurantajakso: SeurantajaksoDTO) {
         validate(
             seurantajakso,
-            listOf(
+            fields = listOf(
                 "huolenaiheet" to seurantajakso.huolenaiheet,
-                "lahikouluttajan-arviointi-jaksosta" to seurantajakso.kouluttajanArvio,
                 "erikoisalan-tyoskentelyvalmiudet" to
                     seurantajakso.erikoisalanTyoskentelyvalmiudet,
                 "jatkotoimet-ja-raportointi" to seurantajakso.jatkotoimetJaRaportointi
-            )
+            ),
+            htmlFields = listOf("lahikouluttajan-arviointi-jaksosta" to seurantajakso.kouluttajanArvio)
         )
     }
 
@@ -41,10 +41,12 @@ class SeurantajaksoPdfTextValidator(
 
     private fun validate(
         seurantajakso: SeurantajaksoDTO,
-        fields: List<Pair<String, String?>>
+        fields: List<Pair<String, String?>>,
+        htmlFields: List<Pair<String, String?>> = emptyList()
     ) {
         pdfTextFieldValidator.validate(
             fields = fields,
+            htmlFields = htmlFields,
             pdfSource = PDF_SOURCE,
             sourceId = seurantajakso.id,
             sourceDate = seurantajakso.alkamispaiva,

@@ -1,9 +1,12 @@
 package fi.elsapalvelu.elsa.service.mapper.seuranta
 
 import fi.elsapalvelu.elsa.domain.seuranta.Seurantajakso
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.dto.seuranta.SeurantajaksoDTO
+import org.mapstruct.AfterMapping
 import org.mapstruct.Mapper
 import org.mapstruct.Mapping
+import org.mapstruct.MappingTarget
 import org.mapstruct.Mappings
 import org.mapstruct.ReportingPolicy
 
@@ -31,6 +34,13 @@ interface SeurantajaksoMapper :
     )
     override fun toDto(entity: Seurantajakso): SeurantajaksoDTO
 
+    @AfterMapping
+    fun sanitizeKouluttajanArvio(@MappingTarget dto: SeurantajaksoDTO) {
+        dto.kouluttajanArvio = RichTextHtmlSanitizer.sanitize(dto.kouluttajanArvio)
+    }
+
+    // The trainer assessment is set only by the authorized service update.
+    @Mapping(target = "kouluttajanArvio", ignore = true)
     override fun toEntity(dto: SeurantajaksoDTO): Seurantajakso
 
     fun fromId(id: Long?) = id?.let {

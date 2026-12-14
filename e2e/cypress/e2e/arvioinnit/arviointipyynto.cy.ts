@@ -1,4 +1,5 @@
 import { E2E_ERIKOISTUVA_EMAIL, KOULUTTAJA_EMAIL } from '../../support/commands/credentials'
+import { editorBody } from '../../support/rich-text'
 
 export {}
 
@@ -175,7 +176,8 @@ describe('Arviointipyyntö', () => {
     )
 
     // Sanallinen kokonaisarviointi – pakollinen tekstikenttä
-    cy.get('textarea').first().clear().type('E2E itsearviointi vastaus.')
+    const itsearviointi = 'E2E itsearviointi vastaus.'
+    editorBody('').find('p').type(itsearviointi)
 
     // Tallennetaan itsearviointi
     cy.intercept('PUT', '**/erikoistuva-laakari/suoritusarvioinnit').as('itsearviointiPut')
@@ -189,6 +191,7 @@ describe('Arviointipyyntö', () => {
 
     cy.wait('@itsearviointiPut', { timeout: 15000 }).then(({ response }) => {
       expect(response?.statusCode).to.eq(200)
+      expect(response?.body?.sanallinenItsearviointi).to.eq(`<p>${itsearviointi}</p>`)
     })
 
     // Tallennettu – ohjataan arvioinnin detail-sivulle (/arvioinnit/{id})
@@ -198,7 +201,7 @@ describe('Arviointipyyntö', () => {
     // Varmistetaan, että itsearviointi on tallennettu oikein detail-sivulla
     cy.contains('h1', 'Arviointi').should('be.visible')
     cy.contains('E2E Testitapahtuma').should('be.visible')
-    cy.contains('E2E itsearviointi vastaus.').should('be.visible')
+    cy.contains('p', itsearviointi).should('be.visible')
 
     // Arviointi näkyy myös listauksessa
     cy.visit('/arvioinnit')
@@ -209,9 +212,6 @@ describe('Arviointipyyntö', () => {
   it('kouluttajan sanallinen arviointi säilyy luonnoksessa ja näkyy erikoistujalle lähetyksen jälkeen', () => {
     const luonnos = 'E2E: Erikoistuja arvioi potilaan tilanteen rauhallisesti.'
     const arvio = 'E2E: Erikoistuja arvioi tilanteen ja perustelee hoitosuunnitelman.'
-    const sanallinenArviointi = () =>
-      cy.contains('label', 'Sanallinen kokonaisarviointi').parent().find('textarea')
-
     lahetaArviointipyynto('E2E Kouluttajan arviointitapahtuma').then((arviointiId) => {
       const arviointiUrl = `/arvioinnit/${arviointiId}`
       cy.task<string>('tokens:get', KOULUTTAJA_TOKEN, { log: false }).then((token) => {
@@ -221,25 +221,25 @@ describe('Arviointipyyntö', () => {
       cy.visit(`${arviointiUrl}/muokkaa`)
       cy.request('/api/kayttaja').its('body.email').should('eq', KOULUTTAJA_EMAIL)
       cy.contains('h1', 'Tee arviointi').should('be.visible')
-      sanallinenArviointi().type(luonnos)
+      editorBody('').find('p').type(luonnos)
 
       cy.contains('button', 'Tallenna keskeneräisenä').click()
       cy.get('#confirm-save').contains('button', 'Tallenna keskeneräisenä').click()
       cy.wait('@tallennaKouluttajanArvio').then(({ response }) => {
         expect(response?.statusCode).to.eq(200)
-        expect(response?.body).to.include({ sanallinenArviointi: luonnos, keskenerainen: true })
+        expect(response?.body).to.include({ sanallinenArviointi: `<p>${luonnos}</p>`, keskenerainen: true })
       })
       cy.location('pathname').should('eq', arviointiUrl)
 
       cy.visit(`${arviointiUrl}/muokkaa`)
-      sanallinenArviointi().should('have.value', luonnos).clear().type(arvio)
+      editorBody(luonnos).find('p').type(`{selectall}${arvio}`)
       cy.selectFirstMultiselectOption(
         cy.contains('label', /Etappi|Suoriutumisen taso/).parent()
       )
       cy.get('.arviointi form').contains('button[type="submit"]', 'Lähetä').click()
       cy.wait('@tallennaKouluttajanArvio').then(({ response }) => {
         expect(response?.statusCode).to.eq(200)
-        expect(response?.body).to.include({ sanallinenArviointi: arvio, keskenerainen: false })
+        expect(response?.body).to.include({ sanallinenArviointi: `<p>${arvio}</p>`, keskenerainen: false })
         expect(response?.body?.arviointiAika).to.be.a('string')
       })
       cy.location('pathname').should('eq', arviointiUrl)
