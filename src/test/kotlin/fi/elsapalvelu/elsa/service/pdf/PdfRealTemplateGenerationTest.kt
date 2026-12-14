@@ -129,6 +129,26 @@ class PdfRealTemplateGenerationTest {
     }
 
     @Test
+    fun `follow-up PDF renders formatted actions and reporting`() {
+        val template = "pdf/erikoistujantiedot/seurantajakso.html"
+        val html = "<p><strong>Sovi seuranta &amp; arviointi</strong><br /><br />◦ Kirjaa tulos</p>"
+        val context = PdfTemplateTestFixture("Seurantajakso").context(template).apply {
+            val followUp = getVariable("seurantajakso") as Map<*, *>
+            setVariable("seurantajakso", followUp + ("jatkotoimetJaRaportointi" to html))
+        }
+        val output = ByteArrayOutputStream()
+        service.luoPdf(template, context, output)
+
+        Loader.loadPDF(output.toByteArray()).use { document ->
+            val extracted = PDFTextStripper().getText(document)
+            assertThat(extracted.lines().map(String::trim))
+                .containsSubsequence("Sovi seuranta & arviointi", "◦ Kirjaa tulos")
+            assertThat(extracted).doesNotContain("<strong>", "&amp;")
+        }
+        assertThat(engine.process(template, context)).contains(html)
+    }
+
+    @Test
     fun `procedure PDF renders formatted additional details`() {
         val template = "pdf/erikoistujantiedot/suoritemerkinta.html"
         val html = "<p><strong>L&amp;T</strong><br />Lisätieto</p>"

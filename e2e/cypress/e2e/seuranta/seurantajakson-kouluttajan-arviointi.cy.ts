@@ -50,7 +50,7 @@ const odotettuArvio = (edistyminen: boolean): KouluttajanArvio => ({
   huolenaiheet: edistyminen ? null : HUOLENAIHEET,
   kouluttajanArvio: `<p>${ARVIO}</p>`,
   erikoisalanTyoskentelyvalmiudet: edistyminen ? null : `<p>${VALMIUDET}</p>`,
-  jatkotoimetJaRaportointi: edistyminen ? null : RAPORTOINTI
+  jatkotoimetJaRaportointi: edistyminen ? null : `<p>${RAPORTOINTI}</p>`
 })
 
 const kentta = (label: string) => cy.get(SIVU).contains('label', label).closest('.form-group')
@@ -231,7 +231,7 @@ describe('Seurantajakson kouluttajan arviointi käyttöliittymässä', () => {
           cy.get(SIVU).contains('label', 'Huolenaiheet').should('not.exist')
         } else {
           richTextKentta(TYOSKENTELYVALMIUDET).find('p').type(VALMIUDET)
-          kentta(JATKOTOIMET).find('textarea').type(RAPORTOINTI)
+          richTextKentta(JATKOTOIMET).find('p').type(RAPORTOINTI)
         }
         richTextKentta(KOULUTTAJAN_ARVIO).find('p').type(ARVIO)
 
@@ -253,9 +253,9 @@ describe('Seurantajakson kouluttajan arviointi käyttöliittymässä', () => {
         richTextKentta(TYOSKENTELYVALMIUDET, edistyminen ? '' : VALMIUDET)
           .find('p')
           .should('have.text', edistyminen ? '' : VALMIUDET)
-        kentta(JATKOTOIMET)
-          .find('textarea')
-          .should('have.value', edistyminen ? '' : RAPORTOINTI)
+        richTextKentta(JATKOTOIMET, edistyminen ? '' : RAPORTOINTI)
+          .find('p')
+          .should('have.text', edistyminen ? '' : RAPORTOINTI)
         if (!edistyminen) {
           kentta('Huolenaiheet').find('textarea').should('have.value', HUOLENAIHEET)
         }
@@ -302,9 +302,9 @@ describe('Seurantajakson kouluttajan arviointi käyttöliittymässä', () => {
         richTextKentta(TYOSKENTELYVALMIUDET, edistyminen ? '' : VALMIUDET)
           .find('p')
           .should('have.text', edistyminen ? '' : VALMIUDET)
-        kentta(JATKOTOIMET)
-          .find('textarea')
-          .should('have.value', edistyminen ? '' : RAPORTOINTI)
+        richTextKentta(JATKOTOIMET, edistyminen ? '' : RAPORTOINTI)
+          .find('p')
+          .should('have.text', edistyminen ? '' : RAPORTOINTI)
         if (edistyminen) {
           cy.get(SIVU).contains('label', 'Huolenaiheet').should('not.exist')
         } else {

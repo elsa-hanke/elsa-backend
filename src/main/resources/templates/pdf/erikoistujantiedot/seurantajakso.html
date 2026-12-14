@@ -283,7 +283,7 @@
         <div class="kouluttajan-rich-text mb-1" th:utext="${seurantajakso.erikoisalanTyoskentelyvalmiudet}"></div>
     </div>
     <h4 th:text="#{erikoistujantiedot.jatkotoimetJaRaportointi}"></h4>
-    <p class="mb-1" th:text="${seurantajakso.jatkotoimetJaRaportointi}"></p>
+    <div class="kouluttajan-rich-text mb-1" th:utext="${seurantajakso.jatkotoimetJaRaportointi}"></div>
     <hr/>
     <div th:if="${seurantajakso.seurantakeskustelunYhteisetMerkinnat != null}">
         <h3 th:text="#{erikoistujantiedot.seurantakeskustelunMerkinnat}"></h3>

@@ -149,7 +149,7 @@ class SeurantajaksoServiceImpl(
                 seurantajakso.huolenaiheet = updatedSeurantajakso.huolenaiheet
                 seurantajakso.kouluttajanArvio = arvio.kouluttajanArvio
                 seurantajakso.erikoisalanTyoskentelyvalmiudet = arvio.erikoisalanTyoskentelyvalmiudet
-                seurantajakso.jatkotoimetJaRaportointi = updatedSeurantajakso.jatkotoimetJaRaportointi
+                seurantajakso.jatkotoimetJaRaportointi = arvio.jatkotoimetJaRaportointi
 
                 if (seurantajakso.seurantakeskustelunYhteisetMerkinnat != null && seurantajakso.korjausehdotus == null) {
                     seurantajakso.hyvaksytty = true
@@ -196,6 +196,8 @@ class SeurantajaksoServiceImpl(
         val arvio = seurantajaksoDTO.copy(
             kouluttajanArvio = kouluttajanArvio,
             erikoisalanTyoskentelyvalmiudet = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.erikoisalanTyoskentelyvalmiudet)
+                ?.takeIf(RichTextHtmlSanitizer::hasText),
+            jatkotoimetJaRaportointi = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.jatkotoimetJaRaportointi)
                 ?.takeIf(RichTextHtmlSanitizer::hasText)
         )
         seurantajaksoPdfTextValidator.validateKouluttajanKentat(arvio)

@@ -660,10 +660,10 @@
         </elsa-form-group>
         <elsa-form-group :label="$t('jatkotoimet-ja-raportointi')" class="mt-4">
           <template #default="{ uid }">
-            <b-form-textarea
+            <elsa-text-editor
               :id="uid"
               v-model="form.jatkotoimetJaRaportointi"
-              rows="3"
+              restricted-rich-text
               @input="$emit('skipRouteExitConfirm', false)"
             />
           </template>
@@ -709,7 +709,7 @@
           :label="$t('jatkotoimet-ja-raportointi')"
         >
           <template #default="{ uid }">
-            <div :id="uid">{{ form.jatkotoimetJaRaportointi }}</div>
+            <rich-text-content :id="uid" class="text-break" :html="form.jatkotoimetJaRaportointi" />
           </template>
         </elsa-form-group>
       </div>

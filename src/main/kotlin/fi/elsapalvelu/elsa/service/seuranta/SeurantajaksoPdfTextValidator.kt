@@ -24,13 +24,11 @@ class SeurantajaksoPdfTextValidator(
     fun validateKouluttajanKentat(seurantajakso: SeurantajaksoDTO) {
         validate(
             seurantajakso,
-            fields = listOf(
-                "huolenaiheet" to seurantajakso.huolenaiheet,
-                "jatkotoimet-ja-raportointi" to seurantajakso.jatkotoimetJaRaportointi
-            ),
+            fields = listOf("huolenaiheet" to seurantajakso.huolenaiheet),
             htmlFields = listOf(
                 "lahikouluttajan-arviointi-jaksosta" to seurantajakso.kouluttajanArvio,
-                "erikoisalan-tyoskentelyvalmiudet" to seurantajakso.erikoisalanTyoskentelyvalmiudet
+                "erikoisalan-tyoskentelyvalmiudet" to seurantajakso.erikoisalanTyoskentelyvalmiudet,
+                "jatkotoimet-ja-raportointi" to seurantajakso.jatkotoimetJaRaportointi
             )
         )
     }

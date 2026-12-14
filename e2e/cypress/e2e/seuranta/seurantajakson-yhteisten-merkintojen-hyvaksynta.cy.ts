@@ -17,12 +17,13 @@ const MERKINTARIVIT = [
 ]
 const YHTEISET_MERKINNAT = MERKINTARIVIT.join('\n\n')
 const VALMIUDET = 'E2E: Erikoistuja työskentelee ohjatusti vastaanotolla.'
+const RAPORTOINTI = 'E2E: Sovitaan viikoittainen ohjaus ja seurataan etenemistä.'
 const ALKUPERAINEN_ARVIO = {
   edistyminenTavoitteidenMukaista: false,
   huolenaiheet: 'E2E: Itsenäinen päätöksenteko tarvitsee vielä harjoittelua.',
   kouluttajanArvio: 'E2E: Osaaminen kehittyy, mutta erikoistuja tarvitsee vielä ohjausta.',
   erikoisalanTyoskentelyvalmiudet: `<p>${VALMIUDET}</p>`,
-  jatkotoimetJaRaportointi: 'E2E: Sovitaan viikoittainen ohjaus ja seurataan etenemistä.'
+  jatkotoimetJaRaportointi: `<p>${RAPORTOINTI}</p>`
 }
 const TARKENNETTU_ARVIO =
   'E2E: Yhteiset merkinnät vastaavat keskustelua ja jatkosuunnitelma on sovittu.'
@@ -123,7 +124,7 @@ describe('Kouluttajan seurantajakson lopullinen hyväksyntä käyttöliittymäss
     for (const [label, teksti] of [
       [ARVION_OTSIKKO, TARKENNETTU_ARVIO],
       ['Erikoisalan työskentelyvalmiudet', VALMIUDET],
-      ['Jatkotoimet ja raportointi', ALKUPERAINEN_ARVIO.jatkotoimetJaRaportointi]
+      ['Jatkotoimet ja raportointi', RAPORTOINTI]
     ]) {
       kentta(label).should('be.visible').and('contain.text', teksti)
       kentta(label).find('textarea, iframe').should('not.exist')
