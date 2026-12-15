@@ -134,7 +134,7 @@
                   >
                     {{ $t('valmistumispyynto-palautekysely') }}
                     <a
-                      href="https://link.webropol.com/s/valtakunnallinenpalautekysely "
+                      href="https://link.webropol.com/s/valmistuvienpalautekysely"
                       target="_blank"
                       rel="noopener noreferrer"
                     >
