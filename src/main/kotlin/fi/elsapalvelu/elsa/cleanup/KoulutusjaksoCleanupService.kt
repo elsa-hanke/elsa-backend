@@ -22,9 +22,9 @@ class KoulutusjaksoCleanupServiceImpl(private val koulutusjaksoRepository: Koulu
     override fun cleanKoulutusjakso(koulutusjakso: Koulutusjakso) {
 
         koulutusjakso.koulutussuunnitelma
-        koulutusjakso.nimi
+        koulutusjakso.nimi = ""
         koulutusjakso.tyoskentelyjaksot
-        koulutusjakso.muutOsaamistavoitteet
+        koulutusjakso.muutOsaamistavoitteet = ""
         koulutusjakso.osaamistavoitteet
 
         koulutusjaksoRepository.save(koulutusjakso)

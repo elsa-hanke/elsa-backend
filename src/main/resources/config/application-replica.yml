@@ -24,7 +24,7 @@ spring:
     livereload:
       enabled: false
   datasource:
-    url: ${REPLICA_DB_URL:jdbc:postgresql://localhost:15432/elsaBackend?sslmode=require}
+    url: ${REPLICA_DB_URL:jdbc:postgresql://localhost:3380/elsabackend?sslmode=require}
     username: ${REPLICA_DB_USERNAME:replace-with-replica-user}
     password: ${REPLICA_DB_PASSWORD:replace-with-replica-password}
     hikari:
@@ -35,7 +35,8 @@ spring:
     hibernate:
       ddl-auto: none
   liquibase:
-    enabled: false
+    enabled: true
+    contexts: dev
   mail:
     host: 127.0.0.1
     port: 1025
@@ -48,6 +49,16 @@ application:
   alert:
     sns-topic-arn:
   security:
+    encoded-key: ${APPLICATION_SECURITY_ENCODED_KEY:encoded_key_value}
+    secret-key-algorithm: AES
+    cipher-algorithm: AES/CBC/PKCS5Padding
+    saml-scheme: http
+    suomifi:
+      enabled: true
+      saml-private-key-location: ${SAML_PRIVATE_KEY_LOCATION:classpath:private.key}
+      saml-certificate-location: ${SAML_CERT_LOCATION:classpath:public.crt}
+      saml-suomifi-metadata-location: https://static.apro.tunnistus.fi/static/metadata/idp-metadata.xml
+      saml-suomifi-entity-id: https://testi.apro.tunnistus.fi/idp1
     haka:
       enabled: false
   arkistointi:
@@ -61,3 +72,4 @@ application:
       kaytossa: false
     uef:
       kaytossa: false
+
