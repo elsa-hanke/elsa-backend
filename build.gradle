@@ -88,7 +88,7 @@ dependencyManagement {
 
 test {
     useJUnitPlatform {
-        excludeTags 'external-integration'
+        excludeTags 'external-integration', 'nightly'
     }
     exclude "**/*IT*", "**/*IntTest*"
     testLogging {
@@ -101,7 +101,7 @@ tasks.register('integrationTest', Test) {
     maxHeapSize = '2g'
     maxParallelForks = 1
     useJUnitPlatform {
-        excludeTags 'external-integration'
+        excludeTags 'external-integration', 'nightly'
     }
     description = "Execute integration tests."
     group = "verification"
@@ -117,6 +117,7 @@ tasks.register('integrationTest', Test) {
 tasks.register('externalIntegrationTests', Test) {
     useJUnitPlatform {
         includeTags 'external-integration'
+        excludeTags 'nightly'
     }
     description = "Execute external integration tests."
     group = "verification"
@@ -132,6 +133,23 @@ tasks.register('externalIntegrationTests', Test) {
         maxRetries = 2
         maxFailures = 5
         failOnPassedAfterRetry = false
+    }
+}
+
+// Tests marked with @NightlyTest. No retries: a retry may resend data to an external test system.
+tasks.register('nightlyTests', Test) {
+    useJUnitPlatform {
+        includeTags 'nightly'
+    }
+    description = "Execute nightly tests."
+    group = "verification"
+    shouldRunAfter(test)
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    reports.html.required = false
+    testlogger {
+        theme = ThemeType.PLAIN
+        showStandardStreams = true
     }
 }
 
