@@ -48,7 +48,7 @@ internal enum class DynastyArchiveProfile(
         pascalCaseMultipartNames = true,
         caseRetentionEnd = PERMANENT_RETENTION_END,
         includeGraduationExtElsaId = false,
-        attachmentAd = AttachmentAd.LICENSING_DATE_ONLY,
+        attachmentAd = AttachmentAd.GRADUATION_SUMMARY,
         archiveProperties = Arkistointi::getUef,
         caseProfiles = mapOf(
             CaseType.VALMISTUMINEN to DynastyCaseProfile.valmistuminen(
@@ -63,7 +63,7 @@ internal enum class DynastyArchiveProfile(
         )
     );
 
-    enum class AttachmentAd { TRAINEE_DETAILS, LICENSING_DATE_ONLY }
+    enum class AttachmentAd { TRAINEE_DETAILS, GRADUATION_SUMMARY }
 
     val supportedCaseTypes: Set<CaseType> get() = caseProfiles.keys
 

@@ -153,7 +153,7 @@ class DynastyMetadataMapper internal constructor(
         return DynastySecrecyPeriod(received, received.plusYears(KOEJAKSO_SECRECY_YEARS.toLong()))
     }
 
-    private fun documentAdditionalData(context: MappingContext, type: RecordType): DynastyAdditionalData? =
+    private fun documentAdditionalData(context: MappingContext, type: RecordType): DynastyAdditionalData =
         if (type == context.profile.mainDocumentType) mainDocumentAdditionalData(context)
         else attachmentAdditionalData(context, type)
 
@@ -175,14 +175,14 @@ class DynastyMetadataMapper internal constructor(
         )
     }
 
-    private fun attachmentAdditionalData(context: MappingContext, type: RecordType): DynastyAdditionalData? {
-        val licensingDate = context.payload.licensingDate?.toString()?.takeIf { type == RecordType.LAILLISTAMISTODISTUS }
-        return when (archiveProfile.attachmentAd) {
-            DynastyArchiveProfile.AttachmentAd.TRAINEE_DETAILS -> additionalData(context, licensingDate = licensingDate)
-            DynastyArchiveProfile.AttachmentAd.LICENSING_DATE_ONLY ->
-                licensingDate?.let { DynastyAdditionalData(archiveProfile.fieldPrefix, licensingDate = it) }
+    private fun attachmentAdditionalData(context: MappingContext, type: RecordType): DynastyAdditionalData =
+        when (archiveProfile.attachmentAd) {
+            DynastyArchiveProfile.AttachmentAd.TRAINEE_DETAILS -> {
+                val licensingDate = context.payload.licensingDate?.toString()?.takeIf { type == RecordType.LAILLISTAMISTODISTUS }
+                additionalData(context, licensingDate = licensingDate)
+            }
+            DynastyArchiveProfile.AttachmentAd.GRADUATION_SUMMARY -> mainDocumentAdditionalData(context)
         }
-    }
 
     private fun documentTitle(context: MappingContext, type: RecordType): String = when (type) {
         RecordType.LIITE -> "Valmistumisen yhteenvedon liitteet ${context.name} ${context.date}"
