@@ -11,13 +11,13 @@ class SeurantajaksoPdfTextValidator(
     fun validateErikoistujanKentat(seurantajakso: SeurantajaksoDTO) {
         validate(
             seurantajakso,
-            listOf(
-                "oma-arviointi-seurantajaksolta" to seurantajakso.omaArviointi,
+            fields = listOf(
                 "lisahuomioita" to seurantajakso.lisahuomioita,
                 "seuraavan-jakson-tavoitteet" to seurantajakso.seuraavanJaksonTavoitteet,
                 "yhteiset-merkinnat-keskustelusta-ja-jatkosuunnitelmista" to
                     seurantajakso.seurantakeskustelunYhteisetMerkinnat
-            )
+            ),
+            htmlFields = listOf("oma-arviointi-seurantajaksolta" to seurantajakso.omaArviointi)
         )
     }
 

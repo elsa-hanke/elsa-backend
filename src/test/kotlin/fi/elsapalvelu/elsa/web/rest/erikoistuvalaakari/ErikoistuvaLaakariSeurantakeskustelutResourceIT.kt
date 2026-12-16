@@ -111,6 +111,8 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
         seurantajakso.koulutusjaksot = mutableSetOf(koulutusjakso)
 
         val seurantajaksoDTO = seurantajaksoMapper.toDto(seurantajakso)
+        val html = "<p><strong>Arvio &amp; palaute</strong><br />Seuraava rivi</p>"
+        seurantajaksoDTO.omaArviointi = html + "<script>ignored</script>"
         seurantajaksoDTO.hyvaksytty = null
         val request = objectMapper.valueToTree<ObjectNode>(seurantajaksoDTO)
         request.putPOJO("kouluttaja", KayttajaHelper.valintalistanKentat(kouluttaja))
@@ -129,7 +131,7 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
         assertThat(testSeurantajakso.paattymispaiva).isEqualTo(DEFAULT_PAATTYMISPAIVA)
         assertThat(testSeurantajakso.opintooikeus).isEqualTo(erikoistuvaLaakari.getOpintooikeusKaytossa())
         assertThat(testSeurantajakso.kouluttaja).isEqualTo(kouluttaja)
-        assertThat(testSeurantajakso.omaArviointi).isEqualTo(DEFAULT_OMA_ARVIOINTI)
+        assertThat(testSeurantajakso.omaArviointi).isEqualTo(html)
         assertThat(testSeurantajakso.lisahuomioita).isEqualTo(DEFAULT_LISAHUOMIOITA)
         assertThat(testSeurantajakso.seuraavanJaksonTavoitteet).isEqualTo(DEFAULT_TAVOITTEET)
 
@@ -149,7 +151,7 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
         initTest()
         val databaseSizeBeforeCreate = seurantajaksoRepository.findAll().size
         val seurantajaksoDTO = seurantajaksoMapper.toDto(seurantajakso).apply {
-            omaArviointi = "Erikoistuminen etenee suunnitellusti ✓"
+            omaArviointi = "<p>Erikoistuminen etenee suunnitellusti &#x2713;</p>"
             hyvaksytty = null
         }
 
@@ -199,13 +201,15 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
         val databaseSizeBeforeCreate = seurantajaksoRepository.findAll().size
 
         val seurantajaksoDTO = seurantajaksoMapper.toDto(seurantajakso)
-        seurantajaksoDTO.omaArviointi = null
+        seurantajaksoDTO.hyvaksytty = null
+        seurantajaksoDTO.omaArviointi = "<p>&nbsp;<br /></p><script>ignored</script>"
         restSeurantajaksoMockMvc.perform(
             post("$ENTITY_API_URL/seurantajakso")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(convertObjectToJsonBytes(seurantajaksoDTO))
                 .with(csrf())
         ).andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.message").value("error.dataillegal.oma-arviointi-pakollinen"))
 
         val seurantajaksoList = seurantajaksoRepository.findAll()
         assertThat(seurantajaksoList).hasSize(databaseSizeBeforeCreate)
@@ -334,6 +338,8 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
     @Throws(Exception::class)
     fun getSeurantajakso() {
         initTest()
+        val html = "<p><strong>Arvio &amp; palaute</strong><br />Seuraava rivi</p>"
+        seurantajakso.omaArviointi = html + "<script>ignored</script>"
         seurantajaksoRepository.saveAndFlush(seurantajakso)
 
         val id = seurantajakso.id
@@ -345,7 +351,7 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
             .andExpect(jsonPath("$.id").value(seurantajakso.id?.toInt()))
             .andExpect(jsonPath("$.alkamispaiva").value(DEFAULT_ALKAMISPAIVA.toString()))
             .andExpect(jsonPath("$.paattymispaiva").value(DEFAULT_PAATTYMISPAIVA.toString()))
-            .andExpect(jsonPath("$.omaArviointi").value(DEFAULT_OMA_ARVIOINTI))
+            .andExpect(jsonPath("$.omaArviointi").value(html))
             .andExpect(jsonPath("$.lisahuomioita").value(DEFAULT_LISAHUOMIOITA))
             .andExpect(
                 jsonPath("$.seuraavanJaksonTavoitteet").value(DEFAULT_TAVOITTEET)
@@ -373,10 +379,12 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
         em.detach(updatedSeurantajakso)
         updatedSeurantajakso.seurantakeskustelunYhteisetMerkinnat = UPDATED_YHTEISET_MERKINNAT
         updatedSeurantajakso.seuraavanKeskustelunAjankohta = UPDATED_SEURAAVA_AJANKOHTA
-        updatedSeurantajakso.omaArviointi = UPDATED_OMA_ARVIOINTI
         updatedSeurantajakso.lisahuomioita = UPDATED_LISAHUOMIOITA
         updatedSeurantajakso.seuraavanJaksonTavoitteet = UPDATED_TAVOITTEET
-        val seurantajaksoDTO = seurantajaksoMapper.toDto(updatedSeurantajakso)
+        val html = "<p><strong>Arvio &amp; palaute</strong><br />Seuraava rivi</p>"
+        val seurantajaksoDTO = seurantajaksoMapper.toDto(updatedSeurantajakso).apply {
+            omaArviointi = html + "<script>ignored</script>"
+        }
 
         restSeurantajaksoMockMvc.perform(
             put(ENTITY_API_URL_ID, seurantajakso.id)
@@ -396,8 +404,8 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
         )
         assertThat(testSeurantajakso.alkamispaiva).isEqualTo(DEFAULT_ALKAMISPAIVA)
         assertThat(testSeurantajakso.paattymispaiva).isEqualTo(DEFAULT_PAATTYMISPAIVA)
-        assertThat(testSeurantajakso.omaArviointi).isEqualTo(UPDATED_OMA_ARVIOINTI)
-        assertThat(testSeurantajakso.lisahuomioita).isEqualTo(UPDATED_OMA_ARVIOINTI)
+        assertThat(testSeurantajakso.omaArviointi).isEqualTo(html)
+        assertThat(testSeurantajakso.lisahuomioita).isEqualTo(UPDATED_LISAHUOMIOITA)
         assertThat(testSeurantajakso.seuraavanJaksonTavoitteet).isEqualTo(UPDATED_TAVOITTEET)
     }
 

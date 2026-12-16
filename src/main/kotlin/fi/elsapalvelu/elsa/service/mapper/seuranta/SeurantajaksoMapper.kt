@@ -35,7 +35,8 @@ interface SeurantajaksoMapper :
     override fun toDto(entity: Seurantajakso): SeurantajaksoDTO
 
     @AfterMapping
-    fun sanitizeKouluttajanRichText(@MappingTarget dto: SeurantajaksoDTO) {
+    fun sanitizeRichText(@MappingTarget dto: SeurantajaksoDTO) {
+        dto.omaArviointi = RichTextHtmlSanitizer.sanitize(dto.omaArviointi)
         dto.kouluttajanArvio = RichTextHtmlSanitizer.sanitize(dto.kouluttajanArvio)
         dto.erikoisalanTyoskentelyvalmiudet = RichTextHtmlSanitizer.sanitize(dto.erikoisalanTyoskentelyvalmiudet)
             ?.takeIf(RichTextHtmlSanitizer::hasText)
@@ -43,7 +44,8 @@ interface SeurantajaksoMapper :
             ?.takeIf(RichTextHtmlSanitizer::hasText)
     }
 
-    // The trainer's rich-text fields are set only by the authorized service update.
+    // The service assigns sanitized rich text after checking the caller's role.
+    @Mapping(target = "omaArviointi", ignore = true)
     @Mapping(target = "kouluttajanArvio", ignore = true)
     @Mapping(target = "erikoisalanTyoskentelyvalmiudet", ignore = true)
     @Mapping(target = "jatkotoimetJaRaportointi", ignore = true)

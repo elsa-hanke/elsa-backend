@@ -436,14 +436,15 @@
     <div v-if="editing && $isErikoistuva()">
       <elsa-form-group :label="$t('oma-arviointi-seurantajaksolta')" :required="true">
         <template #default="{ uid }">
-          <b-form-textarea
+          <elsa-text-editor
             :id="uid"
             v-model="form.omaArviointi"
-            :state="validateState('omaArviointi')"
-            rows="3"
+            restricted-rich-text
+            :aria-invalid="validateState('omaArviointi') === false"
+            :aria-describedby="`${uid}-feedback`"
             @input="$emit('skipRouteExitConfirm', false)"
           />
-          <b-form-invalid-feedback :id="`${uid}-feedback`">
+          <b-form-invalid-feedback :id="`${uid}-feedback`" :state="validateState('omaArviointi')">
             {{ $t('pakollinen-tieto') }}
           </b-form-invalid-feedback>
         </template>
@@ -490,7 +491,7 @@
         :label="$t('oma-arviointi-seurantajaksolta')"
       >
         <template #default="{ uid }">
-          <div :id="uid">{{ form.omaArviointi }}</div>
+          <rich-text-content :id="uid" class="text-break" :html="form.omaArviointi" />
         </template>
       </elsa-form-group>
       <elsa-form-group v-if="form.lisahuomioita != null" :label="$t('lisahuomioita')">
@@ -943,13 +944,18 @@
     },
     validations() {
       const vm = this as SeurantajaksoForm
+      const hasRichText = (html?: string | null) => {
+        const content = document.createElement('template')
+        content.innerHTML = sanitizeRichText(html)
+        return Boolean(content.content.textContent?.trim())
+      }
       return {
         form: {
           kouluttaja: {
             required
           },
           omaArviointi: {
-            required
+            required: hasRichText
           },
           seurantakeskustelunYhteisetMerkinnat: {
             required: requiredIf(function () {
@@ -967,12 +973,7 @@
             })
           },
           kouluttajanArvio: {
-            required: (html?: string | null) => {
-              if (vm.$isErikoistuva()) return true
-              const content = document.createElement('template')
-              content.innerHTML = sanitizeRichText(html)
-              return Boolean(content.content.textContent?.trim())
-            }
+            required: (html?: string | null) => vm.$isErikoistuva() || hasRichText(html)
           }
         }
       }

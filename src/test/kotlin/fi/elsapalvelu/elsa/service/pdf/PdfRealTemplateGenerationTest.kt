@@ -88,6 +88,26 @@ class PdfRealTemplateGenerationTest {
     }
 
     @Test
+    fun `follow-up PDF renders self-assessment tables and literal symbols`() {
+        val template = "pdf/erikoistujantiedot/seurantajakso.html"
+        val html = "<p><strong>Oma arvio &amp; palaute</strong><br />Seuraava rivi</p>" +
+            "<table><tbody><tr><td>Osaaminen</td><td>Ohjatusti</td></tr></tbody></table>"
+        val context = PdfTemplateTestFixture("Seurantajakso").context(template).apply {
+            val followUp = getVariable("seurantajakso") as Map<*, *>
+            setVariable("seurantajakso", followUp + ("omaArviointi" to html))
+        }
+        val output = ByteArrayOutputStream()
+        service.luoPdf(template, context, output)
+
+        Loader.loadPDF(output.toByteArray()).use { document ->
+            val extracted = PDFTextStripper().getText(document)
+            assertThat(extracted.lines().map(String::trim)).containsSubsequence("Oma arvio & palaute", "Seuraava rivi")
+            assertThat(extracted).contains("Osaaminen", "Ohjatusti").doesNotContain("<strong>", "<table>", "&amp;")
+        }
+        assertThat(engine.process(template, context)).contains(html)
+    }
+
+    @Test
     fun `follow-up PDF renders trainer assessment formatting and breaks`() {
         val template = "pdf/erikoistujantiedot/seurantajakso.html"
         val html = "<p><strong>Arvio &amp; palaute</strong><br />Seuraava tavoite :)</p>" +

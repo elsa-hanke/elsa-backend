@@ -67,10 +67,11 @@ class SeurantajaksoServiceImpl(
         seurantajaksoDTO: SeurantajaksoDTO,
         opintooikeusId: Long
     ): SeurantajaksoDTO? {
-        seurantajaksoPdfTextValidator.validateErikoistujanKentat(seurantajaksoDTO)
+        val omaArviointi = validatedOmaArviointi(seurantajaksoDTO)
 
         opintooikeusRepository.findByIdOrNull(opintooikeusId)?.let { opintooikeus ->
             var seurantajakso = seurantajaksoMapper.toEntity(seurantajaksoDTO)
+            seurantajakso.omaArviointi = omaArviointi
             seurantajakso.opintooikeus = opintooikeus
             seurantajakso = seurantajaksoRepository.save(seurantajakso)
 
@@ -124,9 +125,7 @@ class SeurantajaksoServiceImpl(
 
         if (seurantajakso.opintooikeus?.erikoistuvaLaakari?.kayttaja?.user?.id == userId
             && (seurantajakso.seurantakeskustelunYhteisetMerkinnat == null || seurantajakso.korjausehdotus != null)) {
-            seurantajaksoPdfTextValidator.validateErikoistujanKentat(seurantajaksoDTO)
-
-            seurantajakso.omaArviointi = updatedSeurantajakso.omaArviointi
+            seurantajakso.omaArviointi = validatedOmaArviointi(seurantajaksoDTO)
             seurantajakso.lisahuomioita = updatedSeurantajakso.lisahuomioita
             seurantajakso.seuraavanJaksonTavoitteet = updatedSeurantajakso.seuraavanJaksonTavoitteet
             seurantajakso.seurantakeskustelunYhteisetMerkinnat = updatedSeurantajakso.seurantakeskustelunYhteisetMerkinnat
@@ -183,6 +182,18 @@ class SeurantajaksoServiceImpl(
         }
 
         return seurantajaksoMapper.toDto(seurantajakso)
+    }
+
+    private fun validatedOmaArviointi(seurantajaksoDTO: SeurantajaksoDTO): String {
+        val html = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.omaArviointi)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
+            ?: throw BadRequestAlertException(
+                "Oma arviointi seurantajaksolta on pakollinen.",
+                "seurantajakso",
+                "dataillegal.oma-arviointi-pakollinen"
+            )
+        seurantajaksoPdfTextValidator.validateErikoistujanKentat(seurantajaksoDTO.copy(omaArviointi = html))
+        return html
     }
 
     private fun validatedKouluttajanKentat(seurantajaksoDTO: SeurantajaksoDTO): SeurantajaksoDTO {

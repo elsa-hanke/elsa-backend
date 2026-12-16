@@ -25,13 +25,13 @@
             border-spacing: 0;
         }
 
-        .kouluttajan-rich-text table {
+        .seurantajakso-rich-text table {
             border-collapse: collapse;
             max-width: 100%;
         }
 
-        .kouluttajan-rich-text th,
-        .kouluttajan-rich-text td {
+        .seurantajakso-rich-text th,
+        .seurantajakso-rich-text td {
             border: 1px solid #dee2e6;
             padding: 0.25rem 0.5rem;
         }
@@ -259,7 +259,7 @@
     </table>
     <h3 th:text="#{erikoistujantiedot.erikoistujanOmaArviointi}"></h3>
     <h4 th:text="#{erikoistujantiedot.omaArviointiSeurantajaksolta}"></h4>
-    <p class="mb-1" th:text="${seurantajakso.omaArviointi}"></p>
+    <div class="seurantajakso-rich-text mb-1" th:utext="${seurantajakso.omaArviointi}"></div>
     <h4 th:text="#{erikoistujantiedot.lisahuomioita}"></h4>
     <p class="mb-1" th:text="${seurantajakso.lisahuomioita}"></p>
     <h4 th:text="#{erikoistujantiedot.seuraavanJaksonTavoitteet}"></h4>
@@ -277,13 +277,13 @@
         <p class="mb-1" th:text="${seurantajakso.huolenaiheet}"></p>
     </div>
     <h4 th:text="#{erikoistujantiedot.lahikouluttajanArviointiJaksosta}"></h4>
-    <div class="kouluttajan-rich-text mb-1" th:utext="${seurantajakso.kouluttajanArvio}"></div>
+    <div class="seurantajakso-rich-text mb-1" th:utext="${seurantajakso.kouluttajanArvio}"></div>
     <div th:if="${seurantajakso.erikoisalanTyoskentelyvalmiudet != null}">
         <h4 th:text="#{erikoistujantiedot.erikoisalanTyoskentelyvalmiudet}"></h4>
-        <div class="kouluttajan-rich-text mb-1" th:utext="${seurantajakso.erikoisalanTyoskentelyvalmiudet}"></div>
+        <div class="seurantajakso-rich-text mb-1" th:utext="${seurantajakso.erikoisalanTyoskentelyvalmiudet}"></div>
     </div>
     <h4 th:text="#{erikoistujantiedot.jatkotoimetJaRaportointi}"></h4>
-    <div class="kouluttajan-rich-text mb-1" th:utext="${seurantajakso.jatkotoimetJaRaportointi}"></div>
+    <div class="seurantajakso-rich-text mb-1" th:utext="${seurantajakso.jatkotoimetJaRaportointi}"></div>
     <hr/>
     <div th:if="${seurantajakso.seurantakeskustelunYhteisetMerkinnat != null}">
         <h3 th:text="#{erikoistujantiedot.seurantakeskustelunMerkinnat}"></h3>
