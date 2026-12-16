@@ -82,6 +82,14 @@ Ulkoiset integraatiotestit suoritetaan CodeBuildissa komennolla:
 ./gradlew externalIntegrationTests
 ```
 
+Yöllisesti ajettavat testit merkitään `@NightlyTest`-annotaatiolla (JUnit-tagi `nightly`). Niitä ei ajeta `test`-, `integrationTest`- eikä `externalIntegrationTests`-tehtävissä, vaan [Nightly Tests -työnkulku](.github/workflows/nightly.yml) ajaa ne joka yö samassa CodeBuild-projektissa komennolla:
+
+```
+./gradlew nightlyTests
+```
+
+Työnkulun voi käynnistää myös käsin GitHub Actionsista. Ajastettu ajo testaa aina `main`-haaran viimeisimmän commitin. Tehtävä ei uusi epäonnistuneita testejä, koska uusinta voi lähettää aineistoa ulkoiseen järjestelmään uudelleen.
+
 Opintotietointegraatioiden testihenkilöt annetaan `EXTERNAL_INTEGRATION_<PALVELU>_HETU`-ympäristömuuttujilla. Henkilötunnuksia ei tulosteta testilokeihin. Vakaita testidatan tarkistuspisteitä voi määrittää palvelukohtaisesti seuraavilla valinnaisilla ympäristömuuttujilla:
 
 - `EXTERNAL_INTEGRATION_<PALVELU>_EXPECTED_STUDY_RIGHT_ID`
