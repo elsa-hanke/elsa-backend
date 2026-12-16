@@ -2,6 +2,7 @@ package fi.elsapalvelu.elsa.service.impl.valmistuminen
 
 import fi.elsapalvelu.elsa.required
 
+import java.time.Clock
 import java.time.LocalDate
 import fi.elsapalvelu.elsa.domain.kayttaja.Opintooikeus
 import fi.elsapalvelu.elsa.config.ApplicationProperties
@@ -30,6 +31,8 @@ import fi.elsapalvelu.elsa.service.kayttaja.*
 import fi.elsapalvelu.elsa.service.perustiedot.*
 import fi.elsapalvelu.elsa.service.constants.VASTUUHENKILO_NOT_FOUND_ERROR
 import fi.elsapalvelu.elsa.service.criteria.NimiErikoisalaAndAvoinCriteria
+import fi.elsapalvelu.elsa.service.dto.tyoskentely.KeskeytysaikaDTO
+import fi.elsapalvelu.elsa.service.dto.tyoskentely.TyoskentelyjaksoDTO
 import fi.elsapalvelu.elsa.service.dto.valmistuminen.TerveyskeskuskoulutusjaksoSimpleDTO
 import fi.elsapalvelu.elsa.service.dto.valmistuminen.TerveyskeskuskoulutusjaksonHyvaksyntaDTO
 import fi.elsapalvelu.elsa.service.dto.enumeration.TerveyskeskuskoulutusjaksoTila
@@ -63,7 +66,8 @@ class TerveyskeskuskoulutusjaksonHyvaksyntaServiceImpl(
     private val mailService: MailService,
     private val tyoskentelyjaksoService: TyoskentelyjaksoService,
     private val applicationProperties: ApplicationProperties,
-    private val erikoistuvaLaakariService: ErikoistuvaLaakariService
+    private val erikoistuvaLaakariService: ErikoistuvaLaakariService,
+    private val clock: Clock
 ) : TerveyskeskuskoulutusjaksonHyvaksyntaService {
 
     override fun findByIdAndYliopistoIdVirkailija(
@@ -209,7 +213,7 @@ class TerveyskeskuskoulutusjaksonHyvaksyntaServiceImpl(
                 laillistamispaivanLiitteenTyyppi = it.erikoistuvaLaakari?.laillistamispaivanLiitetiedostonTyyppi,
                 asetus = it.asetus?.nimi,
                 terveyskeskuskoulutusjaksonKesto = suoritettuPituus,
-                tyoskentelyjaksot = tyoskentelyjaksot.map(tyoskentelyjaksoMapper::toDto),
+                tyoskentelyjaksot = mapAndSortTyoskentelyjaksot(tyoskentelyjaksot),
                 yleislaaketieteenVastuuhenkilonNimi = vastuuhenkilo.nimi,
                 yleislaaketieteenVastuuhenkilonNimike = vastuuhenkilo.nimike
             )
@@ -306,7 +310,7 @@ class TerveyskeskuskoulutusjaksonHyvaksyntaServiceImpl(
             hyvaksynta.erikoistujaLahettanyt = false
         } else {
             hyvaksynta.virkailijaHyvaksynyt = true
-            hyvaksynta.virkailijanKuittausaika = LocalDate.now()
+            hyvaksynta.virkailijanKuittausaika = LocalDate.now(clock)
             hyvaksynta.lisatiedotVirkailijalta = lisatiedotVirkailijalta
             hyvaksynta.vastuuhenkilonKorjausehdotus = null
             hyvaksynta.virkailijanKorjausehdotus = null
@@ -363,7 +367,7 @@ class TerveyskeskuskoulutusjaksonHyvaksyntaServiceImpl(
             hyvaksynta.virkailijaHyvaksynyt = false
         } else {
             hyvaksynta.vastuuhenkiloHyvaksynyt = true
-            hyvaksynta.vastuuhenkilonKuittausaika = LocalDate.now()
+            hyvaksynta.vastuuhenkilonKuittausaika = LocalDate.now(clock)
 
             val tyoskentelyjaksot =
                 tyoskentelyjaksoRepository.findAllByOpintooikeusIdAndTyoskentelypaikkaTyyppiAndKaytannonKoulutus(
@@ -441,12 +445,31 @@ class TerveyskeskuskoulutusjaksonHyvaksyntaServiceImpl(
         result.terveyskeskuskoulutusjaksonKesto = suoritettuPituus
         result.yleislaaketieteenVastuuhenkilonNimi = vastuuhenkilo.nimi
         result.yleislaaketieteenVastuuhenkilonNimike = vastuuhenkilo.nimike
-        result.tyoskentelyjaksot = tyoskentelyjaksot.map(tyoskentelyjaksoMapper::toDto)
+        result.tyoskentelyjaksot = mapAndSortTyoskentelyjaksot(tyoskentelyjaksot)
         result.tila = TerveyskeskuskoulutusjaksoTila.fromHyvaksynta(hyvaksynta)
         result.opintooikeusId = hyvaksynta.opintooikeus?.id
         result.erikoisalaId = hyvaksynta.opintooikeus?.erikoisala?.id
 
         return result
+    }
+
+    private fun mapAndSortTyoskentelyjaksot(tyoskentelyjaksot: List<Tyoskentelyjakso>): List<TyoskentelyjaksoDTO> {
+        val jaksoComparator = compareBy<TyoskentelyjaksoDTO, LocalDate?>(nullsLast()) { it.alkamispaiva }
+            .thenBy(nullsLast()) { it.paattymispaiva }
+            .thenBy(nullsLast()) { it.id }
+
+        val poissaoloComparator = compareBy<KeskeytysaikaDTO, LocalDate?>(nullsLast()) { it.alkamispaiva }
+            .thenBy(nullsLast()) { it.paattymispaiva }
+            .thenBy(nullsLast()) { it.id }
+
+        return tyoskentelyjaksot
+            .map(tyoskentelyjaksoMapper::toDto)
+            .map { jakso ->
+                jakso.apply {
+                    poissaolot = poissaolot?.sortedWith(poissaoloComparator)
+                }
+            }
+            .sortedWith(jaksoComparator)
     }
 
     private fun getKokonaispituus(tyoskentelyjaksot: List<Tyoskentelyjakso>): Double {

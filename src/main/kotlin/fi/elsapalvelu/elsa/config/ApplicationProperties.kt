@@ -1,7 +1,9 @@
 package fi.elsapalvelu.elsa.config
 
+import fi.elsapalvelu.elsa.config.arkistointi.ArkistointiRetryProperties
+import fi.elsapalvelu.elsa.config.arkistointi.LouhiTransferProperties
+import fi.elsapalvelu.elsa.config.arkistointi.DynastyArchiveProperties
 import fi.elsapalvelu.elsa.service.dto.arkistointi.CaseType
-import fi.elsapalvelu.elsa.service.dto.arkistointi.RecordType
 import org.springframework.boot.context.properties.ConfigurationProperties
 
 /**
@@ -12,6 +14,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties
  */
 @ConfigurationProperties(prefix = "application", ignoreUnknownFields = false)
 class ApplicationProperties {
+    private val e2e = E2e()
     private val csrf = Csrf()
     private val security = Security()
     private val feedback = Feedback()
@@ -20,6 +23,13 @@ class ApplicationProperties {
     private val alert = Alert()
     private val scheduling = Scheduling()
     private val studyDataIntegrations = StudyDataIntegrations()
+
+    fun getE2e(): E2e = e2e
+
+    /** Explicit opt-in for disposable E2E delivery stubs; disabled by default. */
+    class E2e {
+        var archiveStubEnabled: Boolean = false
+    }
 
     fun getCsrf(): Csrf {
         return csrf
@@ -168,11 +178,13 @@ class ApplicationProperties {
 
     class Arkistointi {
 
+        val retry = ArkistointiRetryProperties()
+
         private val oulu = Oulu()
         private val hki = Hki()
         private val tre = Tre()
-        private val turku = Turku()
-        private val uef = Uef()
+        private val turku = DynastyArchiveProperties()
+        private val uef = DynastyArchiveProperties()
 
         fun getOulu(): Oulu {
             return oulu
@@ -186,11 +198,11 @@ class ApplicationProperties {
             return tre
         }
 
-        fun getTurku(): Turku {
+        fun getTurku(): DynastyArchiveProperties {
             return turku
         }
 
-        fun getUef(): Uef {
+        fun getUef(): DynastyArchiveProperties {
             return uef
         }
 
@@ -203,6 +215,9 @@ class ApplicationProperties {
             var kaytossa: Boolean = false
             var host: String? = null
             var apiKey: String? = null
+            // Restricted to literal loopback addresses; opt-in for local HTTP test receivers only.
+            var asyncAllowLoopbackHttpForTests: Boolean = false
+            var asyncTransferTimeout: java.time.Duration = java.time.Duration.ofMinutes(2)
             var metadata: Metadata? = null
         }
 
@@ -213,16 +228,7 @@ class ApplicationProperties {
             var user: String? = null
             var privateKeyLocation: String? = null
             var metadata: Metadata? = null
-        }
-
-        class Turku {
-            var kaytossa: Boolean = false
-            var metadata: Metadata? = null
-        }
-
-        class Uef {
-            var kaytossa: Boolean = false
-            var metadata: Metadata? = null
+            val transfer = LouhiTransferProperties()
         }
 
         class Metadata {
@@ -233,10 +239,6 @@ class ApplicationProperties {
             var retentionPeriod: String? = null
             var useType: String? = null
             var cases: Map<String, Case>? = null
-
-            fun getDocumentMetadata(recordType: RecordType, case: Case?): DocumentMetadata? {
-                return case?.documents?.get(recordType.name.lowercase())
-            }
 
             fun getCaseMetadata(caseType: CaseType): Case? {
                 return cases?.get(caseType.value)
@@ -251,6 +253,8 @@ class ApplicationProperties {
         }
 
         class Case {
+            // Enable only after the asynchronous processor and university adapter are deployed.
+            var asyncEnabled: Boolean = false
             var title: String? = null
             var type: String? = null
             var siiloKoodi: String? = null

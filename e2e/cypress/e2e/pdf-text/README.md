@@ -31,8 +31,8 @@ resubmits as the trainee, and corrects the summary as the officer through the re
 API before retrying approval. No cached review is repaired with direct SQL.
 
 Setup and cleanup use the existing shared test users and koejakso DB tasks.
-The final-review PDF cases assert that external archiving is disabled, as in the
-existing approval test setup.
+Koejakson lopullisen arvion PDF-testit käyttävät [arkistoinnin kertakäyttöistä testiympäristöä](../../../../documentation/asynkroninen-arkistointi.md#testaus). Hyväksyntä luo lähdeasiakirjan ja yhden muuttumattoman arkistokopion.
+Hylätyn pyynnön jälkeen testin asiakirjarivien ja arkistokopioiden on säilyttävä ennallaan.
 
 To select only these specs in a configured E2E environment:
 

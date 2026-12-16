@@ -12,8 +12,24 @@ class ArkistointiConfigurationProviderTest {
     private val provider = ArkistointiConfigurationProvider(applicationProperties)
 
     @Test
-    fun `getConfiguration resolves metadata for every university`() {
-        YliopistoEnum.entries.forEach { yliopisto ->
+    fun `async archiving is opt-in per university and case and requires integration enablement`() {
+        val metadata = createMetadata("Tampere")
+        configure(YliopistoEnum.TAMPEREEN_YLIOPISTO, true, metadata)
+        configure(YliopistoEnum.HELSINGIN_YLIOPISTO, true, createMetadata("Helsinki"))
+        assertThat(provider.isAsyncEnabled(YliopistoEnum.TAMPEREEN_YLIOPISTO, CaseType.VALMISTUMINEN)).isFalse
+
+        metadata.getCaseMetadata(CaseType.VALMISTUMINEN)!!.asyncEnabled = true
+        assertThat(provider.isAsyncEnabled(YliopistoEnum.TAMPEREEN_YLIOPISTO, CaseType.VALMISTUMINEN)).isTrue
+        assertThat(provider.isAsyncEnabled(YliopistoEnum.HELSINGIN_YLIOPISTO, CaseType.VALMISTUMINEN)).isFalse
+        assertThat(provider.isAsyncEnabled(YliopistoEnum.TAMPEREEN_YLIOPISTO, CaseType.KOEJAKSO)).isFalse
+
+        configure(YliopistoEnum.TAMPEREEN_YLIOPISTO, false, metadata)
+        assertThat(provider.isAsyncEnabled(YliopistoEnum.TAMPEREEN_YLIOPISTO, CaseType.VALMISTUMINEN)).isFalse
+    }
+
+    @Test
+    fun `getConfiguration resolves configured SÄHKE metadata`() {
+        listOf(YliopistoEnum.HELSINGIN_YLIOPISTO, YliopistoEnum.OULUN_YLIOPISTO, YliopistoEnum.TAMPEREEN_YLIOPISTO).forEach { yliopisto ->
             val metadata = createMetadata(yliopisto.name)
             configure(yliopisto, enabled = true, metadata = metadata)
 
@@ -51,17 +67,17 @@ class ArkistointiConfigurationProviderTest {
     @Test
     fun `getConfiguration reports missing case metadata with university context`() {
         configure(
-            YliopistoEnum.TURUN_YLIOPISTO,
+            YliopistoEnum.OULUN_YLIOPISTO,
             enabled = true,
             metadata = ApplicationProperties.Arkistointi.Metadata()
         )
 
         assertThatThrownBy {
-            provider.getConfiguration(YliopistoEnum.TURUN_YLIOPISTO, CaseType.KOEJAKSO)
+            provider.getConfiguration(YliopistoEnum.OULUN_YLIOPISTO, CaseType.KOEJAKSO)
         }
             .isInstanceOf(IllegalArgumentException::class.java)
             .hasMessageContaining(CaseType.KOEJAKSO.value)
-            .hasMessageContaining(YliopistoEnum.TURUN_YLIOPISTO.name)
+            .hasMessageContaining(YliopistoEnum.OULUN_YLIOPISTO.name)
     }
 
     private fun createMetadata(organisation: String): ApplicationProperties.Arkistointi.Metadata {
@@ -96,15 +112,7 @@ class ArkistointiConfigurationProviderTest {
                 this.metadata = metadata
             }
 
-            YliopistoEnum.TURUN_YLIOPISTO -> arkistointi.getTurku().apply {
-                kaytossa = enabled
-                this.metadata = metadata
-            }
-
-            YliopistoEnum.ITA_SUOMEN_YLIOPISTO -> arkistointi.getUef().apply {
-                kaytossa = enabled
-                this.metadata = metadata
-            }
+            else -> error("Expected SÄHKE university")
         }
     }
 }

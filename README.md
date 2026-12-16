@@ -1,6 +1,10 @@
 # ELSA-palvelun backend
 
-### Justfile-komennot 
+## Arkistointi
+
+[Asynkronisen arkistoinnin ohje](documentation/asynkroninen-arkistointi.md) kuvaa Helsingin Siilon, Tampereen Louhin sekä Turun ja Itä-Suomen Dynastyn toimitusreitit, asetukset, testauksen ja häiriöistä palautumisen.
+
+## Justfile-komennot
 
 Projektissa on valmiita kehityskomentoja `Justfile`-tiedostossa.
 
@@ -86,7 +90,7 @@ Opintotietointegraatioiden testihenkilöt annetaan `EXTERNAL_INTEGRATION_<PALVEL
 
 `<PALVELU>` on `PEPPI_OULU`, `PEPPI_TURKU`, `PEPPI_UEF`, `SISU_HY` tai `SISU_TRE`. Yliopisto ja palvelukohtainen `assert-erikoisala-tunniste-list`-sopimus tarkistetaan aina, vaikka valinnaisia tarkistuspisteitä ei olisi määritetty.
 
-Arkistoinnin ulkoiset testit luovat oikeita testiaineistoja Helsingin Siiloon ja Tampereen Louheen. Tapaus- ja tiedostonimet sisältävät `CODEBUILD_BUILD_ID`:stä muodostetun korrelaatiotunnisteen, jotta lähetykset voidaan jäljittää.
+Yliopistojen arkistojen testiyhteydet ja erilliset testikomennot löytyvät [arkistoinnin testausohjeesta](documentation/asynkroninen-arkistointi.md#testaus).
 
 ### Koodin laadun analysointi
 
