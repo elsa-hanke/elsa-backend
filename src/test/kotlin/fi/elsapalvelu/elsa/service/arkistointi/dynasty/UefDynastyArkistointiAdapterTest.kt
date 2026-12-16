@@ -68,8 +68,8 @@ class UefDynastyArkistointiAdapterTest {
         assertThat(listOf(summary, attachments, license)).allSatisfy { assertThat(it.has("languageId")).isFalse() }
         assertThat(attachments["title"].asText()).isEqualTo("Valmistumisen yhteenvedon liitteet Maija Meikäläinen 31.10.2026")
         assertThat(license["title"].asText()).isEqualTo("Laillistustodistus Maija Meikäläinen")
-        assertThat(attachments.has("AD")).isFalse()
-        assertThat(license["AD"]).isEqualTo(mapper.readTree("""{"UEFlaillistamispaiva":"2019-01-01"}"""))
+        assertThat(attachments["AD"]).isEqualTo(summary["AD"])
+        assertThat(license["AD"]).isEqualTo(summary["AD"])
     }
 
     @ParameterizedTest
@@ -144,8 +144,12 @@ class UefDynastyArkistointiAdapterTest {
             assertThat(it["DeliveryType"].asText()).isEqualTo("M")
             assertThat(it["schemaId"].asText()).isEqualTo("document-schema")
             assertThat(it.fieldNames().asSequence().toList())
-                .isSubsetOf(listOf("title", "schemaId", "AD", "DeliveryType", "state"))
+                .containsExactlyInAnyOrder("title", "schemaId", "AD", "DeliveryType", "state")
         }
+        val (summary, attachments, license) = documents.map { it["AD"] }
+        assertThat(summary["UEFtutkintoasetus"].asText()).isEqualTo("Confirmed regulation")
+        assertThat(attachments).isEqualTo(summary)
+        assertThat(license).isEqualTo(summary)
     }
 
     private fun specialtyType(prefix: String): ErikoisalaTyyppi =
