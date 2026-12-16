@@ -43,6 +43,18 @@
     {
       "title": "Valmistumisen yhteenvedon liitteet Maija Meikäläinen 31.10.2026",
       "schemaId": "document-schema",
+      "AD": {
+        "UEFetunimi": "Maija",
+        "UEFsukunimi": "Meikäläinen",
+        "UEFtiedekunta": "Terveystieteiden tiedekunta",
+        "UEFkoulutusohjelma": "Erikoishammaslääkärikoulutus",
+        "UEFpaaaine": "Akuuttilääketiede",
+        "UEFsyntymaaika": "1980-01-01",
+        "UEFalkamispaiva": "2020-01-01",
+        "UEFvalmistumispaiva": "2026-10-31",
+        "UEFtutkintoasetus": "Confirmed regulation",
+        "UEFlaillistamispaiva": "2019-01-01"
+      },
       "state": 3,
       "DeliveryType": "M"
     },
@@ -50,6 +62,15 @@
       "title": "Laillistustodistus Maija Meikäläinen",
       "schemaId": "document-schema",
       "AD": {
+        "UEFetunimi": "Maija",
+        "UEFsukunimi": "Meikäläinen",
+        "UEFtiedekunta": "Terveystieteiden tiedekunta",
+        "UEFkoulutusohjelma": "Erikoishammaslääkärikoulutus",
+        "UEFpaaaine": "Akuuttilääketiede",
+        "UEFsyntymaaika": "1980-01-01",
+        "UEFalkamispaiva": "2020-01-01",
+        "UEFvalmistumispaiva": "2026-10-31",
+        "UEFtutkintoasetus": "Confirmed regulation",
         "UEFlaillistamispaiva": "2019-01-01"
       },
       "state": 3,

@@ -1,0 +1,69 @@
+name: Nightly Tests
+
+# Runs tests marked with @NightlyTest (./gradlew nightlyTests) once a night instead of on every commit,
+# e.g. external archive tests that store real packages in a university test archive.
+# Scheduled runs always test the latest commit of the default branch (main).
+on:
+  schedule:
+    - cron: '0 2 * * *' # Every night at 02:00 UTC, after the nightly changelog update
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: nightly-tests-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  nightly-tests:
+    name: nightly tests (CodeBuild)
+    runs-on: ubuntu-latest
+    environment: Development
+
+    steps:
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::${{ secrets.ACCOUNT_ID }}:role/GithubActionsRole
+          aws-region: eu-west-1
+
+      - name: Trigger CodeBuild nightly tests
+        run: |
+          set -euo pipefail
+
+          BUILD_ID=$(aws codebuild start-build \
+            --project-name elsa-external-integration-tests \
+            --source-version "${{ github.sha }}" \
+            --environment-variables-override "name=GRADLE_TEST_TASK,value=nightlyTests,type=PLAINTEXT" \
+            --query 'build.id' \
+            --output text)
+
+          echo "Started CodeBuild build: $BUILD_ID"
+
+          while true; do
+            STATUS=$(aws codebuild batch-get-builds \
+              --ids "$BUILD_ID" \
+              --query 'builds[0].buildStatus' \
+              --output text)
+
+            echo "CodeBuild status: $STATUS"
+
+            case "$STATUS" in
+              SUCCEEDED)
+                exit 0
+                ;;
+              FAILED|FAULT|STOPPED|TIMED_OUT)
+                LOGS_URL=$(aws codebuild batch-get-builds \
+                  --ids "$BUILD_ID" \
+                  --query 'builds[0].logs.deepLink' \
+                  --output text)
+                echo "CodeBuild build failed with status: $STATUS"
+                echo "CodeBuild logs: $LOGS_URL"
+                exit 1
+                ;;
+            esac
+
+            sleep 15
+          done
