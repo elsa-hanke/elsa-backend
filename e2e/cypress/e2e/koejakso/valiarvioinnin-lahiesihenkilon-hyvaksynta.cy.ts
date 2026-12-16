@@ -12,7 +12,9 @@ const EDISTYMINEN = 'Edistyminen on ollut sovittujen osaamistavoitteiden mukaist
 const KATEGORIAT =
   'Keskustelu ja mahdolliset toimenpiteet ovat tarpeen ennen koejakson hyväksymistä, liittyen:'
 const VAHVUUDET = 'E2E: Erikoistuja kohtaa potilaat rauhallisesti ja kuuntelee huolellisesti.'
+const VAHVUUDET_HTML = `<p>${VAHVUUDET}</p>`
 const KEHITTAMISTOIMENPITEET = 'E2E: Sovittiin viikoittaisesta ohjauskeskustelusta.'
+const KEHITTAMISTOIMENPITEET_HTML = `<p>${KEHITTAMISTOIMENPITEET}</p>`
 const MUU_KATEGORIA = 'E2E: Ajankäytön suunnittelu vastaanotolla'
 const ESIHENKILO_NIMI = 'Tessa Testilä'
 
@@ -81,8 +83,8 @@ const arviot: { nimi: string; arvio: ArvionSisalto }[] = [
       edistyminenTavoitteidenMukaista: true,
       kehittamistoimenpideKategoriat: [],
       muuKategoria: null,
-      vahvuudet: VAHVUUDET,
-      kehittamistoimenpiteet: KEHITTAMISTOIMENPITEET
+      vahvuudet: VAHVUUDET_HTML,
+      kehittamistoimenpiteet: KEHITTAMISTOIMENPITEET_HTML
     }
   },
   {
@@ -91,8 +93,8 @@ const arviot: { nimi: string; arvio: ArvionSisalto }[] = [
       edistyminenTavoitteidenMukaista: false,
       kehittamistoimenpideKategoriat: ['TYOSSASUORIUTUMINEN', 'MUU'],
       muuKategoria: MUU_KATEGORIA,
-      vahvuudet: VAHVUUDET,
-      kehittamistoimenpiteet: KEHITTAMISTOIMENPITEET
+      vahvuudet: VAHVUUDET_HTML,
+      kehittamistoimenpiteet: KEHITTAMISTOIMENPITEET_HTML
     }
   }
 ]

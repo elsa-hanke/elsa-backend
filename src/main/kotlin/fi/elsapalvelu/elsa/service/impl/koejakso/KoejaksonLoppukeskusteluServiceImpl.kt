@@ -271,8 +271,10 @@ class KoejaksonLoppukeskusteluServiceImpl(
             result.kehittamistoimenpideKategoriat =
                 it.get().kehittamistoimenpideKategoriat?.toList()
             result.muuKategoria = it.get().muuKategoria
-            result.vahvuudet = it.get().vahvuudet
-            result.kehittamistoimenpiteet = it.get().kehittamistoimenpiteet
+            result.vahvuudet = RichTextHtmlSanitizer.sanitize(it.get().vahvuudet)
+                ?.takeIf(RichTextHtmlSanitizer::hasText)
+            result.kehittamistoimenpiteet = RichTextHtmlSanitizer.sanitize(it.get().kehittamistoimenpiteet)
+                ?.takeIf(RichTextHtmlSanitizer::hasText)
         }
         if (result.edistyminenTavoitteidenMukaista == false) {
             result.kehittamistoimenpiteetRiittavat =

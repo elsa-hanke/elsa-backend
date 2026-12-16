@@ -151,11 +151,12 @@ describe('Seurantajakson luonti', () => {
 
     omaArviointiEditor().find('p')
       .type('E2E oma arviointi seurantajaksolta.')
-    cy.contains('label', 'Lisähuomioita').parent().find('textarea').type(lisahuomioita)
-    cy.contains('label', 'Seuraavan jakson tavoitteet')
-      .parent()
-      .find('textarea')
-      .type(seuraavanJaksonTavoitteet)
+    const notesFrame = cy.contains('label', 'Lisähuomioita')
+      .closest('.form-group').find<HTMLIFrameElement>('iframe.tox-edit-area__iframe')
+    editorBody('', notesFrame).find('p').type(lisahuomioita)
+    const goalsFrame = cy.contains('label', 'Seuraavan jakson tavoitteet')
+      .closest('.form-group').find<HTMLIFrameElement>('iframe.tox-edit-area__iframe')
+    editorBody('', goalsFrame).find('p').type(seuraavanJaksonTavoitteet)
     cy.contains('label', 'Kouluttaja').parent().find('.multiselect').click()
     cy.get('.multiselect--active .multiselect__option')
       .contains(KOULUTTAJA_NIMI)
@@ -169,8 +170,8 @@ describe('Seurantajakson luonti', () => {
         alkamispaiva: '2025-01-01',
         paattymispaiva: '2025-06-30',
         omaArviointi: '<p>E2E oma arviointi seurantajaksolta.</p>',
-        lisahuomioita,
-        seuraavanJaksonTavoitteet,
+        lisahuomioita: `<p>${lisahuomioita}</p>`,
+        seuraavanJaksonTavoitteet: `<p>${seuraavanJaksonTavoitteet}</p>`,
       })
       expect(Number(request.body.kouluttaja.id)).to.eq(Number(Cypress.expose('kouluttajaId')))
       expect(response?.statusCode).to.eq(201)
@@ -196,7 +197,10 @@ describe('Seurantajakson luonti', () => {
         url: `/api/erikoistuva-laakari/seurantakeskustelut/seurantajakso/${seurantajaksoId}`,
       }).then(({ status, body }) => {
         expect(status).to.eq(200)
-        expect(body).to.include({ lisahuomioita, seuraavanJaksonTavoitteet })
+        expect(body).to.include({
+          lisahuomioita: `<p>${lisahuomioita}</p>`,
+          seuraavanJaksonTavoitteet: `<p>${seuraavanJaksonTavoitteet}</p>`,
+        })
         expect(body.tila).to.eq('ODOTTAA_ARVIOINTIA_JA_YHTEISIA_MERKINTOJA')
       })
 

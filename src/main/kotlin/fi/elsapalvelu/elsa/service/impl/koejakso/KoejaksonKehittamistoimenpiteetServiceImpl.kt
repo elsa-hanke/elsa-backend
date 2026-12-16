@@ -13,6 +13,7 @@ import fi.elsapalvelu.elsa.repository.koejakso.KoejaksonKehittamistoimenpiteetRe
 import fi.elsapalvelu.elsa.repository.koejakso.KoejaksonValiarviointiRepository
 import fi.elsapalvelu.elsa.repository.kayttaja.OpintooikeusRepository
 import fi.elsapalvelu.elsa.security.VASTUUHENKILO
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.koejakso.KoejaksonKehittamistoimenpiteetService
 import fi.elsapalvelu.elsa.service.kayttaja.KouluttajavaltuutusService
 import fi.elsapalvelu.elsa.service.kayttaja.MailProperty
@@ -253,7 +254,8 @@ class KoejaksonKehittamistoimenpiteetServiceImpl(
                 koejaksonValiarviointiRepository.findByOpintooikeusId(opintooikeusId).let {
                     kehittamistoimenpiteetDto.get().apply {
                         this.kehittamistoimenpiteetKuvaus =
-                            if (it.isPresent) it.get().kehittamistoimenpiteet else null
+                            RichTextHtmlSanitizer.sanitize(it.orElse(null)?.kehittamistoimenpiteet)
+                                ?.takeIf(RichTextHtmlSanitizer::hasText)
                         this.kehittamistoimenpideKategoriat =
                             if (it.isPresent) it.get().kehittamistoimenpideKategoriat?.toList() else null
                         this.muuKategoria = if (it.isPresent) it.get().muuKategoria else null

@@ -108,13 +108,13 @@
           <b-row>
             <b-col v-if="loppukeskustelu.vahvuudet">
               <h5>{{ $t('vahvuudet') }}</h5>
-              <p>{{ loppukeskustelu.vahvuudet }}</p>
+              <rich-text-content class="text-break" :html="loppukeskustelu.vahvuudet" />
             </b-col>
           </b-row>
           <b-row>
             <b-col v-if="loppukeskustelu.kehittamistoimenpiteet">
               <h5>{{ $t('selvitys-kehittamistoimenpiteista') }}</h5>
-              <p>{{ loppukeskustelu.kehittamistoimenpiteet }}</p>
+              <rich-text-content class="text-break" :html="loppukeskustelu.kehittamistoimenpiteet" />
             </b-col>
           </b-row>
           <hr />

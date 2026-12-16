@@ -37,6 +37,10 @@ interface SeurantajaksoMapper :
     @AfterMapping
     fun sanitizeRichText(@MappingTarget dto: SeurantajaksoDTO) {
         dto.omaArviointi = RichTextHtmlSanitizer.sanitize(dto.omaArviointi)
+        dto.lisahuomioita = RichTextHtmlSanitizer.sanitize(dto.lisahuomioita)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
+        dto.seuraavanJaksonTavoitteet = RichTextHtmlSanitizer.sanitize(dto.seuraavanJaksonTavoitteet)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
         dto.kouluttajanArvio = RichTextHtmlSanitizer.sanitize(dto.kouluttajanArvio)
         dto.erikoisalanTyoskentelyvalmiudet = RichTextHtmlSanitizer.sanitize(dto.erikoisalanTyoskentelyvalmiudet)
             ?.takeIf(RichTextHtmlSanitizer::hasText)
@@ -46,6 +50,8 @@ interface SeurantajaksoMapper :
 
     // The service assigns sanitized rich text after checking the caller's role.
     @Mapping(target = "omaArviointi", ignore = true)
+    @Mapping(target = "lisahuomioita", ignore = true)
+    @Mapping(target = "seuraavanJaksonTavoitteet", ignore = true)
     @Mapping(target = "kouluttajanArvio", ignore = true)
     @Mapping(target = "erikoisalanTyoskentelyvalmiudet", ignore = true)
     @Mapping(target = "jatkotoimetJaRaportointi", ignore = true)

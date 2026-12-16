@@ -456,10 +456,10 @@
       </elsa-form-group>
       <elsa-form-group :label="$t('lisahuomioita')">
         <template #default="{ uid }">
-          <b-form-textarea
+          <elsa-text-editor
             :id="uid"
             v-model="form.lisahuomioita"
-            rows="3"
+            restricted-rich-text
             @input="$emit('skipRouteExitConfirm', false)"
           />
         </template>
@@ -471,10 +471,10 @@
       </elsa-form-group>
       <elsa-form-group :label="$t('seuraavan-jakson-tavoitteet')">
         <template #default="{ uid }">
-          <b-form-textarea
+          <elsa-text-editor
             :id="uid"
             v-model="form.seuraavanJaksonTavoitteet"
-            rows="3"
+            restricted-rich-text
             @input="$emit('skipRouteExitConfirm', false)"
           />
         </template>
@@ -496,7 +496,7 @@
       </elsa-form-group>
       <elsa-form-group v-if="form.lisahuomioita != null" :label="$t('lisahuomioita')">
         <template #default="{ uid }">
-          <div :id="uid">{{ form.lisahuomioita }}</div>
+          <rich-text-content :id="uid" class="text-break" :html="form.lisahuomioita" />
         </template>
       </elsa-form-group>
       <elsa-form-group
@@ -504,7 +504,7 @@
         :label="$t('seuraavan-jakson-tavoitteet')"
       >
         <template #default="{ uid }">
-          <div :id="uid">{{ form.seuraavanJaksonTavoitteet }}</div>
+          <rich-text-content :id="uid" class="text-break" :html="form.seuraavanJaksonTavoitteet" />
         </template>
       </elsa-form-group>
     </div>

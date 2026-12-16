@@ -267,13 +267,19 @@
           <b-row v-if="vastuuhenkilonArvio.valiarviointi.vahvuudet">
             <b-col>
               <h5>{{ $t('vahvuudet') }}</h5>
-              <p>{{ vastuuhenkilonArvio.valiarviointi.vahvuudet }}</p>
+              <rich-text-content
+                class="text-break"
+                :html="vastuuhenkilonArvio.valiarviointi.vahvuudet"
+              />
             </b-col>
           </b-row>
           <b-row v-if="vastuuhenkilonArvio.valiarviointi.kehittamistoimenpiteet">
             <b-col>
               <h5>{{ $t('selvitys-kehittamistoimenpiteista') }}</h5>
-              <p>{{ vastuuhenkilonArvio.valiarviointi.kehittamistoimenpiteet }}</p>
+              <rich-text-content
+                class="text-break"
+                :html="vastuuhenkilonArvio.valiarviointi.kehittamistoimenpiteet"
+              />
             </b-col>
           </b-row>
           <b-row>

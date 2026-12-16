@@ -88,13 +88,18 @@ class PdfRealTemplateGenerationTest {
     }
 
     @Test
-    fun `follow-up PDF renders self-assessment tables and literal symbols`() {
+    fun `follow-up PDF renders formatting in the trainee's notes and goals`() {
         val template = "pdf/erikoistujantiedot/seurantajakso.html"
         val html = "<p><strong>Oma arvio &amp; palaute</strong><br />Seuraava rivi</p>" +
             "<table><tbody><tr><td>Osaaminen</td><td>Ohjatusti</td></tr></tbody></table>"
+        val notes = "<p><em>Lisähuomio &amp; ehdotus</em><br /><br />Jatketaan :)</p>"
+        val goals = "<p><strong>Tavoitteet &amp; suunnitelma</strong><br />◦ Harjoittelu</p>"
         val context = PdfTemplateTestFixture("Seurantajakso").context(template).apply {
             val followUp = getVariable("seurantajakso") as Map<*, *>
-            setVariable("seurantajakso", followUp + ("omaArviointi" to html))
+            setVariable(
+                "seurantajakso",
+                followUp + mapOf("omaArviointi" to html, "lisahuomioita" to notes, "seuraavanJaksonTavoitteet" to goals)
+            )
         }
         val output = ByteArrayOutputStream()
         service.luoPdf(template, context, output)
@@ -102,9 +107,11 @@ class PdfRealTemplateGenerationTest {
         Loader.loadPDF(output.toByteArray()).use { document ->
             val extracted = PDFTextStripper().getText(document)
             assertThat(extracted.lines().map(String::trim)).containsSubsequence("Oma arvio & palaute", "Seuraava rivi")
+            assertThat(extracted.lines().map(String::trim)).containsSubsequence("Lisähuomio & ehdotus", "Jatketaan :)")
+            assertThat(extracted.lines().map(String::trim)).containsSubsequence("Tavoitteet & suunnitelma", "◦ Harjoittelu")
             assertThat(extracted).contains("Osaaminen", "Ohjatusti").doesNotContain("<strong>", "<table>", "&amp;")
         }
-        assertThat(engine.process(template, context)).contains(html)
+        assertThat(engine.process(template, context)).contains(html, notes, goals)
     }
 
     @Test

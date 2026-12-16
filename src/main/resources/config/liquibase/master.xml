@@ -306,5 +306,9 @@
     <include file="config/liquibase/changelog/20261214135500_migrate_seurantajakso_erikoisalan_tyoskentelyvalmiudet_to_html.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261214142900_migrate_seurantajakso_jatkotoimet_ja_raportointi_to_html.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261214191000_migrate_seurantajakso_oma_arviointi_to_html.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261216105000_migrate_seurantajakso_lisahuomioita_to_html.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261216112600_migrate_seurantajakso_seuraavan_jakson_tavoitteet_to_html.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261216115200_migrate_koejakson_valiarviointi_vahvuudet_to_html.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261216121000_migrate_koejakson_valiarviointi_kehittamistoimenpiteet_to_html.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>
 <!-- @formatter:on -->

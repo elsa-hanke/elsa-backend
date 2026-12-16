@@ -94,8 +94,8 @@ class KoejaksonValiarviointiPdfTextValidationTest {
 
     private fun unsupportedEntity(field: String) = KoejaksonValiarviointi().apply {
         when (field) {
-            "vahvuudet" -> vahvuudet = "Teksti 💗"
-            "selvitys-kehittamistoimenpiteista" -> kehittamistoimenpiteet = "Teksti 💗"
+            "vahvuudet" -> vahvuudet = "<p><strong>Teksti</strong> &#x1F497;</p>"
+            "selvitys-kehittamistoimenpiteista" -> kehittamistoimenpiteet = "<p><strong>Teksti</strong> &#x1F497;</p>"
             "muu" -> muuKategoria = "Teksti 💗"
         }
     }

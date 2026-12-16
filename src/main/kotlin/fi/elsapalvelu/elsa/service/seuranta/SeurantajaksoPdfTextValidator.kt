@@ -12,12 +12,14 @@ class SeurantajaksoPdfTextValidator(
         validate(
             seurantajakso,
             fields = listOf(
-                "lisahuomioita" to seurantajakso.lisahuomioita,
-                "seuraavan-jakson-tavoitteet" to seurantajakso.seuraavanJaksonTavoitteet,
                 "yhteiset-merkinnat-keskustelusta-ja-jatkosuunnitelmista" to
                     seurantajakso.seurantakeskustelunYhteisetMerkinnat
             ),
-            htmlFields = listOf("oma-arviointi-seurantajaksolta" to seurantajakso.omaArviointi)
+            htmlFields = listOf(
+                "oma-arviointi-seurantajaksolta" to seurantajakso.omaArviointi,
+                "lisahuomioita" to seurantajakso.lisahuomioita,
+                "seuraavan-jakson-tavoitteet" to seurantajakso.seuraavanJaksonTavoitteet
+            )
         )
     }
 

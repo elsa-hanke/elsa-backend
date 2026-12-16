@@ -82,7 +82,9 @@
         <th scope="row" class="align-middle font-weight-500 pr-3">
           {{ $t('kehittamistoimenpiteet-otsikko') }}
         </th>
-        <td class="pl-6">{{ kehittamistoimenpiteet }}</td>
+        <td class="pl-6">
+          <rich-text-content class="text-break" :html="kehittamistoimenpiteet" />
+        </td>
       </tr>
     </table>
   </div>
@@ -94,12 +96,14 @@
   import { Prop } from 'vue-property-decorator'
 
   import ElsaButton from '@/components/button/button.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import UserAvatar from '@/components/user-avatar/user-avatar.vue'
   import { saveBlob } from '@/utils/blobs'
 
   @Component({
     components: {
       UserAvatar,
+      RichTextContent,
       ElsaButton
     }
   })

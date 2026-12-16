@@ -162,18 +162,17 @@
               <div v-if="!editable">
                 <div v-if="valiarviointi.vahvuudet">
                   <h5>{{ $t('vahvuudet') }}</h5>
-                  <p v-if="!editable">{{ valiarviointi.vahvuudet }}</p>
+                  <rich-text-content class="text-break" :html="valiarviointi.vahvuudet" />
                 </div>
               </div>
               <elsa-form-group v-else :label="$t('vahvuudet')">
                 <template #default="{ uid }">
-                  <b-form-textarea
+                  <elsa-text-editor
                     :id="uid"
                     v-model="valiarviointi.vahvuudet"
-                    rows="7"
-                    class="textarea-min-height"
+                    restricted-rich-text
                     @input="$emit('skipRouteExitConfirm', false)"
-                  ></b-form-textarea>
+                  />
                   <b-form-invalid-feedback :id="`${uid}-feedback`">
                     {{ $t('pakollinen-tieto') }}
                   </b-form-invalid-feedback>
@@ -186,18 +185,17 @@
               <div v-if="!editable">
                 <div v-if="valiarviointi.kehittamistoimenpiteet">
                   <h5>{{ $t('selvitys-kehittamistoimenpiteista') }}</h5>
-                  <p v-if="!editable">{{ valiarviointi.kehittamistoimenpiteet }}</p>
+                  <rich-text-content class="text-break" :html="valiarviointi.kehittamistoimenpiteet" />
                 </div>
               </div>
               <elsa-form-group v-else :label="$t('selvitys-kehittamistoimenpiteista')">
                 <template #default="{ uid }">
-                  <b-form-textarea
+                  <elsa-text-editor
                     :id="uid"
                     v-model="valiarviointi.kehittamistoimenpiteet"
-                    rows="7"
-                    class="textarea-min-height"
+                    restricted-rich-text
                     @input="$emit('skipRouteExitConfirm', false)"
-                  ></b-form-textarea>
+                  />
                   <b-form-invalid-feedback :id="`${uid}-feedback`">
                     {{ $t('pakollinen-tieto') }}
                   </b-form-invalid-feedback>
@@ -307,6 +305,7 @@
   import ElsaConfirmationModal from '@/components/modal/confirmation-modal.vue'
   import ElsaReturnToSenderModal from '@/components/modal/return-to-sender-modal.vue'
   import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
+  import ElsaTextEditor from '@/components/text-editor/text-editor.vue'
   import store from '@/store'
   import {
     ValiarviointiLomake,
@@ -324,6 +323,7 @@
   @Component({
     components: {
       RichTextContent,
+      ElsaTextEditor,
       ErikoistuvaDetails,
       ElsaFormGroup,
       ElsaFormError,
@@ -584,10 +584,6 @@
 
 <style lang="scss" scoped>
   ::v-deep {
-    .textarea-min-height {
-      min-height: 100px;
-    }
-
     .custom-control.custom-checkbox {
       padding-top: 0.25rem;
       padding-bottom: 0.25rem;

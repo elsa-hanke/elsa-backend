@@ -67,11 +67,13 @@ class SeurantajaksoServiceImpl(
         seurantajaksoDTO: SeurantajaksoDTO,
         opintooikeusId: Long
     ): SeurantajaksoDTO? {
-        val omaArviointi = validatedOmaArviointi(seurantajaksoDTO)
+        val arvio = validatedErikoistujanKentat(seurantajaksoDTO)
 
         opintooikeusRepository.findByIdOrNull(opintooikeusId)?.let { opintooikeus ->
             var seurantajakso = seurantajaksoMapper.toEntity(seurantajaksoDTO)
-            seurantajakso.omaArviointi = omaArviointi
+            seurantajakso.omaArviointi = arvio.omaArviointi
+            seurantajakso.lisahuomioita = arvio.lisahuomioita
+            seurantajakso.seuraavanJaksonTavoitteet = arvio.seuraavanJaksonTavoitteet
             seurantajakso.opintooikeus = opintooikeus
             seurantajakso = seurantajaksoRepository.save(seurantajakso)
 
@@ -125,9 +127,10 @@ class SeurantajaksoServiceImpl(
 
         if (seurantajakso.opintooikeus?.erikoistuvaLaakari?.kayttaja?.user?.id == userId
             && (seurantajakso.seurantakeskustelunYhteisetMerkinnat == null || seurantajakso.korjausehdotus != null)) {
-            seurantajakso.omaArviointi = validatedOmaArviointi(seurantajaksoDTO)
-            seurantajakso.lisahuomioita = updatedSeurantajakso.lisahuomioita
-            seurantajakso.seuraavanJaksonTavoitteet = updatedSeurantajakso.seuraavanJaksonTavoitteet
+            val arvio = validatedErikoistujanKentat(seurantajaksoDTO)
+            seurantajakso.omaArviointi = arvio.omaArviointi
+            seurantajakso.lisahuomioita = arvio.lisahuomioita
+            seurantajakso.seuraavanJaksonTavoitteet = arvio.seuraavanJaksonTavoitteet
             seurantajakso.seurantakeskustelunYhteisetMerkinnat = updatedSeurantajakso.seurantakeskustelunYhteisetMerkinnat
             seurantajakso.seuraavanKeskustelunAjankohta = updatedSeurantajakso.seuraavanKeskustelunAjankohta
             seurantajakso.korjausehdotus = null
@@ -184,16 +187,23 @@ class SeurantajaksoServiceImpl(
         return seurantajaksoMapper.toDto(seurantajakso)
     }
 
-    private fun validatedOmaArviointi(seurantajaksoDTO: SeurantajaksoDTO): String {
-        val html = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.omaArviointi)
+    private fun validatedErikoistujanKentat(seurantajaksoDTO: SeurantajaksoDTO): SeurantajaksoDTO {
+        val omaArviointi = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.omaArviointi)
             ?.takeIf(RichTextHtmlSanitizer::hasText)
             ?: throw BadRequestAlertException(
                 "Oma arviointi seurantajaksolta on pakollinen.",
                 "seurantajakso",
                 "dataillegal.oma-arviointi-pakollinen"
             )
-        seurantajaksoPdfTextValidator.validateErikoistujanKentat(seurantajaksoDTO.copy(omaArviointi = html))
-        return html
+        val arvio = seurantajaksoDTO.copy(
+            omaArviointi = omaArviointi,
+            lisahuomioita = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.lisahuomioita)
+                ?.takeIf(RichTextHtmlSanitizer::hasText),
+            seuraavanJaksonTavoitteet = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.seuraavanJaksonTavoitteet)
+                ?.takeIf(RichTextHtmlSanitizer::hasText)
+        )
+        seurantajaksoPdfTextValidator.validateErikoistujanKentat(arvio)
+        return arvio
     }
 
     private fun validatedKouluttajanKentat(seurantajaksoDTO: SeurantajaksoDTO): SeurantajaksoDTO {
