@@ -1,5 +1,6 @@
 package fi.elsapalvelu.elsa.service.pdf
 
+import org.springframework.web.util.HtmlUtils
 import org.thymeleaf.context.Context
 import java.time.LocalDate
 import java.time.Period
@@ -10,7 +11,8 @@ class PdfTemplateTestFixture(
     private val text: String,
     otherLearningObjectives: String = "<p>Potilastyö</p>",
     procedureDetails: String = text,
-    private val diaryReflection: String = text
+    private val diaryReflection: String = text,
+    private val expiredCreditsExplanation: String = HtmlUtils.htmlEscape(text)
 ) {
     private val date = LocalDate.of(2026, 10, 1)
     private val person = model(
@@ -158,7 +160,7 @@ class PdfTemplateTestFixture(
         "vastuuhenkiloOsaamisenArvioijaKuittausaika" to date, "vastuuhenkiloHyvaksyjaNimi" to "Ääkkönen",
         "vastuuhenkiloHyvaksyjaNimike" to "Lääkäri", "vastuuhenkiloHyvaksyjaKuittausaika" to date,
         "virkailijaNimi" to "Ääkkönen", "virkailijanKuittausaika" to date, "virkailijanSaate" to text,
-        "selvitysVanhentuneistaSuorituksista" to text
+        "selvitysVanhentuneistaSuorituksista" to expiredCreditsExplanation
     )
 
     private fun inspection() = model(

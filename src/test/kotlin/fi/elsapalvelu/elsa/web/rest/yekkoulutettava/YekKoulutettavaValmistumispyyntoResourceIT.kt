@@ -22,6 +22,7 @@ import org.springframework.security.saml2.provider.service.authentication.Saml2A
 import org.springframework.security.test.context.TestSecurityContextHolder
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -70,15 +71,19 @@ class YekKoulutettavaValmistumispyyntoResourceIT {
         val valmistumispyynto = Valmistumispyynto(
             opintooikeus = opintooikeus,
             erikoistujanKuittausaika = LocalDate.now(),
-            selvitysVanhentuneistaSuorituksista = ORIGINAL_EXPLANATION
+            selvitysVanhentuneistaSuorituksista = ORIGINAL_EXPLANATION + "<script>ignored</script>"
         )
         em.persist(valmistumispyynto)
         em.flush()
 
+        mockMvc.perform(get(VALMISTUMISPYYNTO_ENDPOINT))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.selvitysVanhentuneistaSuorituksista").value(ORIGINAL_EXPLANATION))
+
         mockMvc.perform(
             multipart(VALMISTUMISPYYNTO_ENDPOINT)
                 .with { request -> request.method = "PUT"; request }
-                .param("selvitysVanhentuneistaSuorituksista", UPDATED_EXPLANATION)
+                .param("selvitysVanhentuneistaSuorituksista", UPDATED_EXPLANATION + "<script>ignored</script>")
                 .with(csrf())
         ).andExpect(status().isOk)
 
@@ -135,8 +140,8 @@ class YekKoulutettavaValmistumispyyntoResourceIT {
 
     companion object {
         private const val VALMISTUMISPYYNTO_ENDPOINT = "/api/yek-koulutettava/valmistumispyynto"
-        private const val ORIGINAL_EXPLANATION = "original explanation"
-        private const val UPDATED_EXPLANATION = "updated explanation"
+        private const val ORIGINAL_EXPLANATION = "<p><strong>Alkuperäinen selvitys</strong><br />Perustelut</p>"
+        private const val UPDATED_EXPLANATION = "<p><em>Päivitetty selvitys</em><br />Perustelut &amp; vertailu</p>"
         private const val YEK_VALMISTUMISPYYNTO_ENTITY_NAME = "valmistumispyyntö"
     }
 }

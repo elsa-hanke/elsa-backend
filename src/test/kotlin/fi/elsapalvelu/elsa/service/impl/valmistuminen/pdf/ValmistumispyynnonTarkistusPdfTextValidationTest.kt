@@ -28,7 +28,7 @@ class ValmistumispyynnonTarkistusPdfTextValidationTest {
     @Test
     fun `rejects unsupported text in the explanation for expired studies`() {
         val error = assertFailsWith<UnsupportedPdfCharactersException> {
-            service.validateValmistumispyyntoPdfText(UusiValmistumispyyntoDTO(selvitysVanhentuneistaSuorituksista = "💗"))
+            service.validateValmistumispyyntoPdfText(UusiValmistumispyyntoDTO(selvitysVanhentuneistaSuorituksista = "<p>&#x1F497;</p>"))
         }
         assertContext(error, "selvitys-vanhentuneista-suorituksista-otsikko", null)
     }

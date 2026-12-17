@@ -13,6 +13,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.context.support.ResourceBundleMessageSource
 import org.springframework.core.io.ClassPathResource
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver
@@ -67,6 +68,23 @@ class PdfRealTemplateGenerationTest {
         }
         assertThat(error.unsupportedCharacters).containsExactly("💗 (U+1F497)")
         assertThat(output.size()).isZero()
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["pdf/valmistumisenyhteenveto.html", "pdf/valmistumisenyhteenveto_yek.html"])
+    fun `graduation summary renders the expired credits explanation`(template: String) {
+        val html = "<p><strong>Työskentely &amp; suoritukset</strong><br />Perustelu &lt;10 vuotta</p>" +
+            "<table><tbody><tr><td>Aiempi jakso</td><td>Kuusi kuukautta</td></tr></tbody></table>"
+        val context = PdfTemplateTestFixture("Valmistuminen", expiredCreditsExplanation = html).context(template)
+        val output = ByteArrayOutputStream()
+        service.luoPdf(template, context, output)
+
+        Loader.loadPDF(output.toByteArray()).use { document ->
+            val extracted = PDFTextStripper().getText(document)
+            assertThat(extracted.lines().map(String::trim)).containsSubsequence("Työskentely & suoritukset", "Perustelu <10 vuotta")
+            assertThat(extracted).contains("Aiempi jakso", "Kuusi kuukautta").doesNotContain("<strong>", "<table>", "&amp;")
+        }
+        assertThat(engine.process(template, context)).contains(html)
     }
 
     @Test

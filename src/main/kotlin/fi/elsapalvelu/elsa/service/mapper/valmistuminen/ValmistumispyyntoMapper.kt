@@ -1,9 +1,12 @@
 package fi.elsapalvelu.elsa.service.mapper.valmistuminen
 
 import fi.elsapalvelu.elsa.domain.valmistuminen.Valmistumispyynto
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.dto.valmistuminen.ValmistumispyyntoDTO
+import org.mapstruct.AfterMapping
 import org.mapstruct.Mapper
 import org.mapstruct.Mapping
+import org.mapstruct.MappingTarget
 import org.mapstruct.Mappings
 import org.mapstruct.ReportingPolicy
 
@@ -59,4 +62,10 @@ interface ValmistumispyyntoMapper : EntityMapper<ValmistumispyyntoDTO, Valmistum
         Mapping(target = "erikoistujanTiedotAsiakirjaId", source = "erikoistujanTiedotAsiakirja.id")
     )
     override fun toDto(entity: Valmistumispyynto): ValmistumispyyntoDTO
+
+    @AfterMapping
+    fun sanitizeRichText(@MappingTarget dto: ValmistumispyyntoDTO) {
+        dto.selvitysVanhentuneistaSuorituksista = RichTextHtmlSanitizer.sanitize(dto.selvitysVanhentuneistaSuorituksista)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
+    }
 }

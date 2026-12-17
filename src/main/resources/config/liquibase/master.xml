@@ -310,5 +310,6 @@
     <include file="config/liquibase/changelog/20261216112600_migrate_seurantajakso_seuraavan_jakson_tavoitteet_to_html.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261216115200_migrate_koejakson_valiarviointi_vahvuudet_to_html.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261216121000_migrate_koejakson_valiarviointi_kehittamistoimenpiteet_to_html.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261217141600_migrate_valmistumispyynto_selvitys_vanhentuneista_suorituksista_to_html.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>
 <!-- @formatter:on -->

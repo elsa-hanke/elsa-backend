@@ -31,6 +31,9 @@ import fi.elsapalvelu.elsa.web.rest.helpers.*
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.NullSource
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
@@ -350,9 +353,11 @@ class ErikoistuvaLaakariValmistumispyyntoResourceIT {
         assertThat(valmistumispyynnotList).hasSize(valmistumispyyntoTableSizeBeforeCreate)
     }
 
-    @Test
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = ["<p>&nbsp;<br /></p><script>ignored</script>"])
     @Transactional
-    fun createValmistumispyyntoVanhentunutSuoritusExistsSelvitysNull() {
+    fun createValmistumispyyntoRejectsEmptyExplanation(explanation: String?) {
         initTestWithVoimassaolevatSuoritukset()
         initValmistumispyynnonHyvaksyjat()
 
@@ -360,7 +365,11 @@ class ErikoistuvaLaakariValmistumispyyntoResourceIT {
 
         val valmistumispyyntoTableSizeBeforeCreate = valmistumispyyntoRepository.findAll().size
 
-        restValmistumispyyntoMockMvc.perform(multipart("/api/erikoistuva-laakari/valmistumispyynto").with { it.method = "POST"; it }.with(csrf())).andExpect(status().isBadRequest)
+        val request = multipart("/api/erikoistuva-laakari/valmistumispyynto").with(csrf())
+        explanation?.let { request.param("selvitysVanhentuneistaSuorituksista", it) }
+        restValmistumispyyntoMockMvc.perform(request)
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.message").value("error.dataillegal.selvitys-vanhentuneista-suorituksista-vaaditaan"))
 
         val valmistumispyynnotList = valmistumispyyntoRepository.findAll()
         assertThat(valmistumispyynnotList).hasSize(valmistumispyyntoTableSizeBeforeCreate)
@@ -375,11 +384,13 @@ class ErikoistuvaLaakariValmistumispyyntoResourceIT {
         em.persist(OpintosuoritusHelper.createEntity(em, user, suorituspaiva = LocalDate.ofEpochDay(100L)))
 
         val valmistumispyyntoTableSizeBeforeCreate = valmistumispyyntoRepository.findAll().size
-        val selvitysVanhentuneistaSuorituksista = "selvitysVanhentuneistaSuorituksista"
+        val selvitysVanhentuneistaSuorituksista = "<p><strong>Aiempi suoritukseni</strong><br />Perustelut &amp; vertailu</p>"
 
         restValmistumispyyntoMockMvc.perform(
             multipart("/api/erikoistuva-laakari/valmistumispyynto").with { it.method = "POST"; it }
-                .param("selvitysVanhentuneistaSuorituksista", selvitysVanhentuneistaSuorituksista).with(csrf())).andExpect(status().isCreated)
+                .param("selvitysVanhentuneistaSuorituksista", selvitysVanhentuneistaSuorituksista + "<script>ignored</script>")
+                .with(csrf())
+        ).andExpect(status().isCreated).andExpect(jsonPath("$.selvitysVanhentuneistaSuorituksista").value(selvitysVanhentuneistaSuorituksista))
 
         val valmistumispyynnotList = valmistumispyyntoRepository.findAll()
         assertThat(valmistumispyynnotList).hasSize(valmistumispyyntoTableSizeBeforeCreate + 1)
@@ -419,12 +430,12 @@ class ErikoistuvaLaakariValmistumispyyntoResourceIT {
         em.persist(valmistumispyynto)
 
         val valmistumispyyntoTableSizeBeforeCreate = valmistumispyyntoRepository.findAll().size
-        val selvitysVanhentuneistaSuorituksistaUpdated = "selvitysVanhentuneistaSuorituksistaUpdated"
+        val selvitysVanhentuneistaSuorituksistaUpdated = "<p><em>Täydennetty selvitys</em><br />Uusi perustelu</p>"
 
         restValmistumispyyntoMockMvc.perform(
             multipart("/api/erikoistuva-laakari/valmistumispyynto")
                 .with { it.method = "PUT"; it }
-                .param("selvitysVanhentuneistaSuorituksista", selvitysVanhentuneistaSuorituksistaUpdated)
+                .param("selvitysVanhentuneistaSuorituksista", selvitysVanhentuneistaSuorituksistaUpdated + "<script>ignored</script>")
                 .with(csrf())
         ).andExpect(status().isOk)
 
