@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.2...HEAD)
+## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.3...HEAD)
 
 - add nightly external test workflow [`#865`](https://github.com/elsa-hanke/elsa-backend/pull/865)(16 December 2026)
 - ELSA-1315 kouluttajat-vastuuhenkilot api optimoinnit [`#857`](https://github.com/elsa-hanke/elsa-backend/pull/857)(7 December 2026)
@@ -15,6 +15,8 @@
 - detekt version bump [`#844`](https://github.com/elsa-hanke/elsa-backend/pull/844)(1 December 2026)
 - ELSAINSI-60 Käyttäjätilien yhdistämisen puutteellinen valtuutustarkastus mahdollistaa mielivaltaisen käyttäjätilin poistamisen [`#845`](https://github.com/elsa-hanke/elsa-backend/pull/845)(1 December 2026)
 - ELSA-1279 Erikoistujan tili ei näy [`#820`](https://github.com/elsa-hanke/elsa-backend/pull/820)(12 November 2026)
+
+## [v2.6.3](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.2...v2.6.3) - 17 December 2026
 
 ## [v2.6.2-1](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.1...v2.6.2-1) - 9 December 2026
 
