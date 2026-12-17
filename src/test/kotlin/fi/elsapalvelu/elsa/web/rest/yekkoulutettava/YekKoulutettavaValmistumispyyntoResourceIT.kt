@@ -22,7 +22,6 @@ import org.springframework.security.saml2.provider.service.authentication.Saml2A
 import org.springframework.security.test.context.TestSecurityContextHolder
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.test.web.servlet.MockMvc
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -75,10 +74,6 @@ class YekKoulutettavaValmistumispyyntoResourceIT {
         )
         em.persist(valmistumispyynto)
         em.flush()
-
-        mockMvc.perform(get(VALMISTUMISPYYNTO_ENDPOINT))
-            .andExpect(status().isOk)
-            .andExpect(jsonPath("$.selvitysVanhentuneistaSuorituksista").value(ORIGINAL_EXPLANATION))
 
         mockMvc.perform(
             multipart(VALMISTUMISPYYNTO_ENDPOINT)

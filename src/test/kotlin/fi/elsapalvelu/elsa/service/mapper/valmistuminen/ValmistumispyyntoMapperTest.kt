@@ -26,10 +26,12 @@ class ValmistumispyyntoMapperTest {
     @Test
     fun toDtoShouldMapNestedTraineeReviewersAndDocumentIds() {
         val entity = createValmistumispyynto()
+        entity.selvitysVanhentuneistaSuorituksista = "<p><strong>Perustelu</strong></p><script>ignored</script>"
 
         val dto = mapper.toDto(entity)
 
         assertThat(dto.id).isEqualTo(1L)
+        assertThat(dto.selvitysVanhentuneistaSuorituksista).isEqualTo("<p><strong>Perustelu</strong></p>")
         assertThat(dto.erikoistujanNimi).isEqualTo("Erika Erikoistuja")
         assertThat(dto.erikoistujanAvatar).containsExactly(1, 2, 3)
         assertThat(dto.erikoistujanOpiskelijatunnus).isEqualTo("student-123")
