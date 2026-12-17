@@ -47,7 +47,7 @@ class SeurantajaksoOmaArviointiMigrationIT {
         migrate()
 
         val expected = listOf("&nbsp;", "• First", "", "&nbsp;&nbsp;- Second", "12. Third", "o Fourth", "4) Fifth", "&nbsp;")
-        assertThat(selfAssessment(1)).isEqualTo(expected.joinToString("<br />", "<p>", "</p>"))
+        assertThat(omaArviointi(1)).isEqualTo(expected.joinToString("<br />", "<p>", "</p>"))
     }
 
     @Test
@@ -68,11 +68,11 @@ class SeurantajaksoOmaArviointiMigrationIT {
 
         roman[3] = "I. First heading"
         roman[13] = "II. Second heading"
-        assertThat(selfAssessment(154)).isEqualTo(roman.joinToString("<br />", "<p>", "</p>"))
-        assertThat(selfAssessment(2607)).isEqualTo(
+        assertThat(omaArviointi(154)).isEqualTo(roman.joinToString("<br />", "<p>", "</p>"))
+        assertThat(omaArviointi(2607)).isEqualTo(
             (firstLines + listOf("A. First", "B. Second", "C. Third")).joinToString("<br />", "<p>", "</p>")
         )
-        assertThat(selfAssessment(5755)).isEqualTo(
+        assertThat(omaArviointi(5755)).isEqualTo(
             (leading + "Text continues&nbsp;").joinToString("<br />", "<p>", "</p>")
         )
     }
@@ -86,7 +86,7 @@ class SeurantajaksoOmaArviointiMigrationIT {
 
         migrateReviewedFixtures(mapOf(4547L to lines.joinToString("\n")))
 
-        assertThat(selfAssessment(4547)).isEqualTo(
+        assertThat(omaArviointi(4547)).isEqualTo(
             "<p>Summary<br />&nbsp;</p>" +
                 "<table><tbody><tr><td>Task A &amp; B</td><td>1.1.25</td></tr>" +
                 "<tr><td>Task C</td><td>2.1.25</td></tr></tbody></table>" +
@@ -102,8 +102,8 @@ class SeurantajaksoOmaArviointiMigrationIT {
             mapOf(5365L to "Palaute😊 ", 5398L to "Havainto \uF0E0(seuranta)")
         )
 
-        assertThat(selfAssessment(5365)).isEqualTo("<p>Palaute:)&nbsp;</p>")
-        assertThat(selfAssessment(5398)).isEqualTo("<p>Havainto -&gt;(seuranta)</p>")
+        assertThat(omaArviointi(5365)).isEqualTo("<p>Palaute:)&nbsp;</p>")
+        assertThat(omaArviointi(5398)).isEqualTo("<p>Havainto -&gt;(seuranta)</p>")
     }
 
     @Test
@@ -122,10 +122,10 @@ class SeurantajaksoOmaArviointiMigrationIT {
         migrate()
         migrate()
 
-        assertThat(selfAssessment(2042)).isEqualTo("<p>A\u00a0B\u202fC &amp; D, &amp;amp; and &lt; 5 &gt; 3</p>")
-        assertThat(selfAssessment(6552)).isEqualTo(lines.joinToString("<br />", "<p>", "</p>"))
-        assertThat(selfAssessment(1)).isEmpty()
-        assertThat(selfAssessment(2)).isEqualTo(whitespace)
+        assertThat(omaArviointi(2042)).isEqualTo("<p>A\u00a0B\u202fC &amp; D, &amp;amp; and &lt; 5 &gt; 3</p>")
+        assertThat(omaArviointi(6552)).isEqualTo(lines.joinToString("<br />", "<p>", "</p>"))
+        assertThat(omaArviointi(1)).isEmpty()
+        assertThat(omaArviointi(2)).isEqualTo(whitespace)
         assertThat(jdbc.queryForObject("SELECT oma_arviointi FROM seurantajakso_audit", String::class.java))
             .isEqualTo(original)
         assertThat(jdbc.queryForObject("SELECT lisahuomioita FROM seurantajakso WHERE id = 2042", String::class.java))
@@ -148,7 +148,7 @@ class SeurantajaksoOmaArviointiMigrationIT {
         assertThatThrownBy { migrate() }.hasMessageContainingAll(
             "review_tabs=2 (first id 2)", "review_markup=1 (first id 3)", "review_unicode=2 (first id 5365)"
         )
-        fixtures.forEach { (id, value) -> assertThat(selfAssessment(id)).isEqualTo(value) }
+        fixtures.forEach { (id, value) -> assertThat(omaArviointi(id)).isEqualTo(value) }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isZero()
     }
 
@@ -176,6 +176,6 @@ class SeurantajaksoOmaArviointiMigrationIT {
         jdbc.update("INSERT INTO seurantajakso (id, oma_arviointi) VALUES (?, ?)", id, text)
     }
 
-    private fun selfAssessment(id: Long): String? =
+    private fun omaArviointi(id: Long): String? =
         jdbc.queryForObject("SELECT oma_arviointi FROM seurantajakso WHERE id = ?", String::class.java, id)
 }

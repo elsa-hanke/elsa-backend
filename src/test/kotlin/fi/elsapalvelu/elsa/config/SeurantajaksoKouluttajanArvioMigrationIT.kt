@@ -56,13 +56,13 @@ class SeurantajaksoKouluttajanArvioMigrationIT {
         migrate()
         migrate()
 
-        assertThat(assessment(1)).isEqualTo(
+        assertThat(kouluttajanArvio(1)).isEqualTo(
             "<p>&nbsp;<br />A&nbsp; &amp; B &lt; 100 &gt; 2&nbsp;&nbsp;<br />&nbsp;&nbsp;indent<br />&nbsp;</p>"
         )
-        assertThat(assessment(2)).isNull()
-        assertThat(assessment(3)).isEmpty()
-        assertThat(assessment(4)).isEqualTo(whitespace)
-        assertThat(assessment(5)).isEqualTo("<p>A\u00a0B\u202fC</p>")
+        assertThat(kouluttajanArvio(2)).isNull()
+        assertThat(kouluttajanArvio(3)).isEmpty()
+        assertThat(kouluttajanArvio(4)).isEqualTo(whitespace)
+        assertThat(kouluttajanArvio(5)).isEqualTo("<p>A\u00a0B\u202fC</p>")
         assertThat(jdbc.queryForObject("SELECT kouluttajan_arvio FROM seurantajakso_audit", String::class.java))
             .isEqualTo(original)
         assertThat(jdbc.queryForObject("SELECT oma_arviointi FROM seurantajakso WHERE id = 1", String::class.java))
@@ -76,7 +76,7 @@ class SeurantajaksoKouluttajanArvioMigrationIT {
 
         migrateReviewedFixture(956, lines.joinToString("\n"))
 
-        assertThat(assessment(956)).isEqualTo("<p>a. First item<br />b. Second item<br />&nbsp;</p>")
+        assertThat(kouluttajanArvio(956)).isEqualTo("<p>a. First item<br />b. Second item<br />&nbsp;</p>")
     }
 
     @ParameterizedTest
@@ -95,7 +95,7 @@ class SeurantajaksoKouluttajanArvioMigrationIT {
 
         val expectedHeading = if (spaceBeforeTab) "Heading&nbsp;" else "Heading"
         val expected = leadingLines + expectedHeading + listOf("", "• Item")
-        assertThat(assessment(id)).isEqualTo(expected.joinToString("<br />", "<p>", "</p>"))
+        assertThat(kouluttajanArvio(id)).isEqualTo(expected.joinToString("<br />", "<p>", "</p>"))
     }
 
     @Test
@@ -104,7 +104,7 @@ class SeurantajaksoKouluttajanArvioMigrationIT {
 
         migrateReviewedFixture(4805, lines.joinToString("\n"))
 
-        assertThat(assessment(4805)).isEqualTo("<p>Title<br />Sentence. :)<br /><br />Next line</p>")
+        assertThat(kouluttajanArvio(4805)).isEqualTo("<p>Title<br />Sentence. :)<br /><br />Next line</p>")
     }
 
     @Test
@@ -122,7 +122,7 @@ class SeurantajaksoKouluttajanArvioMigrationIT {
         assertThatThrownBy { migrate() }.hasMessageContainingAll(
             "review_markup=1 (first id 2)", "review_tabs=2 (first id 956)", "review_unicode=2 (first id 4805)"
         )
-        fixtures.forEach { (id, value) -> assertThat(assessment(id)).isEqualTo(value) }
+        fixtures.forEach { (id, value) -> assertThat(kouluttajanArvio(id)).isEqualTo(value) }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isZero()
     }
 
@@ -136,7 +136,7 @@ class SeurantajaksoKouluttajanArvioMigrationIT {
         jdbc.update("INSERT INTO seurantajakso (id, kouluttajan_arvio) VALUES (?, ?)", id, text)
     }
 
-    private fun assessment(id: Long): String? =
+    private fun kouluttajanArvio(id: Long): String? =
         jdbc.queryForObject("SELECT kouluttajan_arvio FROM seurantajakso WHERE id = ?", String::class.java, id)
 
     private fun migrateReviewedFixture(id: Long, normalized: String) {

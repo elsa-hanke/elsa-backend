@@ -54,13 +54,13 @@ class SuoritusarviointiSanallinenItsearviointiMigrationIT {
         migrate()
         migrate()
 
-        assertThat(selfAssessment(1)).isEqualTo(
+        assertThat(sanallinenItsearviointi(1)).isEqualTo(
             "<p>&nbsp;<br />A&nbsp; &amp; B &lt; 100 &gt; 2&nbsp;&nbsp;<br />&nbsp;&nbsp;indent<br />&nbsp;</p>"
         )
-        assertThat(selfAssessment(2)).isNull()
-        assertThat(selfAssessment(3)).isEmpty()
-        assertThat(selfAssessment(4)).isEqualTo(whitespace)
-        assertThat(selfAssessment(5)).isEqualTo("<p>A\u00a0B\u202fC</p>")
+        assertThat(sanallinenItsearviointi(2)).isNull()
+        assertThat(sanallinenItsearviointi(3)).isEmpty()
+        assertThat(sanallinenItsearviointi(4)).isEqualTo(whitespace)
+        assertThat(sanallinenItsearviointi(5)).isEqualTo("<p>A\u00a0B\u202fC</p>")
         assertThat(jdbc.queryForObject("SELECT sanallinen_itsearviointi FROM suoritusarviointi_audit", String::class.java))
             .isEqualTo(original)
         assertThat(jdbc.queryForObject("SELECT sanallinen_arviointi FROM suoritusarviointi WHERE id = 1", String::class.java))
@@ -82,7 +82,7 @@ class SuoritusarviointiSanallinenItsearviointiMigrationIT {
 
         migrateReviewedFixture(19886, lines.joinToString("\n"))
 
-        assertThat(selfAssessment(19886)).isEqualTo(expectedLines.joinToString("<br />", "<p>", "</p>"))
+        assertThat(sanallinenItsearviointi(19886)).isEqualTo(expectedLines.joinToString("<br />", "<p>", "</p>"))
     }
 
     @Test
@@ -91,7 +91,7 @@ class SuoritusarviointiSanallinenItsearviointiMigrationIT {
 
         migrateReviewedFixture(23999, lines.joinToString("\n"))
 
-        assertThat(selfAssessment(23999)).isEqualTo("<p>o First item<br />◦ First heading<br />• Second item<br />◦ Second heading</p>")
+        assertThat(sanallinenItsearviointi(23999)).isEqualTo("<p>o First item<br />◦ First heading<br />• Second item<br />◦ Second heading</p>")
     }
 
     @Test
@@ -100,7 +100,7 @@ class SuoritusarviointiSanallinenItsearviointiMigrationIT {
 
         migrateReviewedFixture(24005, lines.joinToString("\n"))
 
-        assertThat(selfAssessment(24005)).isEqualTo("<p>- First item<br />◦ First heading<br />◦ Second heading<br />o -&gt; Next step</p>")
+        assertThat(sanallinenItsearviointi(24005)).isEqualTo("<p>- First item<br />◦ First heading<br />◦ Second heading<br />o -&gt; Next step</p>")
     }
 
     @Test
@@ -109,7 +109,7 @@ class SuoritusarviointiSanallinenItsearviointiMigrationIT {
 
         migrateReviewedFixture(27945, lines.joinToString("\n"))
 
-        assertThat(selfAssessment(27945)).isEqualTo("<p>Before<br />Heading<br /><br />After</p>")
+        assertThat(sanallinenItsearviointi(27945)).isEqualTo("<p>Before<br />Heading<br /><br />After</p>")
     }
 
     @Test
@@ -127,7 +127,7 @@ class SuoritusarviointiSanallinenItsearviointiMigrationIT {
         assertThatThrownBy { migrate() }.hasMessageContainingAll(
             "review_markup=1 (first id 2)", "review_tabs=2 (first id 19886)", "review_unicode=2 (first id 23999)"
         )
-        fixtures.forEach { (id, value) -> assertThat(selfAssessment(id)).isEqualTo(value) }
+        fixtures.forEach { (id, value) -> assertThat(sanallinenItsearviointi(id)).isEqualTo(value) }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isZero()
     }
 
@@ -141,7 +141,7 @@ class SuoritusarviointiSanallinenItsearviointiMigrationIT {
         jdbc.update("INSERT INTO suoritusarviointi (id, sanallinen_itsearviointi) VALUES (?, ?)", id, text)
     }
 
-    private fun selfAssessment(id: Long): String? =
+    private fun sanallinenItsearviointi(id: Long): String? =
         jdbc.queryForObject("SELECT sanallinen_itsearviointi FROM suoritusarviointi WHERE id = ?", String::class.java, id)
 
     private fun migrateReviewedFixture(id: Long, normalized: String) {

@@ -55,13 +55,13 @@ class SuoritusarviointiSanallinenArviointiMigrationIT {
         migrate()
         migrate()
 
-        assertThat(assessment(1)).isEqualTo(
+        assertThat(sanallinenArviointi(1)).isEqualTo(
             "<p>&nbsp;<br />A&nbsp; &amp; B &lt; 100 &gt; 2&nbsp;&nbsp;<br />&nbsp;&nbsp;indent<br />&nbsp;</p>"
         )
-        assertThat(assessment(2)).isNull()
-        assertThat(assessment(3)).isEmpty()
-        assertThat(assessment(4)).isEqualTo(whitespace)
-        assertThat(assessment(5)).isEqualTo("<p>A\u00a0B\u202fC</p>")
+        assertThat(sanallinenArviointi(2)).isNull()
+        assertThat(sanallinenArviointi(3)).isEmpty()
+        assertThat(sanallinenArviointi(4)).isEqualTo(whitespace)
+        assertThat(sanallinenArviointi(5)).isEqualTo("<p>A\u00a0B\u202fC</p>")
         assertThat(jdbc.queryForObject("SELECT sanallinen_arviointi FROM suoritusarviointi_audit", String::class.java))
             .isEqualTo(original)
         assertThat(jdbc.queryForObject("SELECT sanallinen_itsearviointi FROM suoritusarviointi WHERE id = 1", String::class.java))
@@ -79,12 +79,12 @@ class SuoritusarviointiSanallinenArviointiMigrationIT {
             )
         )
 
-        assertThat(assessment(1)).isEqualTo("<p>1. Numbered item</p>")
-        assertThat(assessment(1773)).isEqualTo(
+        assertThat(sanallinenArviointi(1)).isEqualTo("<p>1. Numbered item</p>")
+        assertThat(sanallinenArviointi(1773)).isEqualTo(
             "<p>Trailing&nbsp;<br /><br />&nbsp;&nbsp;&nbsp;&nbsp;Indented<br />• Bullet<br />Text separated</p>"
         )
         val expectedGap = "&nbsp;".repeat(5) + " "
-        assertThat(assessment(3300)).isEqualTo("<p>Title<br /><br />&nbsp;&nbsp;Date" + expectedGap + "1.1.2020</p>")
+        assertThat(sanallinenArviointi(3300)).isEqualTo("<p>Title<br /><br />&nbsp;&nbsp;Date" + expectedGap + "1.1.2020</p>")
     }
 
     @Test
@@ -99,7 +99,7 @@ class SuoritusarviointiSanallinenArviointiMigrationIT {
             """<tr><td>2</td><td colspan="2">Long criterion</td></tr>""" +
             "<tr><td>&nbsp;</td><td>&nbsp;</td><td>4</td></tr>"
         for (id in listOf(12321L, 15051L)) {
-            val html = requireNotNull(assessment(id))
+            val html = requireNotNull(sanallinenArviointi(id))
             assertThat(html).startsWith("<p>Before<br />&nbsp;</p>" + tableStart)
                 .endsWith("""<tr><td colspan="3">Criterion note 14</td></tr></tbody></table><p>After</p>""")
             assertThat(Regex("<tr>").findAll(html).count()).isEqualTo(18)
@@ -116,8 +116,8 @@ class SuoritusarviointiSanallinenArviointiMigrationIT {
             )
         )
 
-        assertThat(assessment(21733)).isEqualTo("<p>TUR-BT-lastuilla</p>")
-        assertThat(assessment(23996)).isEqualTo("<p>List<br />•<br />First<br />&nbsp;•<br />Second</p>")
+        assertThat(sanallinenArviointi(21733)).isEqualTo("<p>TUR-BT-lastuilla</p>")
+        assertThat(sanallinenArviointi(23996)).isEqualTo("<p>List<br />•<br />First<br />&nbsp;•<br />Second</p>")
     }
 
     @Test
@@ -135,7 +135,7 @@ class SuoritusarviointiSanallinenArviointiMigrationIT {
         assertThatThrownBy { migrate() }.hasMessageContainingAll(
             "review_markup=1 (first id 2)", "review_tabs=2 (first id 1773)", "review_unicode=2 (first id 21733)"
         )
-        fixtures.forEach { (id, value) -> assertThat(assessment(id)).isEqualTo(value) }
+        fixtures.forEach { (id, value) -> assertThat(sanallinenArviointi(id)).isEqualTo(value) }
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isZero()
     }
 
@@ -149,7 +149,7 @@ class SuoritusarviointiSanallinenArviointiMigrationIT {
         jdbc.update("INSERT INTO suoritusarviointi (id, sanallinen_arviointi) VALUES (?, ?)", id, text)
     }
 
-    private fun assessment(id: Long): String? =
+    private fun sanallinenArviointi(id: Long): String? =
         jdbc.queryForObject("SELECT sanallinen_arviointi FROM suoritusarviointi WHERE id = ?", String::class.java, id)
 
     private fun migrateReviewedFixtures(fixtures: Map<Long, String>) {
