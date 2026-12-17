@@ -97,39 +97,39 @@ class SuoritusarviointiPdfTextValidationTest {
 
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
-    fun `stores allowlisted rich text for both assessment authors`(selfAssessment: Boolean) {
-        val stored = prepareAssessment()
+    fun `stores allowlisted rich text for both assessment authors`(itsearviointi: Boolean) {
+        val stored = valmisteleArviointi()
         val html = "<p><strong>Arvio &amp; palaute</strong><br />Jatko</p>"
         val submitted = html + "<script>💗</script>"
 
-        submitAssessment(submitted, selfAssessment, draft = !selfAssessment)
+        lahetaArviointi(submitted, itsearviointi, draft = !itsearviointi)
 
-        assertThat(stored.sanallinenArviointi).isEqualTo(if (selfAssessment) "Arviointi" else html)
-        assertThat(stored.sanallinenItsearviointi).isEqualTo(if (selfAssessment) html else "Itsearviointi")
+        assertThat(stored.sanallinenArviointi).isEqualTo(if (itsearviointi) "Arviointi" else html)
+        assertThat(stored.sanallinenItsearviointi).isEqualTo(if (itsearviointi) html else "Itsearviointi")
         verify(repository).save(stored)
     }
 
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
-    fun `validates decoded PDF text in both narrative fields before saving`(selfAssessment: Boolean) {
-        prepareAssessment()
+    fun `validates decoded PDF text in both narrative fields before saving`(itsearviointi: Boolean) {
+        valmisteleArviointi()
 
         val error = assertFailsWith<UnsupportedPdfCharactersException> {
-            submitAssessment("<p>&#x1F497;</p>", selfAssessment)
+            lahetaArviointi("<p>&#x1F497;</p>", itsearviointi)
         }
 
-        assertThat(error.field).isEqualTo(if (selfAssessment) "sanallinen-itsearviointi" else "sanallinen-kokonaisarviointi")
+        assertThat(error.field).isEqualTo(if (itsearviointi) "sanallinen-itsearviointi" else "sanallinen-kokonaisarviointi")
         assertThat(error.unsupportedCharacters).containsExactly("💗 (U+1F497)")
         verify(repository, never()).save(any())
     }
 
     @ParameterizedTest
     @ValueSource(booleans = [true, false])
-    fun `rejects an empty formatted submission before saving or editing the request`(selfAssessment: Boolean) {
-        val stored = prepareAssessment()
+    fun `rejects an empty formatted submission before saving or editing the request`(itsearviointi: Boolean) {
+        val stored = valmisteleArviointi()
 
         val error = assertFailsWith<BadRequestAlertException> {
-            submitAssessment("<p>&nbsp;<br /></p><script>ignored</script>", selfAssessment)
+            lahetaArviointi("<p>&nbsp;<br /></p><script>ignored</script>", itsearviointi)
         }
 
         assertThat(error.errorKey).isEqualTo("dataillegal.sanallinen-arviointi-pakollinen")
@@ -139,16 +139,16 @@ class SuoritusarviointiPdfTextValidationTest {
 
     @Test
     fun `saves a trainer draft with an empty rich-text field`() {
-        val stored = prepareAssessment()
+        val stored = valmisteleArviointi()
 
-        submitAssessment("<p><br /></p>", selfAssessment = false, draft = true)
+        lahetaArviointi("<p><br /></p>", itsearviointi = false, draft = true)
 
         assertThat(stored.sanallinenArviointi).isNull()
         assertThat(stored.arviointiAika).isNull()
         verify(repository).save(stored)
     }
 
-    private fun prepareAssessment(): Suoritusarviointi {
+    private fun valmisteleArviointi(): Suoritusarviointi {
         val trainer = Kayttaja(id = 2L)
         val trainee = ErikoistuvaLaakari(id = 3L)
         val stored = Suoritusarviointi(
@@ -167,7 +167,7 @@ class SuoritusarviointiPdfTextValidationTest {
         return stored
     }
 
-    private fun submitAssessment(html: String, selfAssessment: Boolean, draft: Boolean = false) = service.save(
+    private fun lahetaArviointi(html: String, itsearviointi: Boolean, draft: Boolean = false) = service.save(
         SuoritusarviointiDTO(
             id = 42L,
             arvioitavaTapahtuma = "Päivitetty tapahtuma",
@@ -175,6 +175,6 @@ class SuoritusarviointiPdfTextValidationTest {
             sanallinenItsearviointi = html,
             keskenerainen = draft
         ),
-        mutableSetOf(), null, if (selfAssessment) "erikoistuja" else "kouluttaja"
+        mutableSetOf(), null, if (itsearviointi) "erikoistuja" else "kouluttaja"
     )
 }

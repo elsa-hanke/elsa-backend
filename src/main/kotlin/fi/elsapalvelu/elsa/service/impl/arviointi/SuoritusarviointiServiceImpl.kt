@@ -6,16 +6,9 @@ import java.time.Clock
 import java.time.LocalDate
 import fi.elsapalvelu.elsa.domain.arviointi.SuoritusarvioinninArviointityokalunVastaus
 import fi.elsapalvelu.elsa.domain.arviointi.Suoritusarviointi
-import fi.elsapalvelu.elsa.repository.*
-import fi.elsapalvelu.elsa.repository.koejakso.*
 import fi.elsapalvelu.elsa.repository.tyoskentely.*
 import fi.elsapalvelu.elsa.repository.arviointi.*
-import fi.elsapalvelu.elsa.repository.suoritteet.*
-import fi.elsapalvelu.elsa.repository.koulutus.*
-import fi.elsapalvelu.elsa.repository.seuranta.*
-import fi.elsapalvelu.elsa.repository.valmistuminen.*
 import fi.elsapalvelu.elsa.repository.kayttaja.*
-import fi.elsapalvelu.elsa.repository.perustiedot.*
 import fi.elsapalvelu.elsa.service.kayttaja.MailProperty
 import fi.elsapalvelu.elsa.service.kayttaja.MailService
 import fi.elsapalvelu.elsa.service.PdfTextFieldValidator
@@ -56,8 +49,8 @@ class SuoritusarviointiServiceImpl(
 ) : SuoritusarviointiService {
 
     override fun save(suoritusarviointiDTO: SuoritusarviointiDTO): SuoritusarviointiDTO {
-        val sanallinenArviointi = sanitizeAssessmentText(suoritusarviointiDTO.sanallinenArviointi)
-        val sanallinenItsearviointi = sanitizeAssessmentText(suoritusarviointiDTO.sanallinenItsearviointi)
+        val sanallinenArviointi = sanitizeSanallinenArviointi(suoritusarviointiDTO.sanallinenArviointi)
+        val sanallinenItsearviointi = sanitizeSanallinenArviointi(suoritusarviointiDTO.sanallinenItsearviointi)
         validatePdfText(
             suoritusarviointiDTO,
             fields = listOf("arvioitava-tapahtuma" to suoritusarviointiDTO.arvioitavaTapahtuma),
@@ -126,11 +119,11 @@ class SuoritusarviointiServiceImpl(
         deletedAsiakirjaIds: MutableSet<Int>?
     ): Suoritusarviointi {
         // Itsearvioinnin tekeminen
-        val submittedItsearviointi = suoritusarviointiDTO.sanallinenItsearviointi
-        if (!submittedItsearviointi.isNullOrEmpty()) {
+        val lahetettyItsearviointi = suoritusarviointiDTO.sanallinenItsearviointi
+        if (!lahetettyItsearviointi.isNullOrEmpty()) {
             // An empty rich-text submission must not fall through to editing the assessment request.
-            val sanallinenItsearviointi = sanitizeAssessmentText(submittedItsearviointi)
-                ?: throw emptyAssessmentText()
+            val sanallinenItsearviointi = sanitizeSanallinenArviointi(lahetettyItsearviointi)
+                ?: throw puuttuvaSanallinenArviointiVirhe()
             validatePdfText(
                 suoritusarviointiDTO,
                 fields = newAsiakirjat.map { "liitetiedoston-nimi" to it.nimi },
@@ -184,9 +177,9 @@ class SuoritusarviointiServiceImpl(
         newAsiakirjat: MutableSet<AsiakirjaDTO>,
         deletedAsiakirjaIds: MutableSet<Int>?
     ): Suoritusarviointi {
-        val sanallinenArviointi = sanitizeAssessmentText(suoritusarviointiDTO.sanallinenArviointi)
+        val sanallinenArviointi = sanitizeSanallinenArviointi(suoritusarviointiDTO.sanallinenArviointi)
         if (!suoritusarviointiDTO.keskenerainen && sanallinenArviointi == null) {
-            throw emptyAssessmentText()
+            throw puuttuvaSanallinenArviointiVirhe()
         }
         validateKouluttajanPdfText(suoritusarviointiDTO, newAsiakirjat, sanallinenArviointi)
         suoritusarviointi.vaativuustaso = suoritusarviointiDTO.vaativuustaso
@@ -232,12 +225,12 @@ class SuoritusarviointiServiceImpl(
         val result = suoritusarviointiRepository.save(suoritusarviointi)
 
         if (!suoritusarviointi.keskenerainen) {
-            sendAssessmentNotification(suoritusarviointi, isNewArviointi)
+            lahetaArviointiIlmoitus(suoritusarviointi, isNewArviointi)
         }
         return result
     }
 
-    private fun sendAssessmentNotification(suoritusarviointi: Suoritusarviointi, isNewArviointi: Boolean) {
+    private fun lahetaArviointiIlmoitus(suoritusarviointi: Suoritusarviointi, isNewArviointi: Boolean) {
         val templateName = if (isNewArviointi) {
             "arviointiAnnettuEmail"
         } else {
@@ -258,10 +251,10 @@ class SuoritusarviointiServiceImpl(
         )
     }
 
-    private fun sanitizeAssessmentText(html: String?): String? =
+    private fun sanitizeSanallinenArviointi(html: String?): String? =
         RichTextHtmlSanitizer.sanitize(html)?.takeIf(RichTextHtmlSanitizer::hasText)
 
-    private fun emptyAssessmentText() = BadRequestAlertException(
+    private fun puuttuvaSanallinenArviointiVirhe() = BadRequestAlertException(
         "Sanallinen arviointi on pakollinen.",
         "suoritusarviointi",
         "dataillegal.sanallinen-arviointi-pakollinen"
