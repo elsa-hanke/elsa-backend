@@ -1,5 +1,6 @@
 package fi.elsapalvelu.elsa.service.arkistointi.dynasty
 
+import fi.elsapalvelu.elsa.service.arkistointi.http.ArchiveHttpResponseSummary
 import java.io.IOException
 import okhttp3.Response
 import org.slf4j.Logger
@@ -12,7 +13,7 @@ internal inline fun <T> diagnoseDynastyCall(operation: String, call: DynastyCall
         diagnostics.call()
     } catch (failure: DynastyFailure) {
         diagnostics.logFailure(failure)
-        throw failure
+        throw diagnostics.attachHttpResponse(failure)
     }
 }
 
@@ -38,6 +39,11 @@ internal class DynastyCallDiagnostics(private val operation: String) {
 
     fun recordException(exception: Exception) {
         exceptionType = exception.javaClass.simpleName
+    }
+
+    fun attachHttpResponse(failure: DynastyFailure): DynastyFailure {
+        val status = httpStatus?.takeUnless { it in 200..299 } ?: return failure
+        return failure.withHttpResponse(status, ArchiveHttpResponseSummary.summarize(errorResponseBody))
     }
 
     fun logUnauthorizedRetry() = logFailure("unauthorized_token_refresh")

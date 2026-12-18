@@ -15,8 +15,6 @@ import fi.elsapalvelu.elsa.service.dto.valmistuminen.ValmistumispyynnonTarkistus
 import fi.elsapalvelu.elsa.service.dto.valmistuminen.ValmistumispyynnonTarkistusUpdateDTO
 import fi.elsapalvelu.elsa.service.dto.valmistuminen.ValmistumispyyntoListItemDTO
 import fi.elsapalvelu.elsa.service.impl.valmistuminen.ValmistumispyynnonAsiakirjaService
-import fi.elsapalvelu.elsa.web.rest.VALMISTUMISPYYNTO_ENTITY_NAME
-import fi.elsapalvelu.elsa.web.rest.errors.BadRequestAlertException
 import jakarta.validation.Valid
 import org.springframework.data.domain.Page
 import org.springframework.data.domain.Pageable
@@ -71,13 +69,6 @@ class VirkailijaValmistumispyyntoResource(
         principal: Principal?
     ): ResponseEntity<ValmistumispyynnonTarkistusDTO> {
         val user = userService.getAuthenticatedUser(principal)
-
-        if (!valmistumispyyntoService.onkoAvoinVirkailija(user.id.required(), id)) {
-            throw BadRequestAlertException(
-                "Valmistumispyyntö ei ole muokattavissa.",
-                VALMISTUMISPYYNTO_ENTITY_NAME,
-                "dataillegal.valmistumispyynto-ei-ole-muokattavissa")
-        }
 
         val tarkistus =
             valmistumispyyntoService.updateTarkistusByVirkailijaUserId(
