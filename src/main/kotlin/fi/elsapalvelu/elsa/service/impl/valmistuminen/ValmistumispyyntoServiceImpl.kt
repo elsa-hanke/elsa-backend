@@ -319,71 +319,83 @@ class ValmistumispyyntoServiceImpl(
         return lukittu ?: throw osapuoliService.valmistumispyyntoaEiLoydy()
     }
 
-    override fun updateTarkistusByVirkailijaUserId(id: Long, userId: String, valmistumispyynnonTarkistusDTO: ValmistumispyynnonTarkistusUpdateDTO,
-        laillistamistodistus: MultipartFile?): ValmistumispyynnonTarkistusDTO? {
-        tarkistusService.validateVirkailijanPdfText(id, valmistumispyynnonTarkistusDTO)
+    override fun updateTarkistusByVirkailijaUserId(
+        id: Long,
+        userId: String,
+        tarkistusDTO: ValmistumispyynnonTarkistusUpdateDTO,
+        laillistamistodistus: MultipartFile?
+    ): ValmistumispyynnonTarkistusDTO {
         val kayttaja = osapuoliService.haeKayttaja(userId)
-        val yliopisto = kayttaja.yliopistot.first()
-        var tarkistus = valmistumispyynnonTarkistusRepository.findByValmistumispyyntoIdAndValmistumispyyntoOpintooikeusYliopistoId(id, yliopisto.id.required())
+        val valmistumispyynto = lukitseVirkailijanAvoinValmistumispyynto(id, kayttaja.yliopistot.first().id.required())
 
-        if (tarkistus != null) {
-            tarkistus.yekSuoritettu = valmistumispyynnonTarkistusDTO.yekSuoritettu
-            tarkistus.yekSuorituspaiva = valmistumispyynnonTarkistusDTO.yekSuorituspaiva
-            tarkistus.ptlSuoritettu = valmistumispyynnonTarkistusDTO.ptlSuoritettu
-            tarkistus.ptlSuorituspaiva = valmistumispyynnonTarkistusDTO.ptlSuorituspaiva
-            tarkistus.aiempiElKoulutusSuoritettu = valmistumispyynnonTarkistusDTO.aiempiElKoulutusSuoritettu
-            tarkistus.aiempiElKoulutusSuorituspaiva = valmistumispyynnonTarkistusDTO.aiempiElKoulutusSuorituspaiva
-            tarkistus.ltTutkintoSuoritettu = valmistumispyynnonTarkistusDTO.ltTutkintoSuoritettu
-            tarkistus.ltTutkintoSuorituspaiva = valmistumispyynnonTarkistusDTO.ltTutkintoSuorituspaiva
-            tarkistus.terveyskeskustyoTarkistettu = valmistumispyynnonTarkistusDTO.terveyskeskustyoTarkistettu
-            tarkistus.yliopistosairaalanUlkopuolinenTyoTarkistettu = valmistumispyynnonTarkistusDTO.yliopistosairaalanUlkopuolinenTyoTarkistettu
-            tarkistus.yliopistosairaalatyoTarkistettu = valmistumispyynnonTarkistusDTO.yliopistosairaalatyoTarkistettu
-            tarkistus.kokonaistyoaikaTarkistettu = valmistumispyynnonTarkistusDTO.kokonaistyoaikaTarkistettu
-            tarkistus.teoriakoulutusTarkistettu = valmistumispyynnonTarkistusDTO.teoriakoulutusTarkistettu
-            tarkistus.kommentitVirkailijoille = valmistumispyynnonTarkistusDTO.kommentitVirkailijoille
-            tarkistus.virkailijanYhteenveto = valmistumispyynnonTarkistusDTO.virkailijanYhteenveto
-            tarkistus.koejaksoEiVaadittu = valmistumispyynnonTarkistusDTO.koejaksoEiVaadittu
-        } else {
-            valmistumispyyntoRepository.findByIdAndOpintooikeusYliopistoId(id, yliopisto.id.required())?.let {
-                    tarkistus = valmistumispyynnonTarkistusUpdateMapper.toEntity(valmistumispyynnonTarkistusDTO)
-                    tarkistus.id = null
-                    tarkistus.valmistumispyynto = it
-                }
+        tarkistusService.validateVirkailijanPdfText(id, tarkistusDTO)
+        val tarkistus = valmistumispyynnonTarkistusRepository.findByValmistumispyyntoId(id)?.apply {
+            yekSuoritettu = tarkistusDTO.yekSuoritettu
+            yekSuorituspaiva = tarkistusDTO.yekSuorituspaiva
+            ptlSuoritettu = tarkistusDTO.ptlSuoritettu
+            ptlSuorituspaiva = tarkistusDTO.ptlSuorituspaiva
+            aiempiElKoulutusSuoritettu = tarkistusDTO.aiempiElKoulutusSuoritettu
+            aiempiElKoulutusSuorituspaiva = tarkistusDTO.aiempiElKoulutusSuorituspaiva
+            ltTutkintoSuoritettu = tarkistusDTO.ltTutkintoSuoritettu
+            ltTutkintoSuorituspaiva = tarkistusDTO.ltTutkintoSuorituspaiva
+            terveyskeskustyoTarkistettu = tarkistusDTO.terveyskeskustyoTarkistettu
+            yliopistosairaalanUlkopuolinenTyoTarkistettu = tarkistusDTO.yliopistosairaalanUlkopuolinenTyoTarkistettu
+            yliopistosairaalatyoTarkistettu = tarkistusDTO.yliopistosairaalatyoTarkistettu
+            kokonaistyoaikaTarkistettu = tarkistusDTO.kokonaistyoaikaTarkistettu
+            teoriakoulutusTarkistettu = tarkistusDTO.teoriakoulutusTarkistettu
+            kommentitVirkailijoille = tarkistusDTO.kommentitVirkailijoille
+            virkailijanYhteenveto = tarkistusDTO.virkailijanYhteenveto
+            koejaksoEiVaadittu = tarkistusDTO.koejaksoEiVaadittu
+        } ?: valmistumispyynnonTarkistusUpdateMapper.toEntity(tarkistusDTO).apply {
+            this.id = null
+            this.valmistumispyynto = valmistumispyynto
+        }
+        valmistumispyynnonTarkistusRepository.save(tarkistus)
+
+        if (laillistamistodistus != null || tarkistusDTO.laillistamispaiva != null) {
+            erikoistuvaLaakariService.updateLaillistamispaiva(
+                valmistumispyynto.opintooikeus?.erikoistuvaLaakari?.kayttaja?.user?.id.required(),
+                tarkistusDTO.laillistamispaiva,
+                laillistamistodistus?.bytes,
+                laillistamistodistus?.originalFilename,
+                laillistamistodistus?.contentType
+            )
         }
 
-        tarkistus?.let {
-            valmistumispyynnonTarkistusRepository.save(it)
+        if (tarkistusDTO.keskenerainen != true) {
+            valmistumispyynto.virkailija = kayttaja
 
-            if (laillistamistodistus != null || valmistumispyynnonTarkistusDTO.laillistamispaiva != null) {
-                erikoistuvaLaakariService.updateLaillistamispaiva(it.valmistumispyynto?.opintooikeus?.erikoistuvaLaakari?.kayttaja?.user?.id.required(),
-                    valmistumispyynnonTarkistusDTO.laillistamispaiva, laillistamistodistus?.bytes, laillistamistodistus?.originalFilename, laillistamistodistus?.contentType)
+            if (tarkistusDTO.korjausehdotus != null) {
+                valmistumispyynto.virkailijanKorjausehdotus = tarkistusDTO.korjausehdotus
+                valmistumispyynto.virkailijanPalautusaika = LocalDate.now(clock)
+                valmistumispyynto.erikoistujanKuittausaika = null
+                ilmoitusService.lahetaIlmoitusPalautuksesta(valmistumispyynto)
+            } else {
+                valmistumispyynto.virkailijanSaate = tarkistusDTO.lisatiedotVastuuhenkilolle
+                valmistumispyynto.virkailijanKuittausaika = LocalDate.now(clock)
+                valmistumispyynto.vastuuhenkiloHyvaksyjaKorjausehdotus = null
+                valmistumispyynto.vastuuhenkiloHyvaksyjaPalautusaika = null
+                valmistumispyynto.virkailijanKorjausehdotus = null
             }
 
-            if (valmistumispyynnonTarkistusDTO.keskenerainen != true) {
-                it.valmistumispyynto?.virkailija = kayttaja
-
-                if (valmistumispyynnonTarkistusDTO.korjausehdotus != null) {
-                    it.valmistumispyynto?.virkailijanKorjausehdotus = valmistumispyynnonTarkistusDTO.korjausehdotus
-                    it.valmistumispyynto?.virkailijanPalautusaika = LocalDate.now(clock)
-                    it.valmistumispyynto?.erikoistujanKuittausaika = null
-                    ilmoitusService.lahetaIlmoitusPalautuksesta(
-                        it.valmistumispyynto.required()
-                    )
-                } else {
-                    it.valmistumispyynto?.virkailijanSaate = valmistumispyynnonTarkistusDTO.lisatiedotVastuuhenkilolle
-                    it.valmistumispyynto?.virkailijanKuittausaika = LocalDate.now(clock)
-                    it.valmistumispyynto?.vastuuhenkiloHyvaksyjaKorjausehdotus = null
-                    it.valmistumispyynto?.vastuuhenkiloHyvaksyjaPalautusaika = null
-                    it.valmistumispyynto?.virkailijanKorjausehdotus = null
-                }
-
-                it.valmistumispyynto?.let { pyynto -> valmistumispyyntoRepository.save(pyynto) }
-            }
-
-            return valmistumispyynnonTarkistusMapper.toDto(it)
+            valmistumispyyntoRepository.save(valmistumispyynto)
         }
 
-        return null
+        return valmistumispyynnonTarkistusMapper.toDto(tarkistus)
+    }
+
+    private fun lukitseVirkailijanAvoinValmistumispyynto(id: Long, yliopistoId: Long): Valmistumispyynto {
+        val pyynto = valmistumispyyntoRepository.findByIdForVirkailijanTarkistus(id, yliopistoId)
+        if (pyynto != null && pyynto.erikoistujanKuittausaika != null && pyynto.virkailijanKuittausaika == null &&
+            (pyynto.isYek() || pyynto.vastuuhenkiloOsaamisenArvioijaKuittausaika != null)
+        ) {
+            return pyynto
+        }
+        throw BadRequestAlertException(
+            "Valmistumispyyntö ei ole muokattavissa.",
+            VALMISTUMISPYYNTO_ENTITY_NAME,
+            "dataillegal.valmistumispyynto-ei-ole-muokattavissa"
+        )
     }
 
     @Transactional(readOnly = true)
@@ -537,9 +549,6 @@ class ValmistumispyyntoServiceImpl(
 
     override fun onkoAvoinOsaamisenTarkistaminen(userId: String, id: Long): Boolean =
         osapuoliService.onkoOsaamisenArviointiAvoin(userId, id)
-
-    override fun onkoAvoinVirkailija(userId: String, id: Long): Boolean =
-        osapuoliService.onkoVirkailijanTarkistusAvoin(userId, id)
 
     override fun onkoAvoinHyvaksyja(userId: String, id: Long): Boolean =
         osapuoliService.onkoLopullinenHyvaksyntaAvoin(userId, id)
