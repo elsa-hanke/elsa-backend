@@ -8,7 +8,7 @@ package fi.elsapalvelu.elsa.service.arkistointi.http
 internal object ArchiveHttpResponseSummary {
     const val MAX_LENGTH = 300
 
-    private val scriptOrStyle = Regex("(?is)<(script|style)\\b[^>]*>.*?</\\1\\s*>")
+    private val scriptOrStyle = Regex("""(?is)<(script|style)\b[^>]*>.*?</\1\s*>""")
     private val tag = Regex("(?s)<[^>]*>")
     private val unsafe = Regex("[\\p{Cntrl}\\p{Cf}<>`]")
     private val whitespace = Regex("\\s+")
