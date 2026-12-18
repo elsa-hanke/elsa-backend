@@ -33,7 +33,7 @@ class DynastyArkistointiAdapter internal constructor(
             client.validateConfiguration()
             metadata.plan(pyynto)
         } catch (e: DynastyFailure) {
-            return failure(e.category.code)
+            return failure(e)
         }
         catch (_: Exception) {
             return failure("DYNASTY_PAYLOAD_INVALID")
@@ -42,7 +42,7 @@ class DynastyArkistointiAdapter internal constructor(
             val caseId = deliver(pyynto, plan)
             ArkistointiResult.Success(caseId.toString())
         } catch (e: DynastyFailure) {
-            failure(e.category.code, e.category.retryable)
+            failure(e, e.category.retryable)
         }
     }
 
@@ -89,5 +89,16 @@ class DynastyArkistointiAdapter internal constructor(
         steps.execute(execution, settings.inProgressGrace, DynastyStepKey.Case) { client.createCase(plan.tosClass, plan.caseRequest) }
 
     private fun failure(code: String, retryable: Boolean = false): ArkistointiResult =
-        ArkistointiResult.failure(code, "Dynasty-arkistoinnin tila tai asetukset on tarkistettava", retryable)
+        ArkistointiResult.failure(code, FAILURE_DESCRIPTION, retryable)
+
+    private fun failure(e: DynastyFailure, retryable: Boolean = false): ArkistointiResult {
+        val status = e.httpStatus ?: return failure(e.category.code, retryable)
+        val description = "$FAILURE_DESCRIPTION [status=$status]" + e.responseSummary?.let { " $it" }.orEmpty()
+        return ArkistointiResult.failure(e.category.code, description, retryable)
+    }
+
+    internal companion object {
+        /** [fi.elsapalvelu.elsa.service.arkistointi.job.processing.ArkistointiAlertMessage] parses this format. */
+        const val FAILURE_DESCRIPTION = "Dynasty-arkistoinnin tila tai asetukset on tarkistettava"
+    }
 }
