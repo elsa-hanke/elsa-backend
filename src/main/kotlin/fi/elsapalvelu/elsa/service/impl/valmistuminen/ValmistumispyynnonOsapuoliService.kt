@@ -10,7 +10,6 @@ import fi.elsapalvelu.elsa.extensions.isYek
 import fi.elsapalvelu.elsa.repository.kayttaja.KayttajaRepository
 import fi.elsapalvelu.elsa.repository.kayttaja.OpintooikeusRepository
 import fi.elsapalvelu.elsa.repository.kayttaja.UserRepository
-import fi.elsapalvelu.elsa.repository.valmistuminen.ValmistumispyynnonTarkistusRepository
 import fi.elsapalvelu.elsa.repository.valmistuminen.ValmistumispyyntoRepository
 import fi.elsapalvelu.elsa.required
 import fi.elsapalvelu.elsa.security.VASTUUHENKILO
@@ -27,8 +26,7 @@ class ValmistumispyynnonOsapuoliService(
     private val kayttajaRepository: KayttajaRepository,
     private val opintooikeusRepository: OpintooikeusRepository,
     private val userRepository: UserRepository,
-    private val valmistumispyyntoRepository: ValmistumispyyntoRepository,
-    private val tarkistusRepository: ValmistumispyynnonTarkistusRepository
+    private val valmistumispyyntoRepository: ValmistumispyyntoRepository
 ) {
 
     fun haeKayttaja(userId: String): Kayttaja = kayttajaRepository.findOneByUserId(userId)
@@ -117,25 +115,6 @@ class ValmistumispyynnonOsapuoliService(
         )
         return valmistumispyynto.erikoistujanKuittausaika != null &&
             valmistumispyynto.vastuuhenkiloOsaamisenArvioijaKuittausaika == null
-    }
-
-    fun onkoVirkailijanTarkistusAvoin(userId: String, valmistumispyyntoId: Long): Boolean {
-        val kayttaja = haeKayttaja(userId)
-        val yliopistoId = kayttaja.yliopistot.first().id.required()
-        val tarkistus = tarkistusRepository
-            .findByValmistumispyyntoIdAndValmistumispyyntoOpintooikeusYliopistoId(
-                valmistumispyyntoId,
-                yliopistoId
-            )
-        val valmistumispyynto = tarkistus?.valmistumispyynto
-            ?: valmistumispyyntoRepository.findByIdAndOpintooikeusYliopistoId(
-                valmistumispyyntoId,
-                yliopistoId
-            )
-        return valmistumispyynto?.erikoistujanKuittausaika != null &&
-            (valmistumispyynto.isYek() ||
-                valmistumispyynto.vastuuhenkiloOsaamisenArvioijaKuittausaika != null) &&
-            valmistumispyynto.virkailijanKuittausaika == null
     }
 
     fun onkoLopullinenHyvaksyntaAvoin(userId: String, valmistumispyyntoId: Long): Boolean {

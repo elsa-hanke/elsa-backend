@@ -73,9 +73,9 @@ interface ValmistumispyyntoService {
     fun updateTarkistusByVirkailijaUserId(
         id: Long,
         userId: String,
-        valmistumispyynnonTarkistusDTO: ValmistumispyynnonTarkistusUpdateDTO,
+        tarkistusDTO: ValmistumispyynnonTarkistusUpdateDTO,
         laillistamistodistus: MultipartFile?
-    ): ValmistumispyynnonTarkistusDTO?
+    ): ValmistumispyynnonTarkistusDTO
 
     fun existsByOpintooikeusId(opintooikeusId: Long): Boolean
 
@@ -87,8 +87,6 @@ interface ValmistumispyyntoService {
     fun onkoLahetetty(opintooikeusId: Long): Boolean
 
     fun onkoAvoinOsaamisenTarkistaminen(userId: String, id: Long): Boolean
-
-    fun onkoAvoinVirkailija(userId: String, id: Long): Boolean
 
     fun onkoAvoinHyvaksyja(userId: String, id: Long): Boolean
 }

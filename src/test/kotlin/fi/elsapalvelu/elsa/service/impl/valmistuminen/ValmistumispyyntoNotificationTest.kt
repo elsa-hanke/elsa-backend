@@ -91,13 +91,11 @@ class ValmistumispyyntoNotificationTest {
         val tarkistus = ValmistumispyynnonTarkistus(valmistumispyynto = pyynto)
         val expected = ValmistumispyynnonTarkistusDTO()
         whenever(osapuoliService.haeKayttaja("officer")).thenReturn(officer)
+        whenever(repository.findByIdForVirkailijanTarkistus(1L, 1L)).thenReturn(pyynto)
         whenever(tarkistusMapper.toDto(tarkistus)).thenReturn(expected)
         if (existingCheck) {
-            whenever(tarkistusRepository
-                .findByValmistumispyyntoIdAndValmistumispyyntoOpintooikeusYliopistoId(1L, 1L))
-                .thenReturn(tarkistus)
+            whenever(tarkistusRepository.findByValmistumispyyntoId(1L)).thenReturn(tarkistus)
         } else {
-            whenever(repository.findByIdAndOpintooikeusYliopistoId(1L, 1L)).thenReturn(pyynto)
             whenever(updateMapper.toEntity(form)).thenReturn(tarkistus)
         }
 
@@ -138,6 +136,8 @@ class ValmistumispyyntoNotificationTest {
 
     private fun request(yek: Boolean) = Valmistumispyynto(
         id = 1L,
+        erikoistujanKuittausaika = LocalDate.now(clock),
+        vastuuhenkiloOsaamisenArvioijaKuittausaika = LocalDate.now(clock).takeUnless { yek },
         opintooikeus = Opintooikeus(
             id = 1L,
             yliopisto = Yliopisto(id = 1L, nimi = YliopistoEnum.TURUN_YLIOPISTO),
