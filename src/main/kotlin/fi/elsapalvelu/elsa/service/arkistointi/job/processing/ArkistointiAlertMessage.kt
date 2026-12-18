@@ -1,9 +1,14 @@
 package fi.elsapalvelu.elsa.service.arkistointi.job.processing
 
 import fi.elsapalvelu.elsa.domain.perustiedot.YliopistoEnum
+import fi.elsapalvelu.elsa.service.arkistointi.dynasty.DynastyArkistointiAdapter
+import fi.elsapalvelu.elsa.service.arkistointi.http.ArchiveHttpResponseSummary
 import fi.elsapalvelu.elsa.service.dto.arkistointi.CaseType
 
-/** Only fixed transport diagnostics belong in alerts, never arbitrary exception messages or payloads. */
+/**
+ * Only fixed transport diagnostics belong in alerts, never arbitrary exception messages or payloads.
+ * The exception is the sanitized, truncated archive service error response summary.
+ */
 internal object ArkistointiAlertMessage {
     private val louhiDetails = Regex(
         "Louhi-siirto epaonnistui \\[stage=(CONNECT|LIST|WRITE|RENAME), " +
@@ -12,6 +17,9 @@ internal object ArkistointiAlertMessage {
     )
     private val siiloDetails = Regex(
         "Siilo-toimitus epaonnistui \\[status=(null|[0-9]{3}), category=(null|TIMEOUT|DNS|CONNECT|TLS|IO)\\]"
+    )
+    private val dynastyDetails = Regex(
+        Regex.escape(DynastyArkistointiAdapter.FAILURE_DESCRIPTION) + " \\[status=([0-9]{3})\\](?: (.+))?"
     )
     private val exhaustedPrefix = Regex("^Arkistoinnin enimmainen yritysmaara saavutettiin\\. [A-Z][A-Z0-9_]{0,99}: ")
     private val safeUserId = Regex("[a-zA-Z0-9@._-]{1,100}")
@@ -30,6 +38,10 @@ internal object ArkistointiAlertMessage {
                 status.takeUnless { value -> value == "null" }?.let { value -> "HTTP $value" },
                 category.takeUnless { value -> value == "null" }
             ).joinToString(" / ").ifEmpty { "Ei lisätietoja" }
+        }
+        dynastyDetails.matchEntire(description)?.let {
+            val (status, response) = it.destructured
+            return "HTTP $status" + ArchiveHttpResponseSummary.summarize(response)?.let { summary -> ": $summary" }.orEmpty()
         }
         return "Ei lisätietoja"
     }
@@ -63,7 +75,8 @@ internal object ArkistointiAlertMessage {
     private fun transport(value: YliopistoEnum): String = when (value) {
         YliopistoEnum.HELSINGIN_YLIOPISTO -> "Siilo"
         YliopistoEnum.TAMPEREEN_YLIOPISTO -> "Louhi"
-        else -> "Ei tiedossa"
+        YliopistoEnum.TURUN_YLIOPISTO, YliopistoEnum.ITA_SUOMEN_YLIOPISTO -> "Dynasty"
+        YliopistoEnum.OULUN_YLIOPISTO -> "Ei tiedossa"
     }
 
     private fun caseName(value: CaseType): String = when (value) {

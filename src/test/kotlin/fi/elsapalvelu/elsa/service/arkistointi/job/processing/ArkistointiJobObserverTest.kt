@@ -159,9 +159,54 @@ class ArkistointiJobObserverTest {
     }
 
     @ParameterizedTest
+    @CsvSource(
+        "TURUN_YLIOPISTO, Turun yliopisto",
+        "ITA_SUOMEN_YLIOPISTO, Itä-Suomen yliopisto"
+    )
+    fun `Dynasty alert includes HTTP status and response summary`(university: YliopistoEnum, name: String) {
+        observer.onCompleted(event(1).copy(university = university, result = ArkistointiAttemptCompleted.Result.TERMINAL_FAILURE,
+            errorCode = "DYNASTY_HTTP_REJECTED",
+            errorDescription = "Dynasty-arkistoinnin tila tai asetukset on tarkistettava [status=413] " +
+                "The page was not displayed because the request entity is too large."))
+        val message = argumentCaptor<String>()
+        verify(alerts).publishAlert(org.mockito.kotlin.eq("$name: arkistointi vaatii toimenpiteitä"), message.capture())
+        assertThat(message.firstValue).contains("Arkistointipalvelu: Dynasty", "Virhekoodi: DYNASTY_HTTP_REJECTED",
+            "Virheen tiedot: HTTP 413: The page was not displayed because the request entity is too large.")
+    }
+
+    @Test
+    fun `Dynasty alert without response body shows only the HTTP status`() {
+        observer.onCompleted(event(3).copy(university = YliopistoEnum.TURUN_YLIOPISTO, errorCode = "DYNASTY_DELIVERY_UNCONFIRMED",
+            errorDescription = "Dynasty-arkistoinnin tila tai asetukset on tarkistettava [status=503]"))
+        val message = argumentCaptor<String>()
+        verify(alerts).publishAlert(any(), message.capture())
+        assertThat(message.firstValue).contains("Virheen tiedot: HTTP 503\n")
+    }
+
+    @Test
+    fun `Dynasty response summary cannot inject Slack markup or extra lines`() {
+        observer.onCompleted(event(3).copy(university = YliopistoEnum.TURUN_YLIOPISTO, errorCode = "DYNASTY_HTTP_REJECTED",
+            errorDescription = "Dynasty-arkistoinnin tila tai asetukset on tarkistettava [status=400] <!channel> bad 010190-123A"))
+        val message = argumentCaptor<String>()
+        verify(alerts).publishAlert(any(), message.capture())
+        assertThat(message.firstValue).contains("Virheen tiedot: HTTP 400: bad [hetu]\n")
+            .doesNotContain("<!channel>", "010190-123A")
+    }
+
+    @Test
+    fun `Dynasty alert without HTTP details has no additional information`() {
+        observer.onCompleted(event(3).copy(university = YliopistoEnum.TURUN_YLIOPISTO, errorCode = "DYNASTY_CONFIGURATION_INVALID",
+            errorDescription = "Dynasty-arkistoinnin tila tai asetukset on tarkistettava"))
+        val message = argumentCaptor<String>()
+        verify(alerts).publishAlert(any(), message.capture())
+        assertThat(message.firstValue).contains("Arkistointipalvelu: Dynasty", "Virheen tiedot: Ei lisätietoja")
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = [
         "LOUHI_TRANSFER_FAILED: Louhi-siirto epaonnistui [stage=CONNECT, reason=AUTHENTICATION_FAILED, status=null]",
-        "SIILO_HTTP_REJECTED: Siilo-toimitus epaonnistui [status=503, category=null]"
+        "SIILO_HTTP_REJECTED: Siilo-toimitus epaonnistui [status=503, category=null]",
+        "DYNASTY_HTTP_REJECTED: Dynasty-arkistoinnin tila tai asetukset on tarkistettava [status=503]"
     ])
     fun `exhausted retries retain the original transport diagnostics in the terminal alert`(failure: String) {
         observer.onCompleted(event(25).copy(result = ArkistointiAttemptCompleted.Result.TERMINAL_FAILURE,

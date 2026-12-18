@@ -34,8 +34,16 @@ internal enum class DynastyDiagnosticReason {
     TITLE_NOT_FOUND,
 }
 
-/** Safe diagnostics only: no original exception, response body or request data. */
+/**
+ * No original exception or request data. A failed HTTP status and a sanitized, truncated summary of
+ * the error response are kept for operator alerts, but never included in the exception message.
+ */
 internal class DynastyFailure(
     val category: DynastyFailureCategory,
-    val diagnosticReason: DynastyDiagnosticReason? = null
-) : RuntimeException("Dynasty request failed [${category.code}]")
+    val diagnosticReason: DynastyDiagnosticReason? = null,
+    val httpStatus: Int? = null,
+    val responseSummary: String? = null
+) : RuntimeException("Dynasty request failed [${category.code}]") {
+    fun withHttpResponse(status: Int, summary: String?): DynastyFailure =
+        if (httpStatus != null) this else DynastyFailure(category, diagnosticReason, status, summary)
+}
