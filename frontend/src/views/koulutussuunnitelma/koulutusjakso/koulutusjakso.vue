@@ -60,9 +60,7 @@
               :label="$t('muut-osaamistavoitteet')"
             >
               <template #default="{ uid }">
-                <span :id="uid" class="text-preline">
-                  {{ koulutusjakso.muutOsaamistavoitteet }}
-                </span>
+                <rich-text-content :id="uid" :html="koulutusjakso.muutOsaamistavoitteet" />
               </template>
             </elsa-form-group>
             <hr />
@@ -123,6 +121,7 @@
   import { getKoulutusjakso } from '@/api/erikoistuva'
   import ElsaButton from '@/components/button/button.vue'
   import ElsaFormGroup from '@/components/form-group/form-group.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import store from '@/store'
   import { Koulutusjakso } from '@/types'
   import { confirmDelete } from '@/utils/confirm'
@@ -131,7 +130,8 @@
   @Component({
     components: {
       ElsaButton,
-      ElsaFormGroup
+      ElsaFormGroup,
+      RichTextContent
     }
   })
   export default class KoulutusjaksoView extends Vue {

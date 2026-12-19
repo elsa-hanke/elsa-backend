@@ -1,0 +1,141 @@
+package fi.elsapalvelu.elsa.config
+
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
+import java.util.Properties
+import java.util.UUID
+import liquibase.integration.spring.SpringLiquibase
+import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
+import org.junit.jupiter.api.AfterAll
+import org.junit.jupiter.api.BeforeAll
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestInstance
+import org.springframework.core.io.ClassPathResource
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.datasource.DriverManagerDataSource
+import org.testcontainers.postgresql.PostgreSQLContainer
+
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+class DiaryReflectionMigrationIT {
+    private val database = PostgreSQLContainer("postgres:16.9")
+    private lateinit var schema: String
+    private lateinit var dataSource: DriverManagerDataSource
+    private lateinit var jdbc: JdbcTemplate
+
+    @BeforeAll
+    fun startDatabase() = database.start()
+
+    @AfterAll
+    fun stopDatabase() = database.stop()
+
+    @BeforeEach
+    fun createSchema() {
+        schema = "diary_${UUID.randomUUID().toString().replace("-", "")}"
+        dataSource = DriverManagerDataSource(database.jdbcUrl, database.username, database.password)
+        jdbc = JdbcTemplate(dataSource)
+        jdbc.execute("CREATE SCHEMA $schema")
+        dataSource.connectionProperties = Properties().apply { setProperty("currentSchema", schema) }
+        jdbc.execute("CREATE TABLE paivakirjamerkinta (id bigint PRIMARY KEY, reflektio text)")
+        jdbc.execute("CREATE TABLE paivakirjamerkinta_audit (id bigint PRIMARY KEY, reflektio text)")
+    }
+
+    @Test
+    fun `changeset converts legacy text once and preserves pilot blank and audit values`() {
+        val original = listOf("First", "", "A & B < 100 > 2").joinToString("\r\n") + "\r  indented\n"
+        val html = "<p>First<br /><br />A &amp; B &lt; 100 &gt; 2<br />&nbsp;&nbsp;indented<br />&nbsp;</p>"
+        val whitespace = " \t\r\n\u00a0"
+        val pilot = "<p><strong>Existing HTML</strong></p>"
+        val arrowsAndBullets = "\uF0A7\titem\n".repeat(16) + "before \uF0E0 after\n".repeat(7)
+        insert(1, original)
+        insert(2, null)
+        insert(3, "")
+        insert(4, whitespace)
+        insert(6212, pilot)
+        insert(62128, "First\n\u2028Second")
+        insert(47189, "Text <infektoitunut parodontium\n--> continues")
+        insert(31499, arrowsAndBullets)
+        jdbc.update("INSERT INTO paivakirjamerkinta_audit VALUES (?, ?)", 1, original)
+
+        migrate()
+        migrate()
+
+        assertThat(reflection(1)).isEqualTo(html)
+        assertThat(reflection(2)).isNull()
+        assertThat(reflection(3)).isEmpty()
+        assertThat(reflection(4)).isEqualTo(whitespace)
+        assertThat(reflection(6212)).isEqualTo(pilot)
+        assertThat(reflection(62128)).isEqualTo("<p>First<br /><br />Second</p>")
+        assertThat(reflection(47189)).isEqualTo("<p>Text &lt;infektoitunut parodontium<br />--&gt; continues</p>")
+        assertThat(reflection(31499)).isEqualTo(
+            "<p>" + "◦ item<br />".repeat(16) + "before -&gt; after<br />".repeat(7) + "&nbsp;</p>"
+        )
+        assertThat(jdbc.queryForObject("SELECT reflektio FROM paivakirjamerkinta_audit WHERE id=1", String::class.java))
+            .isEqualTo(original)
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isEqualTo(1L)
+    }
+
+    @Test
+    fun `unreviewed data prevents all updates and leaves the changeset pending`() {
+        val rows = mapOf(
+            1L to "Ready\ntext",
+            2L to "Literal <example> tag",
+            3L to "Unknown \uF0EF symbol",
+            25498L to "Changed\tcolumn\tcontent"
+        )
+        rows.forEach { (id, value) -> insert(id, value) }
+
+        assertThatThrownBy { migrate() }
+            .hasMessageContainingAll(
+                "review_markup=1 (first id 2)", "review_unicode=1 (first id 3)", "review_tabs=1 (first id 25498)"
+            )
+
+        rows.forEach { (id, value) -> assertThat(reflection(id)).isEqualTo(value) }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isZero()
+    }
+
+    @Test
+    fun `validated layout keeps columns continuation lines and spacing through the sanitizer`() {
+        val table = listOf("First", "", "Head A\tHead B", "09:00\tA & B", "Continues < here") +
+            List(50) { "09:10\tItem ${it + 1}" } + "Last"
+        val grid = table.joinToString("\n")
+        val space = listOf("A\tB", "C\t\tD").joinToString("\n")
+        insert(22977, grid)
+        insert(2799, space)
+
+        // Give these synthetic rows the fingerprints of their tested layout inputs.
+        val sql = withFixtureFingerprint(withFixtureFingerprint(migrationSql(), 22977, grid), 2799, space)
+        jdbc.execute(sql)
+
+        assertThat(reflection(2799)).isEqualTo("<p>A&nbsp;&nbsp; B<br />C&nbsp;&nbsp; &nbsp;&nbsp;&nbsp; D</p>")
+        val migrated = reflection(22977)
+        assertThat(migrated).startsWith("<p>First<br />&nbsp;</p><table><tbody><tr><td>Head A</td><td>Head B</td></tr>")
+            .contains("<tr><td>09:00</td><td>A &amp; B</td></tr>", "<tr><td colspan=\"2\">Continues &lt; here</td></tr>")
+            .endsWith("</tbody></table><p>Last</p>")
+        assertThat(RichTextHtmlSanitizer.sanitize(migrated)).contains(
+            "<td colspan=\"2\">Continues &lt; here</td>", "<td>Item 50</td>"
+        )
+    }
+
+    private fun migrate() = SpringLiquibase().apply {
+        dataSource = this@DiaryReflectionMigrationIT.dataSource
+        changeLog = "classpath:/config/liquibase/changelog/20261212090000_migrate_paivakirjamerkinta_reflektio_to_html.xml"
+        defaultSchema = schema
+    }.afterPropertiesSet()
+
+    private fun insert(id: Long, text: String?) {
+        jdbc.update("INSERT INTO paivakirjamerkinta VALUES (?, ?)", id, text)
+    }
+
+    private fun reflection(id: Long): String? =
+        jdbc.queryForObject("SELECT reflektio FROM paivakirjamerkinta WHERE id=?", String::class.java, id)
+
+    private fun migrationSql() = ClassPathResource("config/liquibase/sql/migrate_paivakirjamerkinta_reflektio_to_html.sql")
+        .inputStream.bufferedReader().use { it.readText() }
+
+    private fun withFixtureFingerprint(sql: String, id: Long, fixture: String): String {
+        val digest = jdbc.queryForObject("SELECT md5(?)", String::class.java, fixture)
+        val entry = Regex("\\($id, '[a-f0-9]{32}'\\)").findAll(sql).single()
+        return sql.replaceRange(entry.range, "($id, '$digest')")
+    }
+}

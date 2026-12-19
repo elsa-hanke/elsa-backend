@@ -35,7 +35,9 @@ spring:
     hibernate:
       ddl-auto: none
   liquibase:
-    enabled: false
+    # Opt in when updating the dev replica schema. Use the same context as production to exclude dev seed data.
+    enabled: ${REPLICA_LIQUIBASE_ENABLED:false}
+    contexts: prod
   mail:
     host: 127.0.0.1
     port: 1025

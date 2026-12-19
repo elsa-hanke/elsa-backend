@@ -76,12 +76,15 @@ class ErikoistuvaLaakariPaivakirjamerkintaResourceIT {
         initTest()
         val databaseSizeBeforeCreate = paivakirjamerkintaRepository.findAll().size
 
-        val paivakirjamerkintaDTO = paivakirjamerkintaMapper.toDto(paivakirjamerkinta)
+        val paivakirjamerkintaDTO = paivakirjamerkintaMapper.toDto(paivakirjamerkinta).apply {
+            reflektio = UNSANITIZED_REFLEKTIO
+        }
         restPaivakirjamerkintaMockMvc.perform(
             post(ENTITY_API_URL).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(convertObjectToJsonBytes(paivakirjamerkintaDTO))
         ).andExpect(status().isCreated)
+            .andExpect(jsonPath("$.reflektio").value(RICH_REFLEKTIO))
 
         val paivakirjamerkintaList = paivakirjamerkintaRepository.findAll()
         assertThat(paivakirjamerkintaList).hasSize(databaseSizeBeforeCreate + 1)
@@ -90,7 +93,7 @@ class ErikoistuvaLaakariPaivakirjamerkintaResourceIT {
         assertThat(testPaivakirjamerkinta.paivamaara).isEqualTo(DEFAULT_PAIVAMAARA)
         assertThat(testPaivakirjamerkinta.oppimistapahtumanNimi).isEqualTo(DEFAULT_OPPIMISTAPAHTUMAN_NIMI)
         assertThat(testPaivakirjamerkinta.muunAiheenNimi).isEqualTo(DEFAULT_MUUN_AIHEEN_NIMI)
-        assertThat(testPaivakirjamerkinta.reflektio).isEqualTo(DEFAULT_REFLEKTIO)
+        assertThat(testPaivakirjamerkinta.reflektio).isEqualTo(RICH_REFLEKTIO)
         assertThat(testPaivakirjamerkinta.yksityinen).isEqualTo(DEFAULT_YKSITYINEN)
     }
 
@@ -101,7 +104,7 @@ class ErikoistuvaLaakariPaivakirjamerkintaResourceIT {
         initTest()
         val databaseSizeBeforeCreate = paivakirjamerkintaRepository.findAll().size
         val paivakirjamerkintaDTO = paivakirjamerkintaMapper.toDto(paivakirjamerkinta).apply {
-            reflektio = "Pohdinta ✓"
+            reflektio = "<p>Pohdinta <strong>&#10003;</strong></p>"
         }
 
         restPaivakirjamerkintaMockMvc.perform(
@@ -216,6 +219,7 @@ class ErikoistuvaLaakariPaivakirjamerkintaResourceIT {
     @Throws(Exception::class)
     fun getAllPaivakirjamerkinnat() {
         initTest()
+        paivakirjamerkinta.reflektio = UNSANITIZED_REFLEKTIO
         paivakirjamerkintaRepository.saveAndFlush(paivakirjamerkinta)
 
         restPaivakirjamerkintaMockMvc.perform(get("$ENTITY_API_URL?sort=id,desc"))
@@ -225,8 +229,9 @@ class ErikoistuvaLaakariPaivakirjamerkintaResourceIT {
             .andExpect(jsonPath("$.content.[*].paivamaara").value(hasItem(DEFAULT_PAIVAMAARA.toString())))
             .andExpect(jsonPath("$.content.[*].oppimistapahtumanNimi").value(hasItem(DEFAULT_OPPIMISTAPAHTUMAN_NIMI)))
             .andExpect(jsonPath("$.content.[*].muunAiheenNimi").value(hasItem(DEFAULT_MUUN_AIHEEN_NIMI)))
-            .andExpect(jsonPath("$.content.[*].reflektio").value(hasItem(DEFAULT_REFLEKTIO)))
+            .andExpect(jsonPath("$.content.[*].reflektio").value(hasItem(RICH_REFLEKTIO)))
             .andExpect(jsonPath("$.content.[*].yksityinen").value(hasItem(DEFAULT_YKSITYINEN)))
+        assertThat(paivakirjamerkinta.reflektio).isEqualTo(UNSANITIZED_REFLEKTIO)
     }
 
     @Test
@@ -256,6 +261,8 @@ class ErikoistuvaLaakariPaivakirjamerkintaResourceIT {
     @Throws(Exception::class)
     fun getPaivakirjamerkinta() {
         initTest()
+        val legacyText = "Ensimmäinen & toinen\n\u2028Kolmas"
+        paivakirjamerkinta.reflektio = legacyText
         paivakirjamerkintaRepository.saveAndFlush(paivakirjamerkinta)
 
         val id = paivakirjamerkinta.id
@@ -268,8 +275,9 @@ class ErikoistuvaLaakariPaivakirjamerkintaResourceIT {
             .andExpect(jsonPath("$.paivamaara").value(DEFAULT_PAIVAMAARA.toString()))
             .andExpect(jsonPath("$.oppimistapahtumanNimi").value(DEFAULT_OPPIMISTAPAHTUMAN_NIMI))
             .andExpect(jsonPath("$.muunAiheenNimi").value(DEFAULT_MUUN_AIHEEN_NIMI))
-            .andExpect(jsonPath("$.reflektio").value(DEFAULT_REFLEKTIO))
+            .andExpect(jsonPath("$.reflektio").value("Ensimmäinen &amp; toinen\n\u2028Kolmas"))
             .andExpect(jsonPath("$.yksityinen").value(DEFAULT_YKSITYINEN))
+        assertThat(paivakirjamerkinta.reflektio).isEqualTo(legacyText)
     }
 
     @Test
@@ -395,7 +403,7 @@ class ErikoistuvaLaakariPaivakirjamerkintaResourceIT {
         paivakirjamerkintaDTO.paivamaara = UPDATED_PAIVAMAARA
         paivakirjamerkintaDTO.oppimistapahtumanNimi = UPDATED_OPPIMISTAPAHTUMAN_NIMI
         paivakirjamerkintaDTO.muunAiheenNimi = UPDATED_MUUN_AIHEEN_NIMI
-        paivakirjamerkintaDTO.reflektio = UPDATED_REFLEKTIO
+        paivakirjamerkintaDTO.reflektio = UNSANITIZED_REFLEKTIO
         paivakirjamerkintaDTO.yksityinen = UPDATED_YKSITYINEN
 
         restPaivakirjamerkintaMockMvc.perform(
@@ -403,6 +411,7 @@ class ErikoistuvaLaakariPaivakirjamerkintaResourceIT {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(convertObjectToJsonBytes(paivakirjamerkintaDTO))
         ).andExpect(status().isOk)
+            .andExpect(jsonPath("$.reflektio").value(RICH_REFLEKTIO))
 
         val paivakirjamerkintaList = paivakirjamerkintaRepository.findAll()
         assertThat(paivakirjamerkintaList).hasSize(databaseSizeBeforeUpdate)
@@ -410,7 +419,7 @@ class ErikoistuvaLaakariPaivakirjamerkintaResourceIT {
         assertThat(testPaivakirjamerkinta.paivamaara).isEqualTo(UPDATED_PAIVAMAARA)
         assertThat(testPaivakirjamerkinta.oppimistapahtumanNimi).isEqualTo(UPDATED_OPPIMISTAPAHTUMAN_NIMI)
         assertThat(testPaivakirjamerkinta.muunAiheenNimi).isEqualTo(UPDATED_MUUN_AIHEEN_NIMI)
-        assertThat(testPaivakirjamerkinta.reflektio).isEqualTo(UPDATED_REFLEKTIO)
+        assertThat(testPaivakirjamerkinta.reflektio).isEqualTo(RICH_REFLEKTIO)
         assertThat(testPaivakirjamerkinta.yksityinen).isEqualTo(UPDATED_YKSITYINEN)
     }
 
@@ -575,6 +584,9 @@ class ErikoistuvaLaakariPaivakirjamerkintaResourceIT {
 
         private const val DEFAULT_REFLEKTIO = "AAAAAAAAAA"
         private const val UPDATED_REFLEKTIO = "BBBBBBBBBB"
+        private const val RICH_REFLEKTIO = "<p><strong>Pohdinta</strong><br />Opitun soveltaminen</p>"
+        private const val UNSANITIZED_REFLEKTIO =
+            """<p style="color:red"><strong>Pohdinta</strong><br />Opitun soveltaminen</p><img alt="Poistetaan">"""
 
         private const val DEFAULT_YKSITYINEN: Boolean = false
         private const val UPDATED_YKSITYINEN: Boolean = true

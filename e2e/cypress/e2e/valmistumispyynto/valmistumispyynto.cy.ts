@@ -6,6 +6,7 @@ import {
   stubApprovalInProgress,
 } from '../../support/approval-in-progress'
 import { downloadPdfPages, expectTextInOrder } from '../../support/pdf'
+import { editorBody } from '../../support/rich-text'
 
 export {}
 
@@ -137,11 +138,10 @@ describe('Valmistumispyyntö', () => {
       }
     })
 
-    cy.contains('label', 'Selvitys vanhentuneiden suoritusten hyväksymisen perusteista')
-      .parent()
-      .find('textarea')
-      .should('be.visible')
-      .type(selvitys)
+    const explanationFrame = cy.contains('label', 'Selvitys vanhentuneiden suoritusten hyväksymisen perusteista')
+      .closest('.form-group')
+      .find<HTMLIFrameElement>('iframe.tox-edit-area__iframe')
+    editorBody('', explanationFrame).find('p').type(selvitys)
 
     // 4. Lähetetään valmistumispyyntö
     cy.contains('button', 'Lähetä pyyntö').click()
@@ -150,7 +150,7 @@ describe('Valmistumispyyntö', () => {
     cy.wait('@postValmistumispyynto').then(({ response }) => {
       expect(response?.statusCode).to.eq(201)
       expect(response?.body?.id).to.be.a('number')
-      expect(response?.body?.selvitysVanhentuneistaSuorituksista).to.eq(selvitys)
+      expect(response?.body?.selvitysVanhentuneistaSuorituksista).to.eq(`<p>${selvitys}</p>`)
       Cypress.expose('valmistumispyyntoId', response?.body?.id)
     })
 
@@ -187,7 +187,7 @@ describe('Valmistumispyyntö', () => {
         url: `/api/virkailija/valmistumispyynnon-tarkistus/${valmistumispyyntoId}`,
       }).then(({ status, body }) => {
         expect(status).to.eq(200)
-        expect(body.valmistumispyynto.selvitysVanhentuneistaSuorituksista).to.eq(selvitys)
+        expect(body.valmistumispyynto.selvitysVanhentuneistaSuorituksista).to.eq(`<p>${selvitys}</p>`)
       })
       cy.apiRequest({
         method: 'PUT',

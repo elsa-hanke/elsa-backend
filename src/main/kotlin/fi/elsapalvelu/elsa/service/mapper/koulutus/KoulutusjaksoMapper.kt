@@ -2,8 +2,11 @@ package fi.elsapalvelu.elsa.service.mapper.koulutus
 
 import fi.elsapalvelu.elsa.domain.koulutus.Koulutusjakso
 import fi.elsapalvelu.elsa.service.dto.koulutus.KoulutusjaksoDTO
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
+import org.mapstruct.AfterMapping
 import org.mapstruct.Mapper
 import org.mapstruct.Mapping
+import org.mapstruct.MappingTarget
 import org.mapstruct.Mappings
 import org.mapstruct.ReportingPolicy
 
@@ -27,4 +30,9 @@ interface KoulutusjaksoMapper :
         Mapping(target = "koulutussuunnitelma", source = "koulutussuunnitelma", qualifiedByName = ["id"])
     )
     override fun toDto(entity: Koulutusjakso): KoulutusjaksoDTO
+
+    @AfterMapping
+    fun sanitizeMuutOsaamistavoitteet(@MappingTarget dto: KoulutusjaksoDTO) {
+        dto.muutOsaamistavoitteet = RichTextHtmlSanitizer.sanitize(dto.muutOsaamistavoitteet)
+    }
 }

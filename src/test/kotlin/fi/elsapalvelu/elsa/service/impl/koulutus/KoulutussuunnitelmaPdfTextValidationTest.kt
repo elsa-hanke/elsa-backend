@@ -29,12 +29,12 @@ class KoulutussuunnitelmaPdfTextValidationTest {
         listOf(null, 42L).forEach { id ->
             val dto = KoulutussuunnitelmaDTO(id = id)
             when (field) {
-                "motivaatiokirje" -> dto.motivaatiokirje = "💗"
-                "opiskelu-ja-tyohistoria" -> dto.opiskeluJaTyohistoria = "💗"
-                "vahvuudet" -> dto.vahvuudet = "💗"
-                "tulevaisuuden-visiointi" -> dto.tulevaisuudenVisiointi = "💗"
-                "osaamisen-kartuttaminen" -> dto.osaamisenKartuttaminen = "💗"
-                "elamankentta" -> dto.elamankentta = "💗"
+                "motivaatiokirje" -> dto.motivaatiokirje = "<p><strong>&#x1F497;</strong></p>"
+                "opiskelu-ja-tyohistoria" -> dto.opiskeluJaTyohistoria = "<p><strong>&#x1F497;</strong></p>"
+                "vahvuudet" -> dto.vahvuudet = "<p><strong>&#x1F497;</strong></p>"
+                "tulevaisuuden-visiointi" -> dto.tulevaisuudenVisiointi = "<p><strong>&#x1F497;</strong></p>"
+                "osaamisen-kartuttaminen" -> dto.osaamisenKartuttaminen = "<p><strong>&#x1F497;</strong></p>"
+                "elamankentta" -> dto.elamankentta = "<p><strong>&#x1F497;</strong></p>"
                 "motivaatiokirje-tiedostonimi" -> dto.motivaatiokirjeAsiakirja = AsiakirjaDTO(nimi = "💗.pdf")
             }
             val error = assertFailsWith<UnsupportedPdfCharactersException> { service.save(dto, 1L) }

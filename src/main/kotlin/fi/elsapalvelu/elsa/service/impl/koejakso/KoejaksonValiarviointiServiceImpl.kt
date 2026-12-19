@@ -54,7 +54,7 @@ class KoejaksonValiarviointiServiceImpl(
         return opintooikeusRepository.findByIdOrNull(opintooikeusId)?.let {
             var valiarviointi =
                 koejaksonValiarviointiMapper.toEntity(koejaksonValiarviointiDTO)
-            validatePdfText(valiarviointi)
+            sanitizeAndValidatePdfText(valiarviointi)
             valiarviointi.opintooikeus = it
             valiarviointi = koejaksonValiarviointiRepository.save(valiarviointi)
 
@@ -104,7 +104,7 @@ class KoejaksonValiarviointiServiceImpl(
         valiarviointi: KoejaksonValiarviointi,
         updated: KoejaksonValiarviointi
     ): KoejaksonValiarviointi {
-        validatePdfText(updated)
+        sanitizeAndValidatePdfText(updated)
         valiarviointi.edistyminenTavoitteidenMukaista = updated.edistyminenTavoitteidenMukaista
         valiarviointi.kehittamistoimenpideKategoriat = updated.kehittamistoimenpideKategoriat
         valiarviointi.muuKategoria = updated.muuKategoria
@@ -171,12 +171,16 @@ class KoejaksonValiarviointiServiceImpl(
         return result
     }
 
-    private fun validatePdfText(value: KoejaksonValiarviointi) {
+    private fun sanitizeAndValidatePdfText(value: KoejaksonValiarviointi) {
+        value.vahvuudet = RichTextHtmlSanitizer.sanitize(value.vahvuudet)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
+        value.kehittamistoimenpiteet = RichTextHtmlSanitizer.sanitize(value.kehittamistoimenpiteet)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
         pdfTextFieldValidator.validate(
-            fields = listOf(
+            fields = listOf("muu" to value.muuKategoria),
+            htmlFields = listOf(
                 "vahvuudet" to value.vahvuudet,
-                "selvitys-kehittamistoimenpiteista" to value.kehittamistoimenpiteet,
-                "muu" to value.muuKategoria
+                "selvitys-kehittamistoimenpiteista" to value.kehittamistoimenpiteet
             ),
             pdfSource = "koejaksonvaliarviointi",
             sourceId = value.id
@@ -256,9 +260,10 @@ class KoejaksonValiarviointiServiceImpl(
 
     private fun mapValiarviointi(valiarviointi: KoejaksonValiarviointi): KoejaksonValiarviointiDTO {
         val result = koejaksonValiarviointiMapper.toDto(valiarviointi)
-        result.koejaksonOsaamistavoitteet =
+        result.koejaksonOsaamistavoitteet = RichTextHtmlSanitizer.sanitize(
             koejaksonAloituskeskusteluRepository.findByOpintooikeusId(valiarviointi.opintooikeus?.id.required())
                 .get().koejaksonOsaamistavoitteet
+        )
         return result
     }
 }

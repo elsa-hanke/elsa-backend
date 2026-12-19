@@ -6,19 +6,13 @@ import java.time.Clock
 import java.time.LocalDate
 import fi.elsapalvelu.elsa.domain.arviointi.SuoritusarvioinninArviointityokalunVastaus
 import fi.elsapalvelu.elsa.domain.arviointi.Suoritusarviointi
-import fi.elsapalvelu.elsa.repository.*
-import fi.elsapalvelu.elsa.repository.koejakso.*
 import fi.elsapalvelu.elsa.repository.tyoskentely.*
 import fi.elsapalvelu.elsa.repository.arviointi.*
-import fi.elsapalvelu.elsa.repository.suoritteet.*
-import fi.elsapalvelu.elsa.repository.koulutus.*
-import fi.elsapalvelu.elsa.repository.seuranta.*
-import fi.elsapalvelu.elsa.repository.valmistuminen.*
 import fi.elsapalvelu.elsa.repository.kayttaja.*
-import fi.elsapalvelu.elsa.repository.perustiedot.*
 import fi.elsapalvelu.elsa.service.kayttaja.MailProperty
 import fi.elsapalvelu.elsa.service.kayttaja.MailService
 import fi.elsapalvelu.elsa.service.PdfTextFieldValidator
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.arviointi.SuoritusarviointiService
 import fi.elsapalvelu.elsa.service.dto.arviointi.ArviointityokaluDTO
 import fi.elsapalvelu.elsa.service.dto.kayttaja.AsiakirjaDTO
@@ -27,10 +21,10 @@ import fi.elsapalvelu.elsa.service.dto.arviointi.SuoritusarviointiDTO
 import fi.elsapalvelu.elsa.service.mapper.kayttaja.AsiakirjaMapper
 import fi.elsapalvelu.elsa.service.mapper.arviointi.SuoritusarvioinninArvioitavaKokonaisuusMapper
 import fi.elsapalvelu.elsa.service.mapper.arviointi.SuoritusarviointiMapper
+import fi.elsapalvelu.elsa.web.rest.errors.BadRequestAlertException
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import org.springframework.util.ObjectUtils
 import java.io.ByteArrayInputStream
 import java.time.LocalDateTime
 import java.util.*
@@ -55,11 +49,20 @@ class SuoritusarviointiServiceImpl(
 ) : SuoritusarviointiService {
 
     override fun save(suoritusarviointiDTO: SuoritusarviointiDTO): SuoritusarviointiDTO {
+        val sanallinenArviointi = sanitizeSanallinenArviointi(suoritusarviointiDTO.sanallinenArviointi)
+        val sanallinenItsearviointi = sanitizeSanallinenArviointi(suoritusarviointiDTO.sanallinenItsearviointi)
         validatePdfText(
             suoritusarviointiDTO,
-            listOf("arvioitava-tapahtuma" to suoritusarviointiDTO.arvioitavaTapahtuma)
+            fields = listOf("arvioitava-tapahtuma" to suoritusarviointiDTO.arvioitavaTapahtuma),
+            htmlFields = listOf(
+                "sanallinen-kokonaisarviointi" to sanallinenArviointi,
+                "sanallinen-itsearviointi" to sanallinenItsearviointi
+            )
         )
-        var suoritusarviointi = suoritusarviointiMapper.toEntity(suoritusarviointiDTO)
+        var suoritusarviointi = suoritusarviointiMapper.toEntity(suoritusarviointiDTO).apply {
+            this.sanallinenArviointi = sanallinenArviointi
+            this.sanallinenItsearviointi = sanallinenItsearviointi
+        }
         suoritusarviointi.arvioitavatKokonaisuudet.forEach {
             it.suoritusarviointi = suoritusarviointi
         }
@@ -115,21 +118,20 @@ class SuoritusarviointiServiceImpl(
         newAsiakirjat: MutableSet<AsiakirjaDTO>,
         deletedAsiakirjaIds: MutableSet<Int>?
     ): Suoritusarviointi {
-        val isItsearviointiNotEmpty =
-            !ObjectUtils.isEmpty(suoritusarviointiDTO.sanallinenItsearviointi)
         // Itsearvioinnin tekeminen
-        if (isItsearviointiNotEmpty) {
+        val lahetettyItsearviointi = suoritusarviointiDTO.sanallinenItsearviointi
+        if (!lahetettyItsearviointi.isNullOrEmpty()) {
+            // An empty rich-text submission must not fall through to editing the assessment request.
+            val sanallinenItsearviointi = sanitizeSanallinenArviointi(lahetettyItsearviointi)
+                ?: throw puuttuvaSanallinenArviointiVirhe()
             validatePdfText(
                 suoritusarviointiDTO,
-                listOf(
-                    "sanallinen-itsearviointi" to suoritusarviointiDTO.sanallinenItsearviointi,
-                    *newAsiakirjat.map { "liitetiedoston-nimi" to it.nimi }.toTypedArray()
-                )
+                fields = newAsiakirjat.map { "liitetiedoston-nimi" to it.nimi },
+                htmlFields = listOf("sanallinen-itsearviointi" to sanallinenItsearviointi)
             )
             suoritusarviointi.itsearviointiVaativuustaso =
                 suoritusarviointiDTO.itsearviointiVaativuustaso
-            suoritusarviointi.sanallinenItsearviointi =
-                suoritusarviointiDTO.sanallinenItsearviointi
+            suoritusarviointi.sanallinenItsearviointi = sanallinenItsearviointi
             suoritusarviointi.itsearviointiAika = LocalDate.now(clock)
             suoritusarviointiDTO.arvioitavatKokonaisuudet?.forEach {
                 val arvioitavaKokonaisuus =
@@ -175,9 +177,13 @@ class SuoritusarviointiServiceImpl(
         newAsiakirjat: MutableSet<AsiakirjaDTO>,
         deletedAsiakirjaIds: MutableSet<Int>?
     ): Suoritusarviointi {
-        validateKouluttajanPdfText(suoritusarviointiDTO, newAsiakirjat)
+        val sanallinenArviointi = sanitizeSanallinenArviointi(suoritusarviointiDTO.sanallinenArviointi)
+        if (!suoritusarviointiDTO.keskenerainen && sanallinenArviointi == null) {
+            throw puuttuvaSanallinenArviointiVirhe()
+        }
+        validateKouluttajanPdfText(suoritusarviointiDTO, newAsiakirjat, sanallinenArviointi)
         suoritusarviointi.vaativuustaso = suoritusarviointiDTO.vaativuustaso
-        suoritusarviointi.sanallinenArviointi = suoritusarviointiDTO.sanallinenArviointi
+        suoritusarviointi.sanallinenArviointi = sanallinenArviointi
         suoritusarviointi.arviointityokalut = arviointityokaluRepository.findAllByIdIn(
             suoritusarviointiDTO.arviointityokalut?.map(
                 ArviointityokaluDTO::id
@@ -219,12 +225,12 @@ class SuoritusarviointiServiceImpl(
         val result = suoritusarviointiRepository.save(suoritusarviointi)
 
         if (!suoritusarviointi.keskenerainen) {
-            sendAssessmentNotification(suoritusarviointi, isNewArviointi)
+            lahetaArviointiIlmoitus(suoritusarviointi, isNewArviointi)
         }
         return result
     }
 
-    private fun sendAssessmentNotification(suoritusarviointi: Suoritusarviointi, isNewArviointi: Boolean) {
+    private fun lahetaArviointiIlmoitus(suoritusarviointi: Suoritusarviointi, isNewArviointi: Boolean) {
         val templateName = if (isNewArviointi) {
             "arviointiAnnettuEmail"
         } else {
@@ -245,12 +251,23 @@ class SuoritusarviointiServiceImpl(
         )
     }
 
+    private fun sanitizeSanallinenArviointi(html: String?): String? =
+        RichTextHtmlSanitizer.sanitize(html)?.takeIf(RichTextHtmlSanitizer::hasText)
+
+    private fun puuttuvaSanallinenArviointiVirhe() = BadRequestAlertException(
+        "Sanallinen arviointi on pakollinen.",
+        "suoritusarviointi",
+        "dataillegal.sanallinen-arviointi-pakollinen"
+    )
+
     private fun validatePdfText(
         suoritusarviointiDTO: SuoritusarviointiDTO,
-        fields: List<Pair<String, String?>>
+        fields: List<Pair<String, String?>>,
+        htmlFields: List<Pair<String, String?>> = emptyList()
     ) {
         pdfTextFieldValidator.validate(
             fields = fields,
+            htmlFields = htmlFields,
             pdfSource = "suoritusarviointi",
             sourceId = suoritusarviointiDTO.id,
             sourceDate = suoritusarviointiDTO.tapahtumanAjankohta
@@ -259,15 +276,14 @@ class SuoritusarviointiServiceImpl(
 
     private fun validateKouluttajanPdfText(
         suoritusarviointiDTO: SuoritusarviointiDTO,
-        newAsiakirjat: Set<AsiakirjaDTO>
+        newAsiakirjat: Set<AsiakirjaDTO>,
+        sanallinenArviointi: String?
     ) {
         validatePdfText(
             suoritusarviointiDTO,
-            listOf(
-                "sanallinen-kokonaisarviointi" to suoritusarviointiDTO.sanallinenArviointi,
-                "arviointi-perustuu-muu" to suoritusarviointiDTO.muuPeruste,
-                *newAsiakirjat.map { "liitetiedoston-nimi" to it.nimi }.toTypedArray()
-            )
+            fields = listOf("arviointi-perustuu-muu" to suoritusarviointiDTO.muuPeruste) +
+                newAsiakirjat.map { "liitetiedoston-nimi" to it.nimi },
+            htmlFields = listOf("sanallinen-kokonaisarviointi" to sanallinenArviointi)
         )
         suoritusarviointiDTO.arviointityokaluVastaukset.forEach { vastaus ->
             if (!vastaus.tekstiVastaus.isNullOrBlank()) {

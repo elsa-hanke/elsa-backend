@@ -3,6 +3,7 @@ package fi.elsapalvelu.elsa.service.impl.seuranta
 import fi.elsapalvelu.elsa.repository.kayttaja.OpintooikeusRepository
 import fi.elsapalvelu.elsa.repository.seuranta.PaivakirjamerkintaRepository
 import fi.elsapalvelu.elsa.service.PdfTextFieldValidator
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.seuranta.PaivakirjamerkintaService
 import fi.elsapalvelu.elsa.service.dto.seuranta.PaivakirjamerkintaDTO
 import fi.elsapalvelu.elsa.service.mapper.seuranta.PaivakirjamerkintaMapper
@@ -20,10 +21,14 @@ class PaivakirjamerkintaServiceImpl(
 ) : PaivakirjamerkintaService {
 
     override fun save(paivakirjamerkintaDTO: PaivakirjamerkintaDTO, opintooikeusId: Long): PaivakirjamerkintaDTO? {
+        paivakirjamerkintaDTO.reflektio = RichTextHtmlSanitizer.sanitize(paivakirjamerkintaDTO.reflektio)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
         pdfTextFieldValidator.validate(
             fields = listOf(
                 "oppimistapahtuma" to paivakirjamerkintaDTO.oppimistapahtumanNimi,
-                "muun-aiheen-nimi" to paivakirjamerkintaDTO.muunAiheenNimi,
+                "muun-aiheen-nimi" to paivakirjamerkintaDTO.muunAiheenNimi
+            ),
+            htmlFields = listOf(
                 "ajatuksia-opitusta-ja-sen-soveltamisesta" to paivakirjamerkintaDTO.reflektio
             ),
             pdfSource = "paivakirjamerkinta",

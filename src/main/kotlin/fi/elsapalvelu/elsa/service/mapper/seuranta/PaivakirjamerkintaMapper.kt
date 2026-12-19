@@ -1,9 +1,12 @@
 package fi.elsapalvelu.elsa.service.mapper.seuranta
 
 import fi.elsapalvelu.elsa.domain.seuranta.Paivakirjamerkinta
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.dto.seuranta.PaivakirjamerkintaDTO
+import org.mapstruct.AfterMapping
 import org.mapstruct.Mapper
 import org.mapstruct.Mapping
+import org.mapstruct.MappingTarget
 import org.mapstruct.Mappings
 import org.mapstruct.ReportingPolicy
 
@@ -23,6 +26,11 @@ interface PaivakirjamerkintaMapper : EntityMapper<PaivakirjamerkintaDTO, Paivaki
         Mapping(target = "aihekategoriat", source = "aihekategoriat", qualifiedByName = ["idSet"])
     )
     override fun toDto(entity: Paivakirjamerkinta): PaivakirjamerkintaDTO
+
+    @AfterMapping
+    fun sanitizeReflektio(@MappingTarget dto: PaivakirjamerkintaDTO) {
+        dto.reflektio = RichTextHtmlSanitizer.sanitize(dto.reflektio)
+    }
 
     override fun toEntity(dto: PaivakirjamerkintaDTO): Paivakirjamerkinta
 }

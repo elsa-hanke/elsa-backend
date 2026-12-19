@@ -7,6 +7,7 @@ import fi.elsapalvelu.elsa.repository.kayttaja.ErikoistuvaLaakariRepository
 import fi.elsapalvelu.elsa.repository.suoritteet.SuoritemerkintaRepository
 import fi.elsapalvelu.elsa.repository.tyoskentely.TyoskentelyjaksoRepository
 import fi.elsapalvelu.elsa.service.PdfTextFieldValidator
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.suoritteet.SuoritemerkintaService
 import fi.elsapalvelu.elsa.service.dto.suoritteet.SuoritemerkintaDTO
 import fi.elsapalvelu.elsa.service.dto.suoritteet.UusiSuoritemerkintaDTO
@@ -28,7 +29,7 @@ class SuoritemerkintaServiceImpl(
         uusiSuoritemerkintaDTO: UusiSuoritemerkintaDTO,
         userId: String
     ): List<SuoritemerkintaDTO>? {
-        validatePdfText(
+        val lisatiedot = sanitizeAndValidateLisatiedot(
             uusiSuoritemerkintaDTO.lisatiedot,
             sourceDate = uusiSuoritemerkintaDTO.suorituspaiva
         )
@@ -44,7 +45,7 @@ class SuoritemerkintaServiceImpl(
                             SuoritemerkintaDTO(
                                 tyoskentelyjaksoId = uusiSuoritemerkintaDTO.tyoskentelyjaksoId,
                                 suorituspaiva = uusiSuoritemerkintaDTO.suorituspaiva,
-                                lisatiedot = uusiSuoritemerkintaDTO.lisatiedot,
+                                lisatiedot = lisatiedot,
                                 suoriteId = it.suoriteId,
                                 arviointiasteikonTaso = it.arviointiasteikonTaso,
                                 vaativuustaso = it.vaativuustaso,
@@ -61,7 +62,7 @@ class SuoritemerkintaServiceImpl(
     }
 
     override fun save(suoritemerkintaDTO: SuoritemerkintaDTO, userId: String): SuoritemerkintaDTO? {
-        validatePdfText(
+        suoritemerkintaDTO.lisatiedot = sanitizeAndValidateLisatiedot(
             suoritemerkintaDTO.lisatiedot,
             sourceId = suoritemerkintaDTO.id,
             sourceDate = suoritemerkintaDTO.suorituspaiva
@@ -99,17 +100,20 @@ class SuoritemerkintaServiceImpl(
         return null
     }
 
-    private fun validatePdfText(
+    private fun sanitizeAndValidateLisatiedot(
         lisatiedot: String?,
         sourceId: Long? = null,
         sourceDate: LocalDate? = null
-    ) {
+    ): String? {
+        val html = RichTextHtmlSanitizer.sanitize(lisatiedot)?.takeIf(RichTextHtmlSanitizer::hasText)
         pdfTextFieldValidator.validate(
-            fields = listOf("lisatiedot" to lisatiedot),
+            fields = emptyList(),
+            htmlFields = listOf("lisatiedot" to html),
             pdfSource = "suoritemerkinta",
             sourceId = sourceId,
             sourceDate = sourceDate
         )
+        return html
     }
 
     @Transactional(readOnly = true)

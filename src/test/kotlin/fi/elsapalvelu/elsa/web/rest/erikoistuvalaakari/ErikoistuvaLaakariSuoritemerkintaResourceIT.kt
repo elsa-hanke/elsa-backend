@@ -119,7 +119,7 @@ class ErikoistuvaLaakariSuoritemerkintaResourceIT {
 
         val uusiSuoritemerkintaDTO = UusiSuoritemerkintaDTO(
             suoritemerkinta.suorituspaiva,
-            suoritemerkinta.lisatiedot,
+            UNSANITIZED_LISATIEDOT,
             suoritemerkinta.tyoskentelyjakso?.id,
             listOf(
                 SuoritemerkinnanSuoriteDTO(
@@ -135,6 +135,7 @@ class ErikoistuvaLaakariSuoritemerkintaResourceIT {
                 .content(convertObjectToJsonBytes(uusiSuoritemerkintaDTO))
                 .with(csrf())
         ).andExpect(status().isCreated)
+            .andExpect(jsonPath("$[0].lisatiedot").value(RICH_LISATIEDOT))
 
         val suoritemerkintaList = suoritemerkintaRepository.findAll()
         assertThat(suoritemerkintaList).hasSize(databaseSizeBeforeCreate + 1)
@@ -142,7 +143,7 @@ class ErikoistuvaLaakariSuoritemerkintaResourceIT {
         assertThat(testSuoritemerkinta.suorituspaiva).isEqualTo(DEFAULT_SUORITUSPAIVA)
         assertThat(testSuoritemerkinta.arviointiasteikonTaso).isEqualTo(DEFAULT_LUOTTAMUKSEN_TASO)
         assertThat(testSuoritemerkinta.vaativuustaso).isEqualTo(DEFAULT_VAATIVUUSTASO)
-        assertThat(testSuoritemerkinta.lisatiedot).isEqualTo(DEFAULT_LISATIEDOT)
+        assertThat(testSuoritemerkinta.lisatiedot).isEqualTo(RICH_LISATIEDOT)
         assertThat(testSuoritemerkinta.lukittu).isEqualTo(DEFAULT_LUKITTU)
     }
 
@@ -173,6 +174,7 @@ class ErikoistuvaLaakariSuoritemerkintaResourceIT {
     fun getSuoritemerkinta() {
         initTest()
 
+        suoritemerkinta.lisatiedot = UNSANITIZED_LISATIEDOT
         suoritemerkintaRepository.saveAndFlush(suoritemerkinta)
 
         val id = suoritemerkinta.id
@@ -192,9 +194,25 @@ class ErikoistuvaLaakariSuoritemerkintaResourceIT {
             .andExpect(jsonPath("$.suorituspaiva").value(DEFAULT_SUORITUSPAIVA.toString()))
             .andExpect(jsonPath("$.arviointiasteikonTaso").value(DEFAULT_LUOTTAMUKSEN_TASO))
             .andExpect(jsonPath("$.vaativuustaso").value(DEFAULT_VAATIVUUSTASO))
-            .andExpect(jsonPath("$.lisatiedot").value(DEFAULT_LISATIEDOT))
+            .andExpect(jsonPath("$.lisatiedot").value(RICH_LISATIEDOT))
             .andExpect(jsonPath("$.lukittu").value(DEFAULT_LUKITTU))
             .andExpect(jsonPath("$.arviointiasteikko.id").value(opintooikeus.opintoopas?.arviointiasteikko?.id))
+        assertThat(suoritemerkinta.lisatiedot).isEqualTo(UNSANITIZED_LISATIEDOT)
+    }
+
+    @Test
+    @Transactional
+    fun readsLegacyAdditionalDetailsWithoutMigratingStoredText() {
+        initTest()
+        val legacyText = "L&T\nA\u000BB"
+        suoritemerkinta.lisatiedot = legacyText
+        val id = suoritemerkintaRepository.saveAndFlush(suoritemerkinta).id
+
+        restSuoritemerkintaMockMvc.perform(get("/api/erikoistuva-laakari/suoritemerkinnat/{id}", id))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.lisatiedot").value("L&amp;T\nAB"))
+
+        assertThat(suoritemerkinta.lisatiedot).isEqualTo(legacyText)
     }
 
     @Test
@@ -237,9 +255,9 @@ class ErikoistuvaLaakariSuoritemerkintaResourceIT {
         updatedSuoritemerkinta.suorituspaiva = UPDATED_SUORITUSPAIVA
         updatedSuoritemerkinta.arviointiasteikonTaso = UPDATED_LUOTTAMUKSEN_TASO
         updatedSuoritemerkinta.vaativuustaso = UPDATED_VAATIVUUSTASO
-        updatedSuoritemerkinta.lisatiedot = UPDATED_LISATIEDOT
         updatedSuoritemerkinta.lukittu = UPDATED_LUKITTU
         val suoritemerkintaDTO = suoritemerkintaMapper.toDto(updatedSuoritemerkinta)
+        suoritemerkintaDTO.lisatiedot = UNSANITIZED_LISATIEDOT
         // Käytettyä arviointiasteikkoa ei voi päivittää.
         suoritemerkintaDTO.arviointiasteikko = null
 
@@ -249,6 +267,7 @@ class ErikoistuvaLaakariSuoritemerkintaResourceIT {
                 .content(convertObjectToJsonBytes(suoritemerkintaDTO))
                 .with(csrf())
         ).andExpect(status().isOk)
+            .andExpect(jsonPath("$.lisatiedot").value(RICH_LISATIEDOT))
 
         val opintooikeus = em.findAll(Opintooikeus::class)[0]
         val suoritemerkintaList = suoritemerkintaRepository.findAll()
@@ -257,7 +276,7 @@ class ErikoistuvaLaakariSuoritemerkintaResourceIT {
         assertThat(testSuoritemerkinta.suorituspaiva).isEqualTo(UPDATED_SUORITUSPAIVA)
         assertThat(testSuoritemerkinta.arviointiasteikonTaso).isEqualTo(UPDATED_LUOTTAMUKSEN_TASO)
         assertThat(testSuoritemerkinta.vaativuustaso).isEqualTo(UPDATED_VAATIVUUSTASO)
-        assertThat(testSuoritemerkinta.lisatiedot).isEqualTo(UPDATED_LISATIEDOT)
+        assertThat(testSuoritemerkinta.lisatiedot).isEqualTo(RICH_LISATIEDOT)
         assertThat(testSuoritemerkinta.lukittu).isEqualTo(false) // Lukitseminen tehdään eri rajapinnan kautta
         assertThat(testSuoritemerkinta.arviointiasteikko).isEqualTo(opintooikeus.opintoopas?.arviointiasteikko)
     }
@@ -531,6 +550,9 @@ class ErikoistuvaLaakariSuoritemerkintaResourceIT {
 
         private const val DEFAULT_LISATIEDOT = "AAAAAAAAAA"
         private const val UPDATED_LISATIEDOT = "BBBBBBBBBB"
+        private const val RICH_LISATIEDOT = "<p><strong>L&amp;T</strong><br />Lisätieto</p>"
+        private const val UNSANITIZED_LISATIEDOT =
+            """<p style="color:red"><strong>L&amp;T</strong><br />Lisätieto</p><img alt="Poistetaan">"""
 
         private const val DEFAULT_LUKITTU: Boolean = false
         private const val UPDATED_LUKITTU: Boolean = true

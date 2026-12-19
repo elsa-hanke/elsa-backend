@@ -74,7 +74,7 @@
         <div>
           <h3 class="mb-3">{{ $t('aloituskeskustelu-tavoitteet') }}</h3>
           <h5>{{ $t('koejakso-osaamistavoitteet') }}</h5>
-          <p>{{ loppukeskustelu.koejaksonOsaamistavoitteet }}</p>
+          <rich-text-content :html="loppukeskustelu.koejaksonOsaamistavoitteet" />
           <hr />
         </div>
 
@@ -108,13 +108,13 @@
           <b-row>
             <b-col v-if="loppukeskustelu.vahvuudet">
               <h5>{{ $t('vahvuudet') }}</h5>
-              <p>{{ loppukeskustelu.vahvuudet }}</p>
+              <rich-text-content class="text-break" :html="loppukeskustelu.vahvuudet" />
             </b-col>
           </b-row>
           <b-row>
             <b-col v-if="loppukeskustelu.kehittamistoimenpiteet">
               <h5>{{ $t('selvitys-kehittamistoimenpiteista') }}</h5>
-              <p>{{ loppukeskustelu.kehittamistoimenpiteet }}</p>
+              <rich-text-content class="text-break" :html="loppukeskustelu.kehittamistoimenpiteet" />
             </b-col>
           </b-row>
           <hr />
@@ -286,6 +286,7 @@
   import KoulutuspaikanArvioijat from '@/components/koejakson-vaiheet/koulutuspaikan-arvioijat.vue'
   import ElsaConfirmationModal from '@/components/modal/confirmation-modal.vue'
   import ElsaReturnToSenderModal from '@/components/modal/return-to-sender-modal.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import store from '@/store'
   import {
     LoppukeskusteluLomake,
@@ -302,6 +303,7 @@
 
   @Component({
     components: {
+      RichTextContent,
       ErikoistuvaDetails,
       ElsaFormGroup,
       ElsaFormError,

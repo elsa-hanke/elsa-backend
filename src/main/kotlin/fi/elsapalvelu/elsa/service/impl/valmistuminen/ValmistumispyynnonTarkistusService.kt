@@ -51,7 +51,8 @@ class ValmistumispyynnonTarkistusService(
         uusiValmistumispyyntoDTO: UusiValmistumispyyntoDTO
     ) {
         pdfTextFieldValidator.validate(
-            fields = listOf(
+            fields = emptyList(),
+            htmlFields = listOf(
                 "selvitys-vanhentuneista-suorituksista-otsikko" to
                     uusiValmistumispyyntoDTO.selvitysVanhentuneistaSuorituksista
             ),

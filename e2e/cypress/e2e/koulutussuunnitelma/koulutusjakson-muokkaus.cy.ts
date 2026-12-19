@@ -1,4 +1,4 @@
-export {}
+import { editorBody } from '../../support/rich-text'
 
 // Käyttötapaus 5b.
 // Koulutusjakson muokkaaminen
@@ -7,7 +7,7 @@ export {}
 // Laukaisija: Erikoistuja haluaa tarkentaa koulutusjaksonsa tietoja
 // Esiehto: Erikoistuvalla on opinto-oikeus ja vähintään yksi koulutusjakso tallennettuna.
 // Käyttötapauksen kulku:
-// 1. Erikoistuja luo koulutusjakson (Tallenna koulutusjakso)
+// 1. Luodaan koulutusjakso, jonka osaamistavoitteet sisältävät muotoiltua tekstiä
 // 2. Erikoistuja siirtyy koulutusjakson muokkauslomakkeelle
 // 3. Erikoistuja muuttaa nimeä ja osaamistavoitteita
 // 4. Erikoistuja tallentaa muutokset
@@ -22,35 +22,29 @@ describe('Koulutusjakson muokkaaminen', () => {
   })
 
   it('Käyttötapaus 5b: Erikoistuja muokkaa olemassa olevaa koulutusjaksoa', () => {
-    // 1. Luodaan koulutusjakso, jota muokataan
-    cy.intercept('POST', '**/erikoistuva-laakari/koulutussuunnitelma/koulutusjaksot').as('koulutusjaksoPost')
+    const alkuperainenTavoite = 'Vertaile <havaintoja> & kirjaa tulos.'
+    const toinenRivi = 'Tarkista tulos seuraavalla jaksolla.'
+    const alkuperainenHtml = `<p>Vertaile &lt;havaintoja&gt; &amp; kirjaa tulos.<br /><br />${toinenRivi}</p>`
+    const muokattuTavoite = 'Muokatut osaamistavoitteet e2e-testillä.'
+    const koulutusjaksot = '/koulutussuunnitelma/koulutusjaksot'
 
-    cy.visit('/koulutussuunnitelma/koulutusjaksot/uusi')
-    cy.contains('h1', 'Lisää koulutusjakso').should('be.visible')
-    cy.get('[role="status"]', { timeout: 10000 }).should('not.exist')
-
-    cy.contains('label', 'Koulutusjakson nimi')
-      .parent()
-      .find('input[type="text"]')
-      .first()
-      .clear()
-      .type('Alkuperäinen E2E Koulutusjakso')
-
-    cy.contains('button', 'Tallenna koulutusjakso').click()
-    cy.wait('@koulutusjaksoPost').then(({ response }) => {
-      expect(response?.statusCode).to.eq(201)
-      expect(response?.body?.id).to.be.a('number')
-      expect(response?.body?.nimi).to.eq('Alkuperäinen E2E Koulutusjakso')
-      Cypress.expose('koulutusjaksoId', response?.body?.id)
+    cy.visit('/koulutussuunnitelma')
+    cy.apiRequest({
+      method: 'POST',
+      url: `/api/erikoistuva-laakari${koulutusjaksot}`,
+      body: {
+        nimi: 'Alkuperäinen E2E Koulutusjakso',
+        muutOsaamistavoitteet: alkuperainenHtml,
+      },
+    }).then(({ status, body }) => {
+      expect(status).to.eq(201)
+      cy.visit(`${koulutusjaksot}/${body.id}`)
     })
-    // Luotu – sivu ohjaa koulutusjakson detail-sivulle
-    cy.url().should('match', /\/koulutussuunnitelma\/koulutusjaksot\/\d+$/)
     cy.contains('Alkuperäinen E2E Koulutusjakso').should('be.visible')
+    cy.contains('p', alkuperainenTavoite).should('contain.text', toinenRivi)
 
     // 2. Siirtyminen muokkauslomakkeelle
-    cy.then(() => {
-      cy.visit(`/koulutussuunnitelma/koulutusjaksot/${Cypress.expose('koulutusjaksoId')}/muokkaus`)
-    })
+    cy.location('pathname').then((path) => cy.visit(`${path}/muokkaus`))
     cy.get('[role="status"]', { timeout: 10000 }).should('not.exist')
 
     // Varmistetaan, että lomake on ladattu ja nimi on esi-täytetty
@@ -60,7 +54,12 @@ describe('Koulutusjakson muokkaaminen', () => {
       .first()
       .should('not.have.value', '')
 
-    // 3. Nimen ja osaamistavoitteiden muuttaminen
+    editorBody(alkuperainenTavoite).find('p').should(($paragraph) => {
+      expect($paragraph.text()).to.contain(toinenRivi)
+      expect($paragraph.find('br')).to.have.length(2)
+    })
+
+    // Nimen muuttaminen säilyttää muokkaamattomien osaamistavoitteiden HTML:n.
     cy.contains('label', 'Koulutusjakson nimi')
       .parent()
       .find('input[type="text"]')
@@ -68,26 +67,29 @@ describe('Koulutusjakson muokkaaminen', () => {
       .clear()
       .type('E2E Muokattu Koulutusjakso')
 
-    cy.contains('label', 'Muut osaamistavoitteet')
-      .parent()
-      .find('textarea')
-      .clear()
-      .type('Muokatut osaamistavoitteet e2e-testillä.')
-
-    // 4. Tallennetaan muutokset
     cy.intercept('PUT', '**/erikoistuva-laakari/koulutussuunnitelma/koulutusjaksot/**').as('koulutusjaksoPut')
+    cy.contains('button', 'Tallenna koulutusjakso').click()
+    cy.wait('@koulutusjaksoPut').then(({ response }) => {
+      expect(response?.statusCode).to.eq(200)
+      expect(response?.body?.muutOsaamistavoitteet).to.eq(alkuperainenHtml)
+    })
+    cy.contains('p', alkuperainenTavoite).should('contain.text', toinenRivi)
+
+    // Osaamistavoitteiden muuttaminen tallentaa editorin HTML:n.
+    cy.location('pathname').then((path) => cy.visit(`${path}/muokkaus`))
+    editorBody(alkuperainenTavoite).find('p').type(`{selectall}${muokattuTavoite}`)
     cy.contains('button', 'Tallenna koulutusjakso').click()
 
     cy.wait('@koulutusjaksoPut', { timeout: 15000 }).then(({ response }) => {
       expect(response?.statusCode).to.eq(200)
       expect(response?.body?.nimi).to.eq('E2E Muokattu Koulutusjakso')
-      expect(response?.body?.muutOsaamistavoitteet).to.eq('Muokatut osaamistavoitteet e2e-testillä.')
+      expect(response?.body?.muutOsaamistavoitteet).to.eq(`<p>${muokattuTavoite}</p>`)
     })
 
     // 5. Muutokset näkyvät koulutusjakson tiedoissa
     cy.url().should('match', /\/koulutussuunnitelma\/koulutusjaksot\/\d+$/)
     cy.contains('E2E Muokattu Koulutusjakso').should('be.visible')
-    cy.contains('Muokatut osaamistavoitteet e2e-testillä.').should('be.visible')
+    cy.contains('p', muokattuTavoite).should('be.visible')
 
     // Vanha nimi ei enää näy
     cy.contains('Alkuperäinen E2E Koulutusjakso').should('not.exist')

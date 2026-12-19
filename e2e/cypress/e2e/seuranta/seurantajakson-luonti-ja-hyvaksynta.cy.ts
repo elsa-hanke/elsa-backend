@@ -3,6 +3,12 @@ import {
   VASTUUHENKILO_EMAIL,
 } from '../../support/commands/credentials'
 
+import { editorBody } from '../../support/rich-text'
+
+const omaArviointiEditor = (text = '') =>
+  editorBody(text, cy.contains('label', 'Oma arviointi seurantajaksolta')
+    .closest('.form-group').find<HTMLIFrameElement>('iframe.tox-edit-area__iframe'))
+
 const KOULUTTAJA_NIMI = 'Lassekalevi Hummaamistes'
 
 describe('Seurantajakson luonti', () => {
@@ -55,9 +61,7 @@ describe('Seurantajakson luonti', () => {
       .its('response.statusCode')
       .should('eq', 200)
 
-    cy.contains('label', 'Oma arviointi seurantajaksolta')
-      .parent()
-      .find('textarea')
+    omaArviointiEditor().find('p')
       .type('Erikoistuminen etenee suunnitellusti ✓')
     cy.contains('label', 'Kouluttaja').parent().find('.multiselect').click()
     cy.get('.multiselect--active .multiselect__option')
@@ -68,7 +72,7 @@ describe('Seurantajakson luonti', () => {
     cy.get('#confirm-modal').find('button').contains('Tallenna ja lähetä').click()
 
     cy.wait('@postUnsupportedCharacterSeurantajakso').then(({ request, response }) => {
-      expect(request.body.omaArviointi).to.eq('Erikoistuminen etenee suunnitellusti ✓')
+      expect(request.body.omaArviointi).to.eq('<p>Erikoistuminen etenee suunnitellusti ✓</p>')
       expect(response?.statusCode).to.eq(400)
       expect(response?.body).to.include({
         message: 'error.dataillegal.pdf-tiedostossa-tukemattomia-merkkeja',
@@ -82,18 +86,14 @@ describe('Seurantajakson luonti', () => {
         'lisätä arkistoitavaan PDF-tiedostoon: ✓ (U+2713). Poista tai korvaa merkit ' +
         'ja tallenna uudelleen.'
     ).should('be.visible')
-    cy.contains('label', 'Oma arviointi seurantajaksolta')
-      .parent()
-      .find('textarea')
-      .should('have.value', 'Erikoistuminen etenee suunnitellusti ✓')
-      .clear()
-      .type('Erikoistuminen etenee suunnitellusti.')
+    omaArviointiEditor('Erikoistuminen etenee suunnitellusti ✓').find('p')
+      .type('{selectall}Erikoistuminen etenee suunnitellusti.')
 
     cy.contains('button', 'Tallenna ja lähetä').click()
     cy.get('#confirm-modal').find('button').contains('Tallenna ja lähetä').click()
 
     cy.wait('@postUnsupportedCharacterSeurantajakso').then(({ request, response }) => {
-      expect(request.body.omaArviointi).to.eq('Erikoistuminen etenee suunnitellusti.')
+      expect(request.body.omaArviointi).to.eq('<p>Erikoistuminen etenee suunnitellusti.</p>')
       expect(response?.statusCode).to.eq(201)
       expect(response?.body?.id).to.be.a('number')
       Cypress.expose('unsupportedCharacterSeurantajaksoId', response?.body?.id)
@@ -109,7 +109,7 @@ describe('Seurantajakson luonti', () => {
         url: `/api/erikoistuva-laakari/seurantakeskustelut/seurantajakso/${seurantajaksoId}`,
       }).then(({ status, body }) => {
         expect(status).to.eq(200)
-        expect(body.omaArviointi).to.eq('Erikoistuminen etenee suunnitellusti.')
+        expect(body.omaArviointi).to.eq('<p>Erikoistuminen etenee suunnitellusti.</p>')
       })
       cy.apiRequest({
         method: 'DELETE',
@@ -149,15 +149,14 @@ describe('Seurantajakson luonti', () => {
     cy.contains('button', 'Hae tiedot').click()
     cy.wait('@getSeurantajaksonTiedot').its('response.statusCode').should('eq', 200)
 
-    cy.contains('label', 'Oma arviointi seurantajaksolta')
-      .parent()
-      .find('textarea')
+    omaArviointiEditor().find('p')
       .type('E2E oma arviointi seurantajaksolta.')
-    cy.contains('label', 'Lisähuomioita').parent().find('textarea').type(lisahuomioita)
-    cy.contains('label', 'Seuraavan jakson tavoitteet')
-      .parent()
-      .find('textarea')
-      .type(seuraavanJaksonTavoitteet)
+    const notesFrame = cy.contains('label', 'Lisähuomioita')
+      .closest('.form-group').find<HTMLIFrameElement>('iframe.tox-edit-area__iframe')
+    editorBody('', notesFrame).find('p').type(lisahuomioita)
+    const goalsFrame = cy.contains('label', 'Seuraavan jakson tavoitteet')
+      .closest('.form-group').find<HTMLIFrameElement>('iframe.tox-edit-area__iframe')
+    editorBody('', goalsFrame).find('p').type(seuraavanJaksonTavoitteet)
     cy.contains('label', 'Kouluttaja').parent().find('.multiselect').click()
     cy.get('.multiselect--active .multiselect__option')
       .contains(KOULUTTAJA_NIMI)
@@ -170,9 +169,9 @@ describe('Seurantajakson luonti', () => {
       expect(request.body).to.include({
         alkamispaiva: '2025-01-01',
         paattymispaiva: '2025-06-30',
-        omaArviointi: 'E2E oma arviointi seurantajaksolta.',
-        lisahuomioita,
-        seuraavanJaksonTavoitteet,
+        omaArviointi: '<p>E2E oma arviointi seurantajaksolta.</p>',
+        lisahuomioita: `<p>${lisahuomioita}</p>`,
+        seuraavanJaksonTavoitteet: `<p>${seuraavanJaksonTavoitteet}</p>`,
       })
       expect(Number(request.body.kouluttaja.id)).to.eq(Number(Cypress.expose('kouluttajaId')))
       expect(response?.statusCode).to.eq(201)
@@ -198,7 +197,10 @@ describe('Seurantajakson luonti', () => {
         url: `/api/erikoistuva-laakari/seurantakeskustelut/seurantajakso/${seurantajaksoId}`,
       }).then(({ status, body }) => {
         expect(status).to.eq(200)
-        expect(body).to.include({ lisahuomioita, seuraavanJaksonTavoitteet })
+        expect(body).to.include({
+          lisahuomioita: `<p>${lisahuomioita}</p>`,
+          seuraavanJaksonTavoitteet: `<p>${seuraavanJaksonTavoitteet}</p>`,
+        })
         expect(body.tila).to.eq('ODOTTAA_ARVIOINTIA_JA_YHTEISIA_MERKINTOJA')
       })
 

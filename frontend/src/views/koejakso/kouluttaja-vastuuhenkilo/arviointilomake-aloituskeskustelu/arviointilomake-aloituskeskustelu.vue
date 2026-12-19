@@ -107,7 +107,7 @@
           <b-col>
             <h3>{{ $t('aloituskeskustelu-tavoitteet') }}</h3>
             <h5>{{ $t('koejakso-osaamistavoitteet') }}</h5>
-            <p>{{ aloituskeskustelu.koejaksonOsaamistavoitteet }}</p>
+            <rich-text-content :html="aloituskeskustelu.koejaksonOsaamistavoitteet" />
           </b-col>
         </b-row>
         <hr />
@@ -181,6 +181,7 @@
   import KoulutuspaikanArvioijat from '@/components/koejakson-vaiheet/koulutuspaikan-arvioijat.vue'
   import ElsaConfirmationModal from '@/components/modal/confirmation-modal.vue'
   import ElsaReturnToSenderModal from '@/components/modal/return-to-sender-modal.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import store from '@/store'
   import {
     KoejaksonVaiheHyvaksynta,
@@ -197,6 +198,7 @@
 
   @Component({
     components: {
+      RichTextContent,
       ErikoistuvaDetails,
       ElsaFormGroup,
       ElsaButton,

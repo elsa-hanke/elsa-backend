@@ -9,6 +9,7 @@ import fi.elsapalvelu.elsa.service.mapper.koulutus.KoulutusjaksoMapper
 import fi.elsapalvelu.elsa.service.tyoskentely.TyoskentelyjaksoService
 import fi.elsapalvelu.elsa.web.rest.errors.UnsupportedPdfCharactersException
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.*
@@ -36,5 +37,18 @@ class KoulutusjaksoPdfTextValidationTest {
             assertThat(dto.koulutussuunnitelma).isNull()
             verifyNoInteractions(repository, mapper, suunnitelmaService, tyoskentelyjaksoService, kokonaisuusService)
         }
+    }
+
+    @Test
+    fun `validates visible text of formatted learning objectives for PDF generation`() {
+        val dto = KoulutusjaksoDTO(
+            muutOsaamistavoitteet = "<p><strong>&#x1F497;</strong></p>"
+        )
+
+        val error = assertFailsWith<UnsupportedPdfCharactersException> { service.save(dto, 1L) }
+
+        assertThat(error.field).isEqualTo("muut-osaamistavoitteet")
+        assertThat(error.unsupportedCharacters).containsExactly("💗 (U+1F497)")
+        verifyNoInteractions(repository, mapper, suunnitelmaService, tyoskentelyjaksoService, kokonaisuusService)
     }
 }

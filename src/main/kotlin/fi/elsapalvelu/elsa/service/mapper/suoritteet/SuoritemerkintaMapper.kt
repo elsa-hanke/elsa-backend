@@ -1,9 +1,12 @@
 package fi.elsapalvelu.elsa.service.mapper.suoritteet
 
 import fi.elsapalvelu.elsa.domain.suoritteet.Suoritemerkinta
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.dto.suoritteet.SuoritemerkintaDTO
+import org.mapstruct.AfterMapping
 import org.mapstruct.Mapper
 import org.mapstruct.Mapping
+import org.mapstruct.MappingTarget
 import org.mapstruct.Mappings
 import org.mapstruct.ReportingPolicy
 
@@ -27,6 +30,11 @@ interface SuoritemerkintaMapper :
         Mapping(source = "tyoskentelyjakso.id", target = "tyoskentelyjaksoId")
     )
     override fun toDto(entity: Suoritemerkinta): SuoritemerkintaDTO
+
+    @AfterMapping
+    fun sanitizeLisatiedot(@MappingTarget dto: SuoritemerkintaDTO) {
+        dto.lisatiedot = RichTextHtmlSanitizer.sanitize(dto.lisatiedot)
+    }
 
     @Mappings(
         Mapping(source = "suoriteId", target = "suorite"),

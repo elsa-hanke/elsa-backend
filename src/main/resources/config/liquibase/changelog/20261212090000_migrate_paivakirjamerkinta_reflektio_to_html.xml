@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.9.xsd">
+    <changeSet id="20261212090000" author="elsa" dbms="postgresql" runInTransaction="true">
+        <comment>Convert reviewed legacy diary reflections to HTML in the existing column.</comment>
+        <sqlFile path="config/liquibase/sql/migrate_paivakirjamerkinta_reflektio_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+    </changeSet>
+</databaseChangeLog>

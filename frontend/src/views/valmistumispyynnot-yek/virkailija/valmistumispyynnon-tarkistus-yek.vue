@@ -471,9 +471,10 @@
                 <h5>
                   {{ $t('yek.selvitys-vanhentuneista-suorituksista-virkailija') }}
                 </h5>
-                <p class="mb-1">
-                  {{ valmistumispyynto.selvitysVanhentuneistaSuorituksista }}
-                </p>
+                <rich-text-content
+                  class="text-break mb-1"
+                  :html="valmistumispyynto.selvitysVanhentuneistaSuorituksista"
+                />
               </div>
               <hr />
               <h2 class="mb-3">{{ $t('huomiot') }}</h2>
@@ -668,6 +669,7 @@
   import ElsaFormDatepicker from '@/components/datepicker/datepicker.vue'
   import ErikoistuvaDetails from '@/components/erikoistuva-details/erikoistuva-details.vue'
   import ElsaFormError from '@/components/form-error/form-error.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import ElsaFormGroup from '@/components/form-group/form-group.vue'
   import ElsaConfirmationModal from '@/components/modal/confirmation-modal.vue'
   import ElsaReturnToSenderModal from '@/components/modal/return-to-sender-modal.vue'
@@ -687,6 +689,7 @@
 
   @Component({
     components: {
+      RichTextContent,
       AsiakirjaButton,
       AsiakirjatContent,
       AsiakirjatUpload,

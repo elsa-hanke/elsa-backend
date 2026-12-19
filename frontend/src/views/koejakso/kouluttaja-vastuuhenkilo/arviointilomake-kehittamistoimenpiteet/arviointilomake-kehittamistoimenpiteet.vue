@@ -83,7 +83,10 @@
         <b-row>
           <b-col v-if="kehittamistoimenpiteet.kehittamistoimenpiteetKuvaus">
             <h5>{{ $t('selvitys-kehittamistoimenpiteista') }}</h5>
-            <p>{{ kehittamistoimenpiteet.kehittamistoimenpiteetKuvaus }}</p>
+            <rich-text-content
+              class="text-break"
+              :html="kehittamistoimenpiteet.kehittamistoimenpiteetKuvaus"
+            />
           </b-col>
         </b-row>
         <hr />
@@ -211,6 +214,7 @@
   import KoulutuspaikanArvioijat from '@/components/koejakson-vaiheet/koulutuspaikan-arvioijat.vue'
   import ElsaConfirmationModal from '@/components/modal/confirmation-modal.vue'
   import ElsaReturnToSenderModal from '@/components/modal/return-to-sender-modal.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import store from '@/store'
   import {
     KehittamistoimenpiteetLomake,
@@ -226,6 +230,7 @@
 
   @Component({
     components: {
+      RichTextContent,
       ErikoistuvaDetails,
       ElsaFormGroup,
       ElsaFormError,

@@ -9,6 +9,7 @@ import fi.elsapalvelu.elsa.extensions.isYek
 import fi.elsapalvelu.elsa.repository.valmistuminen.ValmistumispyynnonTarkistusRepository
 import fi.elsapalvelu.elsa.repository.valmistuminen.ValmistumispyyntoRepository
 import fi.elsapalvelu.elsa.required
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.constants.ERIKOISALA_NOT_FOUND_ERROR
 import fi.elsapalvelu.elsa.service.criteria.NimiErikoisalaAndAvoinCriteria
 import fi.elsapalvelu.elsa.service.dto.enumeration.ValmistumispyynnonTila
@@ -118,7 +119,7 @@ class ValmistumispyyntoServiceImpl(
         opintooikeusId: Long,
         uusiValmistumispyyntoDTO: UusiValmistumispyyntoDTO
     ): ValmistumispyyntoDTO {
-        tarkistusService.validateValmistumispyyntoPdfText(uusiValmistumispyyntoDTO)
+        val selvitys = validoituSelvitys(uusiValmistumispyyntoDTO)
         osapuoliService.haeOpintooikeus(opintooikeusId).let { opintooikeus ->
             osapuoliService.paivitaYhteystiedot(
                 opintooikeus.erikoistuvaLaakari?.kayttaja?.user,
@@ -127,7 +128,7 @@ class ValmistumispyyntoServiceImpl(
             )
             val valmistumispyynto = Valmistumispyynto(
                 opintooikeus = opintooikeus,
-                selvitysVanhentuneistaSuorituksista = uusiValmistumispyyntoDTO.selvitysVanhentuneistaSuorituksista,
+                selvitysVanhentuneistaSuorituksista = selvitys,
                 erikoistujanKuittausaika = LocalDate.now(clock)
             )
             valmistumispyyntoRepository.save(valmistumispyynto).let { saved ->
@@ -154,7 +155,7 @@ class ValmistumispyyntoServiceImpl(
         opintooikeusId: Long,
         uusiValmistumispyyntoDTO: UusiValmistumispyyntoDTO
     ): ValmistumispyyntoDTO {
-        tarkistusService.validateValmistumispyyntoPdfText(uusiValmistumispyyntoDTO)
+        val selvitys = validoituSelvitys(uusiValmistumispyyntoDTO)
         osapuoliService.haeOpintooikeus(opintooikeusId).let { opintooikeus ->
             osapuoliService.paivitaYhteystiedot(
                 opintooikeus.erikoistuvaLaakari?.kayttaja?.user,
@@ -165,7 +166,7 @@ class ValmistumispyyntoServiceImpl(
                 vastuuhenkiloOsaamisenArvioijaKorjausehdotus = null
                 vastuuhenkiloOsaamisenArvioijaPalautusaika = null
                 erikoistujanKuittausaika = LocalDate.now(clock)
-                this.selvitysVanhentuneistaSuorituksista = uusiValmistumispyyntoDTO.selvitysVanhentuneistaSuorituksista
+                this.selvitysVanhentuneistaSuorituksista = selvitys
 
                 if (opintooikeus.isYek()) {
                     virkailijanPalautusaika = null
@@ -193,6 +194,13 @@ class ValmistumispyyntoServiceImpl(
                 }
             }
         }
+    }
+
+    private fun validoituSelvitys(dto: UusiValmistumispyyntoDTO): String? {
+        val html = RichTextHtmlSanitizer.sanitize(dto.selvitysVanhentuneistaSuorituksista)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
+        tarkistusService.validateValmistumispyyntoPdfText(dto.copy(selvitysVanhentuneistaSuorituksista = html))
+        return html
     }
 
     @Transactional

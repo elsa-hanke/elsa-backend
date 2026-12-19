@@ -15,6 +15,7 @@ const EI_RIITTAVAT_TEKSTI =
   'Kehittämistoimenpiteet eivät ole olleet riittäviä. Tarve keskustella erikoisalan vastuuhenkilön tai hänen valtuuttamansa henkilön kanssa.'
 const TOIMENPITEET =
   'E2E: Sovittiin viikoittaisesta ohjauskeskustelusta ja vastaanoton seurannasta.'
+const TOIMENPITEET_HTML = `<p>${TOIMENPITEET}</p>`
 const MUU_KATEGORIA = 'E2E: Ajankäytön suunnittelu vastaanotolla'
 const KATEGORIAT = ['TYOSSASUORIUTUMINEN', 'MUU']
 const ESIHENKILO_NIMI = 'Tessa Testilä'
@@ -107,7 +108,7 @@ describe('Kehittämistoimenpiteiden arviointi kouluttajan ja lähiesihenkilön k
     return cy.wait(`@${alias}`).then(({ response }) => {
       expect(response?.statusCode).to.eq(200)
       // These fields are enriched from the midterm assessment on GET, not on POST/PUT.
-      expect(response?.body.kehittamistoimenpiteetKuvaus).to.eq(TOIMENPITEET)
+      expect(response?.body.kehittamistoimenpiteetKuvaus).to.eq(TOIMENPITEET_HTML)
       expect(response?.body.kehittamistoimenpideKategoriat).to.have.members(KATEGORIAT)
       expect(response?.body.muuKategoria).to.eq(MUU_KATEGORIA)
       return response?.body as Kehittamistoimenpiteet
@@ -168,7 +169,7 @@ describe('Kehittämistoimenpiteiden arviointi kouluttajan ja lähiesihenkilön k
             edistyminenTavoitteidenMukaista: false,
             kehittamistoimenpideKategoriat: KATEGORIAT,
             muuKategoria: MUU_KATEGORIA,
-            kehittamistoimenpiteet: TOIMENPITEET,
+            kehittamistoimenpiteet: TOIMENPITEET_HTML,
             korjausehdotus: null
           }
         })
@@ -191,7 +192,7 @@ describe('Kehittämistoimenpiteiden arviointi kouluttajan ja lähiesihenkilön k
         expect(body.valiarvioinninTila).to.eq('HYVAKSYTTY')
         expect(body.valiarviointi.edistyminenTavoitteidenMukaista).to.eq(false)
         expect(body.valiarviointi.kehittamistoimenpideKategoriat).to.have.members(KATEGORIAT)
-        expect(body.valiarviointi.kehittamistoimenpiteet).to.eq(TOIMENPITEET)
+        expect(body.valiarviointi.kehittamistoimenpiteet).to.eq(TOIMENPITEET_HTML)
         expect(body.kehittamistoimenpiteidenTila).to.eq('UUSI')
         expect(body.loppukeskustelunTila).to.eq('EI_AKTIIVINEN')
         const arvio = body.valiarviointi
@@ -356,7 +357,7 @@ describe('Kehittämistoimenpiteiden arviointi kouluttajan ja lähiesihenkilön k
           esihenkilonKuittausaika
         )
         expect(response?.body.valiarviointi.edistyminenTavoitteidenMukaista).to.eq(false)
-        expect(response?.body.valiarviointi.kehittamistoimenpiteet).to.eq(TOIMENPITEET)
+        expect(response?.body.valiarviointi.kehittamistoimenpiteet).to.eq(TOIMENPITEET_HTML)
         expect(response?.body.valiarviointi.kehittamistoimenpideKategoriat).to.have.members(
           KATEGORIAT
         )

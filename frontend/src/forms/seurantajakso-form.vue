@@ -99,9 +99,11 @@
             :label="$t('muut-osaamistavoitteet')"
           >
             <template #default="{ uid }">
-              <div :id="uid" class="mb-1">
-                {{ koulutusjakso.muutOsaamistavoitteet }}
-              </div>
+              <rich-text-content
+                :id="uid"
+                :html="koulutusjakso.muutOsaamistavoitteet"
+                class="mb-1"
+              />
             </template>
           </elsa-form-group>
           <hr />
@@ -434,14 +436,15 @@
     <div v-if="editing && $isErikoistuva()">
       <elsa-form-group :label="$t('oma-arviointi-seurantajaksolta')" :required="true">
         <template #default="{ uid }">
-          <b-form-textarea
+          <elsa-text-editor
             :id="uid"
             v-model="form.omaArviointi"
-            :state="validateState('omaArviointi')"
-            rows="3"
+            restricted-rich-text
+            :aria-invalid="validateState('omaArviointi') === false"
+            :aria-describedby="`${uid}-feedback`"
             @input="$emit('skipRouteExitConfirm', false)"
           />
-          <b-form-invalid-feedback :id="`${uid}-feedback`">
+          <b-form-invalid-feedback :id="`${uid}-feedback`" :state="validateState('omaArviointi')">
             {{ $t('pakollinen-tieto') }}
           </b-form-invalid-feedback>
         </template>
@@ -453,10 +456,10 @@
       </elsa-form-group>
       <elsa-form-group :label="$t('lisahuomioita')">
         <template #default="{ uid }">
-          <b-form-textarea
+          <elsa-text-editor
             :id="uid"
             v-model="form.lisahuomioita"
-            rows="3"
+            restricted-rich-text
             @input="$emit('skipRouteExitConfirm', false)"
           />
         </template>
@@ -468,10 +471,10 @@
       </elsa-form-group>
       <elsa-form-group :label="$t('seuraavan-jakson-tavoitteet')">
         <template #default="{ uid }">
-          <b-form-textarea
+          <elsa-text-editor
             :id="uid"
             v-model="form.seuraavanJaksonTavoitteet"
-            rows="3"
+            restricted-rich-text
             @input="$emit('skipRouteExitConfirm', false)"
           />
         </template>
@@ -488,12 +491,12 @@
         :label="$t('oma-arviointi-seurantajaksolta')"
       >
         <template #default="{ uid }">
-          <div :id="uid">{{ form.omaArviointi }}</div>
+          <rich-text-content :id="uid" class="text-break" :html="form.omaArviointi" />
         </template>
       </elsa-form-group>
       <elsa-form-group v-if="form.lisahuomioita != null" :label="$t('lisahuomioita')">
         <template #default="{ uid }">
-          <div :id="uid">{{ form.lisahuomioita }}</div>
+          <rich-text-content :id="uid" class="text-break" :html="form.lisahuomioita" />
         </template>
       </elsa-form-group>
       <elsa-form-group
@@ -501,7 +504,7 @@
         :label="$t('seuraavan-jakson-tavoitteet')"
       >
         <template #default="{ uid }">
-          <div :id="uid">{{ form.seuraavanJaksonTavoitteet }}</div>
+          <rich-text-content :id="uid" class="text-break" :html="form.seuraavanJaksonTavoitteet" />
         </template>
       </elsa-form-group>
     </div>
@@ -620,14 +623,18 @@
           class="mt-4"
         >
           <template #default="{ uid }">
-            <b-form-textarea
+            <elsa-text-editor
               :id="uid"
               v-model="form.kouluttajanArvio"
-              :state="validateState('kouluttajanArvio')"
-              rows="3"
+              restricted-rich-text
+              :aria-invalid="validateState('kouluttajanArvio') === false"
+              :aria-describedby="`${uid}-feedback`"
               @input="$emit('skipRouteExitConfirm', false)"
             />
-            <b-form-invalid-feedback :id="`${uid}-feedback`">
+            <b-form-invalid-feedback
+              :id="`${uid}-feedback`"
+              :state="validateState('kouluttajanArvio')"
+            >
               {{ $t('pakollinen-tieto') }}
             </b-form-invalid-feedback>
           </template>
@@ -639,10 +646,10 @@
         </elsa-form-group>
         <elsa-form-group :label="$t('erikoisalan-tyoskentelyvalmiudet')" class="mt-4">
           <template #default="{ uid }">
-            <b-form-textarea
+            <elsa-text-editor
               :id="uid"
               v-model="form.erikoisalanTyoskentelyvalmiudet"
-              rows="3"
+              restricted-rich-text
               @input="$emit('skipRouteExitConfirm', false)"
             />
           </template>
@@ -654,10 +661,10 @@
         </elsa-form-group>
         <elsa-form-group :label="$t('jatkotoimet-ja-raportointi')" class="mt-4">
           <template #default="{ uid }">
-            <b-form-textarea
+            <elsa-text-editor
               :id="uid"
               v-model="form.jatkotoimetJaRaportointi"
-              rows="3"
+              restricted-rich-text
               @input="$emit('skipRouteExitConfirm', false)"
             />
           </template>
@@ -683,7 +690,7 @@
         </elsa-form-group>
         <elsa-form-group :label="$t('lahikouluttajan-arviointi-jaksosta')">
           <template #default="{ uid }">
-            <div :id="uid">{{ form.kouluttajanArvio }}</div>
+            <rich-text-content :id="uid" class="text-break" :html="form.kouluttajanArvio" />
           </template>
         </elsa-form-group>
         <elsa-form-group
@@ -691,7 +698,11 @@
           :label="$t('erikoisalan-tyoskentelyvalmiudet')"
         >
           <template #default="{ uid }">
-            <div :id="uid">{{ form.erikoisalanTyoskentelyvalmiudet }}</div>
+            <rich-text-content
+              :id="uid"
+              class="text-break"
+              :html="form.erikoisalanTyoskentelyvalmiudet"
+            />
           </template>
         </elsa-form-group>
         <elsa-form-group
@@ -699,7 +710,7 @@
           :label="$t('jatkotoimet-ja-raportointi')"
         >
           <template #default="{ uid }">
-            <div :id="uid">{{ form.jatkotoimetJaRaportointi }}</div>
+            <rich-text-content :id="uid" class="text-break" :html="form.jatkotoimetJaRaportointi" />
           </template>
         </elsa-form-group>
       </div>
@@ -888,6 +899,8 @@
   import ElsaReturnToSenderModal from '@/components/modal/return-to-sender-modal.vue'
   import ElsaFormMultiselect from '@/components/multiselect/multiselect.vue'
   import ElsaPopover from '@/components/popover/popover.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
+  import ElsaTextEditor from '@/components/text-editor/text-editor.vue'
   import ArviointiForm from '@/forms/arviointi-form.vue'
   import KouluttajaForm from '@/forms/kouluttaja-form.vue'
   import ArvioijalistaMixin from '@/mixins/arvioijalista'
@@ -905,6 +918,7 @@
   } from '@/types'
   import { resolveRolePath } from '@/utils/apiRolePathResolver'
   import { formatList } from '@/utils/kouluttajaAndVastuuhenkiloListFormatter'
+  import { sanitizeRichText } from '@/utils/richText'
   import { toastFail, toastSuccess } from '@/utils/toast'
   import { ajankohtaLabel } from '@/utils/tyoskentelyjakso'
   import SuoritemerkintaDetails from '@/views/suoritemerkinnat/suoritemerkinta-details.vue'
@@ -922,19 +936,26 @@
       ElsaFormMultiselect,
       ElsaPopover,
       ElsaReturnToSenderModal,
+      ElsaTextEditor,
       ErikoistuvaDetails,
       KouluttajaForm,
+      RichTextContent,
       SuoritemerkintaDetails
     },
     validations() {
       const vm = this as SeurantajaksoForm
+      const hasRichText = (html?: string | null) => {
+        const content = document.createElement('template')
+        content.innerHTML = sanitizeRichText(html)
+        return Boolean(content.content.textContent?.trim())
+      }
       return {
         form: {
           kouluttaja: {
             required
           },
           omaArviointi: {
-            required
+            required: hasRichText
           },
           seurantakeskustelunYhteisetMerkinnat: {
             required: requiredIf(function () {
@@ -952,9 +973,7 @@
             })
           },
           kouluttajanArvio: {
-            required: requiredIf(function () {
-              return !vm.$isErikoistuva()
-            })
+            required: (html?: string | null) => vm.$isErikoistuva() || hasRichText(html)
           }
         }
       }

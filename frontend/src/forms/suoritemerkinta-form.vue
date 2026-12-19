@@ -247,12 +247,12 @@
     </elsa-form-group>
     <elsa-form-group :label="$t('lisatiedot')">
       <template #default="{ uid }">
-        <b-form-textarea
+        <elsa-text-editor
           :id="uid"
           v-model="form.lisatiedot"
-          rows="5"
+          restricted-rich-text
           @input="$emit('skipRouteExitConfirm', false)"
-        ></b-form-textarea>
+        />
       </template>
     </elsa-form-group>
     <div class="text-right">
@@ -290,6 +290,7 @@
   import ElsaFormGroup from '@/components/form-group/form-group.vue'
   import ElsaFormMultiselect from '@/components/multiselect/multiselect.vue'
   import ElsaPopover from '@/components/popover/popover.vue'
+  import ElsaTextEditor from '@/components/text-editor/text-editor.vue'
   import ElsaVaativuustasoTooltipContent from '@/components/vaativuustaso/vaativuustaso-tooltip-content.vue'
   import TyoskentelyjaksoForm from '@/forms/tyoskentelyjakso-form.vue'
   import TyoskentelyjaksoMixin from '@/mixins/tyoskentelyjakso'
@@ -315,6 +316,7 @@
       ElsaPopover,
       ElsaFormDatepicker,
       ElsaButton,
+      ElsaTextEditor,
       ElsaVaativuustasoTooltipContent,
       ElsaArviointiasteikonTasoTooltipContent
     }
