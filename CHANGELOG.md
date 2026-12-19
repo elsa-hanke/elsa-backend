@@ -2,6 +2,8 @@
 
 ## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.3...HEAD)
 
+- fixed concurrent valmistumispyyntö review submissions [`#868`](https://github.com/elsa-hanke/elsa-backend/pull/868)(18 December 2026)
+- add dynasty http response summaries to alerts [`#867`](https://github.com/elsa-hanke/elsa-backend/pull/867)(18 December 2026)
 - add nightly external test workflow [`#865`](https://github.com/elsa-hanke/elsa-backend/pull/865)(16 December 2026)
 - ELSA-1315 kouluttajat-vastuuhenkilot api optimoinnit [`#857`](https://github.com/elsa-hanke/elsa-backend/pull/857)(7 December 2026)
 - Bump dompurify from 3.4.17 to 3.5.0 in /frontend [`#855`](https://github.com/elsa-hanke/elsa-backend/pull/855)(7 December 2026)
