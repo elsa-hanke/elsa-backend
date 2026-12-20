@@ -28,7 +28,7 @@ class ValmistumispyynnonTarkistusPdfTextValidationTest {
     @Test
     fun `rejects unsupported text in the explanation for expired studies`() {
         val error = assertFailsWith<UnsupportedPdfCharactersException> {
-            service.validateValmistumispyyntoPdfText(UusiValmistumispyyntoDTO(selvitysVanhentuneistaSuorituksista = "<p>&#x1F497;</p>"))
+            service.validoituSelvitys(UusiValmistumispyyntoDTO(selvitysVanhentuneistaSuorituksista = "<p>&#x1F497;</p>"))
         }
         assertContext(error, "selvitys-vanhentuneista-suorituksista-otsikko", null)
     }
@@ -54,7 +54,7 @@ class ValmistumispyynnonTarkistusPdfTextValidationTest {
 
     @Test
     fun `accepts supported text and escaped literal entity text`() {
-        service.validateValmistumispyyntoPdfText(UusiValmistumispyyntoDTO(selvitysVanhentuneistaSuorituksista = "Hyvä selvitys – Jyväskylä"))
+        service.validoituSelvitys(UusiValmistumispyyntoDTO(selvitysVanhentuneistaSuorituksista = "Hyvä selvitys – Jyväskylä"))
         service.validateVirkailijanPdfText(42L, ValmistumispyynnonTarkistusUpdateDTO(
             lisatiedotVastuuhenkilolle = "Hyvä kehitys",
             virkailijanYhteenveto = "<p><strong>Hyvä lääkäri</strong> &amp; pätevä – &amp;#x1F497;</p>"

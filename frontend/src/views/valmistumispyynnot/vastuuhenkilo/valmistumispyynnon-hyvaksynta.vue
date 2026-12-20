@@ -554,10 +554,10 @@
   import AsiakirjaButton from '@/components/asiakirjat/asiakirja-button.vue'
   import ElsaButton from '@/components/button/button.vue'
   import ErikoistuvaDetails from '@/components/erikoistuva-details/erikoistuva-details.vue'
-  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import ElsaFormGroup from '@/components/form-group/form-group.vue'
   import ElsaConfirmationModal from '@/components/modal/confirmation-modal.vue'
   import ElsaReturnToSenderModal from '@/components/modal/return-to-sender-modal.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import ValmistumispyyntoMixin from '@/mixins/valmistumispyynto'
   import store from '@/store'
   import {

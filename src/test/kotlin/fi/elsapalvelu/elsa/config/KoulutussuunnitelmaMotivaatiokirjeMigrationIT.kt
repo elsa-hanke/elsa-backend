@@ -117,7 +117,13 @@ class KoulutussuunnitelmaMotivaatiokirjeMigrationIT {
 
         migrate()
 
-        assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_unicode" to 1, "fallback:review_tabs" to 2))
+        assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(
+            mapOf(
+                "fallback:review_markup" to 1,
+                "fallback:review_unicode" to 1,
+                "fallback:review_tabs" to 2
+            )
+        )
         assertThat(motivaatiokirje(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         rows.filterKeys { it != 1L }.forEach { (id, value) ->
             assertThat(motivaatiokirje(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))

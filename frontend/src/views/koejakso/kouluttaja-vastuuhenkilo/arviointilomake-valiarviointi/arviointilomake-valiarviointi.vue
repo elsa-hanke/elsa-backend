@@ -185,7 +185,10 @@
               <div v-if="!editable">
                 <div v-if="valiarviointi.kehittamistoimenpiteet">
                   <h5>{{ $t('selvitys-kehittamistoimenpiteista') }}</h5>
-                  <rich-text-content class="text-break" :html="valiarviointi.kehittamistoimenpiteet" />
+                  <rich-text-content
+                    class="text-break"
+                    :html="valiarviointi.kehittamistoimenpiteet"
+                  />
                 </div>
               </div>
               <elsa-form-group v-else :label="$t('selvitys-kehittamistoimenpiteista')">

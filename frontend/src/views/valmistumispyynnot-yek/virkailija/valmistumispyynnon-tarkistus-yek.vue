@@ -669,10 +669,10 @@
   import ElsaFormDatepicker from '@/components/datepicker/datepicker.vue'
   import ErikoistuvaDetails from '@/components/erikoistuva-details/erikoistuva-details.vue'
   import ElsaFormError from '@/components/form-error/form-error.vue'
-  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import ElsaFormGroup from '@/components/form-group/form-group.vue'
   import ElsaConfirmationModal from '@/components/modal/confirmation-modal.vue'
   import ElsaReturnToSenderModal from '@/components/modal/return-to-sender-modal.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import YekTyoskentelyjaksotList from '@/components/tyoskentelyjaksot-list/yek-tyoskentelyjaksot-list.vue'
   import ValmistumispyyntoMixin from '@/mixins/valmistumispyynto'
   import {

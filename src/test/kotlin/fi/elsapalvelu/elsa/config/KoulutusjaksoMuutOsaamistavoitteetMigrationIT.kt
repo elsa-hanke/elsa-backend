@@ -84,7 +84,13 @@ class KoulutusjaksoMuutOsaamistavoitteetMigrationIT {
 
         migrate()
 
-        assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_unicode" to 2, "fallback:review_tabs" to 1))
+        assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(
+            mapOf(
+                "fallback:review_markup" to 1,
+                "fallback:review_unicode" to 2,
+                "fallback:review_tabs" to 1
+            )
+        )
         assertThat(muutOsaamistavoitteet(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         rows.filterKeys { it != 1L }.forEach { (id, value) ->
             assertThat(muutOsaamistavoitteet(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))

@@ -124,7 +124,13 @@ class SuoritusarviointiSanallinenItsearviointiMigrationIT {
 
         migrate()
 
-        assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_tabs" to 2, "fallback:review_unicode" to 2))
+        assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(
+            mapOf(
+                "fallback:review_markup" to 1,
+                "fallback:review_tabs" to 2,
+                "fallback:review_unicode" to 2
+            )
+        )
         assertThat(sanallinenItsearviointi(1)).isEqualTo(fixtures.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         // The generic conversion starts from the text after the reviewed list-marker tab normalization.
         val fallbackText = fixtures + (24005L to "o \uf0e0 Changed text")

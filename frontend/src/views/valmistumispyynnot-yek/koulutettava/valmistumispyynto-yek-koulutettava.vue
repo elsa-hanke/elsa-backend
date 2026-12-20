@@ -301,14 +301,17 @@
                         v-model="valmistumispyyntoLomake.selvitysVanhentuneistaSuorituksista"
                         restricted-rich-text
                         :aria-invalid="
-                          validateValmistumispyyntoState('selvitysVanhentuneistaSuorituksista') === false
+                          validateValmistumispyyntoState('selvitysVanhentuneistaSuorituksista') ===
+                          false
                         "
                         :aria-describedby="`${uid}-feedback`"
                         @input="$emit('skipRouteExitConfirm', false)"
                       />
                       <b-form-invalid-feedback
                         :id="`${uid}-feedback`"
-                        :state="validateValmistumispyyntoState('selvitysVanhentuneistaSuorituksista')"
+                        :state="
+                          validateValmistumispyyntoState('selvitysVanhentuneistaSuorituksista')
+                        "
                       >
                         {{ $t('pakollinen-tieto') }}
                       </b-form-invalid-feedback>
@@ -387,8 +390,8 @@
   import ElsaFormGroup from '@/components/form-group/form-group.vue'
   import ElsaConfirmationModal from '@/components/modal/confirmation-modal.vue'
   import ElsaPopover from '@/components/popover/popover.vue'
-  import ValmistumispyyntoMixin from '@/mixins/valmistumispyynto'
   import ElsaTextEditor from '@/components/text-editor/text-editor.vue'
+  import ValmistumispyyntoMixin from '@/mixins/valmistumispyynto'
   import store from '@/store'
   import {
     ValmistumispyyntoLomakeErikoistuja,

@@ -50,7 +50,8 @@ class RichTextMigrationSupportIT {
         assertThat(fallback("<b>A & B</b> > C")).isEqualTo("<p>&lt;b&gt;A &amp; B&lt;/b&gt; &gt; C</p>")
         assertThat(fallback("A\tB")).isEqualTo("<p>A&nbsp;&nbsp;&nbsp; B</p>")
         assertThat(fallback("  lead  mid  ")).isEqualTo("<p>&nbsp;&nbsp;lead&nbsp; mid&nbsp;&nbsp;</p>")
-        assertThat(fallback("\nmiddle\n\nend\n")).isEqualTo("<p>&nbsp;<br />middle<br /><br />end<br />&nbsp;</p>")
+        val textWithBlankLines = listOf("", "middle", "", "end", "").joinToString("\n")
+        assertThat(fallback(textWithBlankLines)).isEqualTo("<p>&nbsp;<br />middle<br /><br />end<br />&nbsp;</p>")
         assertThat(fallback("Be\u0002fore\u0085after\u000Bend")).isEqualTo("<p>Be\u0002fore<br />after\u000Bend</p>")
         assertThat(fallback("Kiitos 🙂 \uF0B7")).isEqualTo("<p>Kiitos 🙂 \uF0B7</p>")
         assertThat(fallback("")).isEmpty()
@@ -71,8 +72,8 @@ class RichTextMigrationSupportIT {
             unsupported(PdfHtmlText.text(RichTextHtmlSanitizer.sanitize(fallback(text))))
 
         listOf(
-            "A\tB < C & D\r\n  sisennys  \n\nloppu ",
-            "\uF0B7\tLuettelo\n\uF0A7\tAlakohta",
+            "A\tB < C & D\r\n" + listOf("  sisennys  ", "", "loppu ").joinToString("\n"),
+            listOf("\uF0B7\tLuettelo", "\uF0A7\tAlakohta").joinToString("\n"),
             "Rivi\u2028toinen"
         ).forEach { text ->
             assertThat(unsupported(text)).isEmpty()

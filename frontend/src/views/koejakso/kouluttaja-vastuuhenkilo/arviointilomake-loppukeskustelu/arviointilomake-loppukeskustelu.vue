@@ -114,7 +114,10 @@
           <b-row>
             <b-col v-if="loppukeskustelu.kehittamistoimenpiteet">
               <h5>{{ $t('selvitys-kehittamistoimenpiteista') }}</h5>
-              <rich-text-content class="text-break" :html="loppukeskustelu.kehittamistoimenpiteet" />
+              <rich-text-content
+                class="text-break"
+                :html="loppukeskustelu.kehittamistoimenpiteet"
+              />
             </b-col>
           </b-row>
           <hr />

@@ -14,6 +14,7 @@ import fi.elsapalvelu.elsa.repository.kayttaja.OpintooikeusRepository
 import fi.elsapalvelu.elsa.repository.valmistuminen.TerveyskeskuskoulutusjaksonHyvaksyntaRepository
 import fi.elsapalvelu.elsa.required
 import fi.elsapalvelu.elsa.service.PdfTextFieldValidator
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.constants.ERIKOISALA_NOT_FOUND_ERROR
 import fi.elsapalvelu.elsa.service.constants.OPINTOOIKEUS_NOT_FOUND_ERROR
 import fi.elsapalvelu.elsa.service.dto.tyoskentely.TyoskentelyjaksotKoulutustyypitDTO
@@ -47,17 +48,15 @@ class ValmistumispyynnonTarkistusService(
     private val pdfTextFieldValidator: PdfTextFieldValidator
 ) {
 
-    fun validateValmistumispyyntoPdfText(
-        uusiValmistumispyyntoDTO: UusiValmistumispyyntoDTO
-    ) {
+    fun validoituSelvitys(dto: UusiValmistumispyyntoDTO): String? {
+        val html = RichTextHtmlSanitizer.sanitize(dto.selvitysVanhentuneistaSuorituksista)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
         pdfTextFieldValidator.validate(
             fields = emptyList(),
-            htmlFields = listOf(
-                "selvitys-vanhentuneista-suorituksista-otsikko" to
-                    uusiValmistumispyyntoDTO.selvitysVanhentuneistaSuorituksista
-            ),
+            htmlFields = listOf("selvitys-vanhentuneista-suorituksista-otsikko" to html),
             pdfSource = "valmistumispyynto"
         )
+        return html
     }
 
     fun validateVirkailijanPdfText(

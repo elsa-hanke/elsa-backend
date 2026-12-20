@@ -90,7 +90,10 @@
           <b-row>
             <b-col v-if="valiarviointiLomake.kehittamistoimenpiteet">
               <h5>{{ $t('selvitys-kehittamistoimenpiteista') }}</h5>
-              <rich-text-content class="text-break" :html="valiarviointiLomake.kehittamistoimenpiteet" />
+              <rich-text-content
+                class="text-break"
+                :html="valiarviointiLomake.kehittamistoimenpiteet"
+              />
             </b-col>
           </b-row>
           <hr />
