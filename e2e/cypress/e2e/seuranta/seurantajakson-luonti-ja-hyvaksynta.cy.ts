@@ -3,7 +3,7 @@ import {
   VASTUUHENKILO_EMAIL,
 } from '../../support/commands/credentials'
 
-import { editorBody } from '../../support/rich-text'
+import { assertTextParagraph, editorBody } from '../../support/rich-text'
 
 const omaArviointiEditor = (text = '') =>
   editorBody(text, cy.contains('label', 'Oma arviointi seurantajaksolta')
@@ -169,10 +169,10 @@ describe('Seurantajakson luonti', () => {
       expect(request.body).to.include({
         alkamispaiva: '2025-01-01',
         paattymispaiva: '2025-06-30',
-        omaArviointi: '<p>E2E oma arviointi seurantajaksolta.</p>',
-        lisahuomioita: `<p>${lisahuomioita}</p>`,
-        seuraavanJaksonTavoitteet: `<p>${seuraavanJaksonTavoitteet}</p>`,
       })
+      assertTextParagraph(request.body.omaArviointi, 'E2E oma arviointi seurantajaksolta.')
+      assertTextParagraph(request.body.lisahuomioita, lisahuomioita)
+      assertTextParagraph(request.body.seuraavanJaksonTavoitteet, seuraavanJaksonTavoitteet)
       expect(Number(request.body.kouluttaja.id)).to.eq(Number(Cypress.expose('kouluttajaId')))
       expect(response?.statusCode).to.eq(201)
       expect(response?.body?.id).to.be.a('number')
@@ -197,10 +197,8 @@ describe('Seurantajakson luonti', () => {
         url: `/api/erikoistuva-laakari/seurantakeskustelut/seurantajakso/${seurantajaksoId}`,
       }).then(({ status, body }) => {
         expect(status).to.eq(200)
-        expect(body).to.include({
-          lisahuomioita: `<p>${lisahuomioita}</p>`,
-          seuraavanJaksonTavoitteet: `<p>${seuraavanJaksonTavoitteet}</p>`,
-        })
+        assertTextParagraph(body.lisahuomioita, lisahuomioita)
+        assertTextParagraph(body.seuraavanJaksonTavoitteet, seuraavanJaksonTavoitteet)
         expect(body.tila).to.eq('ODOTTAA_ARVIOINTIA_JA_YHTEISIA_MERKINTOJA')
       })
 

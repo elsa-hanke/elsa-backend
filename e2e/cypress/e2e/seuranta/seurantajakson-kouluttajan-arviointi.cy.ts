@@ -1,5 +1,5 @@
 import { E2E_ERIKOISTUVA_EMAIL } from '../../support/commands/credentials'
-import { editorBody } from '../../support/rich-text'
+import { assertTextParagraph, editorBody } from '../../support/rich-text'
 
 const SIVU = 'main[role="main"]'
 const VAHVISTUS = '#confirm-modal'
@@ -45,13 +45,17 @@ const TYHJA_ARVIO: KouluttajanArvio = {
   jatkotoimetJaRaportointi: null
 }
 
-const odotettuArvio = (edistyminen: boolean): KouluttajanArvio => ({
-  edistyminenTavoitteidenMukaista: edistyminen,
-  huolenaiheet: edistyminen ? null : HUOLENAIHEET,
-  kouluttajanArvio: `<p>${ARVIO}</p>`,
-  erikoisalanTyoskentelyvalmiudet: edistyminen ? null : `<p>${VALMIUDET}</p>`,
-  jatkotoimetJaRaportointi: edistyminen ? null : `<p>${RAPORTOINTI}</p>`
-})
+const tarkistaArvionSisalto = (arvio: KouluttajanArvio, edistyminen: boolean) => {
+  expect(arvio.edistyminenTavoitteidenMukaista).to.eq(edistyminen)
+  assertTextParagraph(arvio.kouluttajanArvio, ARVIO)
+  if (edistyminen) {
+    expect(arvio.erikoisalanTyoskentelyvalmiudet).to.be.null
+    expect(arvio.jatkotoimetJaRaportointi).to.be.null
+  } else {
+    assertTextParagraph(arvio.erikoisalanTyoskentelyvalmiudet, VALMIUDET)
+    assertTextParagraph(arvio.jatkotoimetJaRaportointi, RAPORTOINTI)
+  }
+}
 
 const kentta = (label: string) => cy.get(SIVU).contains('label', label).closest('.form-group')
 const richTextKentta = (label: string, text = '') =>
@@ -126,7 +130,8 @@ describe('Seurantajakson kouluttajan arviointi käyttöliittymässä', () => {
 
   const tarkistaTallennettuArvio = (tallennettu: Seurantajakso, edistyminen: boolean) => {
     tarkistaErikoistuvanTiedotJaKeskenerainenHyvaksynta(tallennettu)
-    expect(tallennettu).to.include(odotettuArvio(edistyminen))
+    tarkistaArvionSisalto(tallennettu, edistyminen)
+    expect(tallennettu.huolenaiheet).to.eq(edistyminen ? null : HUOLENAIHEET)
   }
 
   const avaaJakso = (
@@ -271,10 +276,9 @@ describe('Seurantajakson kouluttajan arviointi käyttöliittymässä', () => {
         cy.get(VAHVISTUS).contains('button', 'Tallenna ja lähetä').click()
         cy.wait('@tallennaArvio').then(({ request, response }) => {
           tarkistaErikoistuvanTiedotJaKeskenerainenHyvaksynta(request.body)
-          const { huolenaiheet, ...arvio } = odotettuArvio(edistyminen)
-          expect(request.body).to.include(arvio)
+          tarkistaArvionSisalto(request.body, edistyminen)
           if (!edistyminen) {
-            expect(request.body.huolenaiheet).to.eq(huolenaiheet)
+            expect(request.body.huolenaiheet).to.eq(HUOLENAIHEET)
           }
           expect(response?.statusCode).to.eq(200)
           // Previously entered concerns must not survive a positive assessment.

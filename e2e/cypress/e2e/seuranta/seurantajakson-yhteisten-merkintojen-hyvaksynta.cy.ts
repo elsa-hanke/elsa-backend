@@ -1,5 +1,5 @@
 import { E2E_ERIKOISTUVA_EMAIL } from '../../support/commands/credentials'
-import { editorBody } from '../../support/rich-text'
+import { assertTextParagraph, editorBody } from '../../support/rich-text'
 
 const SIVU = 'main[role="main"]'
 const VAHVISTUS = '#confirm-modal'
@@ -38,6 +38,7 @@ type Seurantajakso = {
   seuraavanJaksonTavoitteet: string
   opintooikeusId: number
   kouluttaja: { id: number; nimi: string }
+  kouluttajanArvio: string | null
   koulutusjaksot: unknown[]
   tila: string | null
 }
@@ -100,9 +101,9 @@ describe('Kouluttajan seurantajakson lopullinen hyväksyntä käyttöliittymäss
     expect(tallennettu).to.include({
       edistyminenTavoitteidenMukaista: edistyminen,
       huolenaiheet: edistyminen ? null : ALKUPERAINEN_ARVIO.huolenaiheet,
-      kouluttajanArvio: `<p>${TARKENNETTU_ARVIO}</p>`,
       hyvaksytty: true
     })
+    assertTextParagraph(tallennettu.kouluttajanArvio, TARKENNETTU_ARVIO)
   }
 
   const tarkistaYhteisetMerkinnatNakyvissa = () => {
@@ -272,10 +273,10 @@ describe('Kouluttajan seurantajakson lopullinen hyväksyntä käyttöliittymäss
           tarkistaSailyvatTiedot(request.body)
           expect(request.body).to.include({
             edistyminenTavoitteidenMukaista: edistyminen,
-            kouluttajanArvio: `<p>${TARKENNETTU_ARVIO}</p>`,
             // Approval is performed by the server, not by toggling a client-side flag.
             hyvaksytty: false
           })
+          assertTextParagraph(request.body.kouluttajanArvio, TARKENNETTU_ARVIO)
           if (!edistyminen) {
             expect(request.body.huolenaiheet).to.eq(ALKUPERAINEN_ARVIO.huolenaiheet)
           }
