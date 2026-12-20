@@ -34,6 +34,7 @@ interface SuoritemerkintaMapper :
     @AfterMapping
     fun sanitizeLisatiedot(@MappingTarget dto: SuoritemerkintaDTO) {
         dto.lisatiedot = RichTextHtmlSanitizer.sanitize(dto.lisatiedot)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
     }
 
     @Mappings(

@@ -34,5 +34,6 @@ interface KoulutusjaksoMapper :
     @AfterMapping
     fun sanitizeMuutOsaamistavoitteet(@MappingTarget dto: KoulutusjaksoDTO) {
         dto.muutOsaamistavoitteet = RichTextHtmlSanitizer.sanitize(dto.muutOsaamistavoitteet)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
     }
 }

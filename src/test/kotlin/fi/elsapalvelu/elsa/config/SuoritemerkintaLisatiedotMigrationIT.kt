@@ -5,13 +5,11 @@ import java.util.Properties
 import java.util.UUID
 import liquibase.integration.spring.SpringLiquibase
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.springframework.core.io.ClassPathResource
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.datasource.DriverManagerDataSource
 import org.testcontainers.postgresql.PostgreSQLContainer
@@ -75,7 +73,7 @@ class SuoritemerkintaLisatiedotMigrationIT {
     }
 
     @Test
-    fun `unreviewed details and changed fingerprints leave the changeset pending`() {
+    fun `rows outside the reviewed rules get the generic conversion and a backup`() {
         val rows = mapOf(
             1L to "Ready\ntext",
             2L to "<p>Existing HTML</p>",
@@ -86,12 +84,28 @@ class SuoritemerkintaLisatiedotMigrationIT {
         )
         rows.forEach { (id, value) -> insert(id, value) }
 
-        assertThatThrownBy { migrate() }.hasMessageContainingAll(
-            "review_markup=1 (first id 2)", "review_unicode=2 (first id 3)", "review_tabs=2 (first id 12498)"
-        )
+        migrate()
 
-        rows.forEach { (id, value) -> assertThat(details(id)).isEqualTo(value) }
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isZero()
+        assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_unicode" to 2, "fallback:review_tabs" to 2))
+        assertThat(details(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        rows.filterKeys { it != 1L }.forEach { (id, value) ->
+            assertThat(details(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+        }
+        assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(rows)
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
+    }
+
+    @Test
+    fun `generic conversion keeps the reviewed vertical tab line break of the same record`() {
+        insert(1, "A\u000B<kirjaimellinen>")
+        insert(2, "B\u000BC\tD")
+
+        migrate()
+
+        assertThat(details(1)).isEqualTo("<p>A<br />&lt;kirjaimellinen&gt;</p>")
+        assertThat(details(2)).isEqualTo("<p>B<br />C&nbsp;&nbsp;&nbsp; D</p>")
+        assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc))
+            .isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_tabs" to 1))
     }
 
     @Test
@@ -132,7 +146,7 @@ class SuoritemerkintaLisatiedotMigrationIT {
 
     private fun migrate() = SpringLiquibase().apply {
         dataSource = this@SuoritemerkintaLisatiedotMigrationIT.dataSource
-        changeLog = "classpath:/config/liquibase/changelog/20261212170000_migrate_suoritemerkinta_lisatiedot_to_html.xml"
+        changeLog = "classpath:/config/liquibase/rich-text/20261212170000_migrate_suoritemerkinta_lisatiedot_to_html.xml"
         defaultSchema = schema
     }.afterPropertiesSet()
 
@@ -144,8 +158,7 @@ class SuoritemerkintaLisatiedotMigrationIT {
         jdbc.queryForObject("SELECT lisatiedot FROM suoritemerkinta WHERE id = ?", String::class.java, id)
 
     private fun migrationSql() =
-        ClassPathResource("config/liquibase/sql/migrate_suoritemerkinta_lisatiedot_to_html.sql")
-            .inputStream.bufferedReader().use { it.readText() }
+        RichTextMigrationTestSupport.sqlWithSupport("config/liquibase/sql/migrate_suoritemerkinta_lisatiedot_to_html.sql")
 
     private fun withFixtureFingerprint(sql: String, id: Long, fixture: String): String {
         val normalized = fixture.replace("\r\n", "\n").replace('\r', '\n')

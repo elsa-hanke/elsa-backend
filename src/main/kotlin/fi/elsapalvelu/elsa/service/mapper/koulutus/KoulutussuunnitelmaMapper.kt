@@ -31,11 +31,17 @@ interface KoulutussuunnitelmaMapper :
     @AfterMapping
     fun sanitizeRichTextFields(@MappingTarget dto: KoulutussuunnitelmaDTO) {
         dto.opiskeluJaTyohistoria = RichTextHtmlSanitizer.sanitize(dto.opiskeluJaTyohistoria)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
         dto.vahvuudet = RichTextHtmlSanitizer.sanitize(dto.vahvuudet)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
         dto.tulevaisuudenVisiointi = RichTextHtmlSanitizer.sanitize(dto.tulevaisuudenVisiointi)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
         dto.osaamisenKartuttaminen = RichTextHtmlSanitizer.sanitize(dto.osaamisenKartuttaminen)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
         dto.elamankentta = RichTextHtmlSanitizer.sanitize(dto.elamankentta)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
         dto.motivaatiokirje = RichTextHtmlSanitizer.sanitize(dto.motivaatiokirje)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
     }
 
     @Mappings(

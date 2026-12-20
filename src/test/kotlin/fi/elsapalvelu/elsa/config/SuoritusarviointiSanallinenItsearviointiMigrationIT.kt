@@ -4,13 +4,11 @@ import java.util.Properties
 import java.util.UUID
 import liquibase.integration.spring.SpringLiquibase
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.springframework.core.io.ClassPathResource
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.datasource.DriverManagerDataSource
 import org.testcontainers.postgresql.PostgreSQLContainer
@@ -113,7 +111,7 @@ class SuoritusarviointiSanallinenItsearviointiMigrationIT {
     }
 
     @Test
-    fun `changed reviewed records and unreviewed markup prevent all updates`() {
+    fun `rows outside the reviewed rules get the generic conversion and a backup`() {
         val fixtures = mapOf(
             1L to "Ready\ntext",
             2L to "<p>Existing HTML</p>",
@@ -124,16 +122,22 @@ class SuoritusarviointiSanallinenItsearviointiMigrationIT {
         )
         fixtures.forEach { (id, value) -> insert(id, value) }
 
-        assertThatThrownBy { migrate() }.hasMessageContainingAll(
-            "review_markup=1 (first id 2)", "review_tabs=2 (first id 19886)", "review_unicode=2 (first id 23999)"
-        )
-        fixtures.forEach { (id, value) -> assertThat(sanallinenItsearviointi(id)).isEqualTo(value) }
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isZero()
+        migrate()
+
+        assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_tabs" to 2, "fallback:review_unicode" to 2))
+        assertThat(sanallinenItsearviointi(1)).isEqualTo(fixtures.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        // The generic conversion starts from the text after the reviewed list-marker tab normalization.
+        val fallbackText = fixtures + (24005L to "o \uf0e0 Changed text")
+        fallbackText.filterKeys { it != 1L }.forEach { (id, value) ->
+            assertThat(sanallinenItsearviointi(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+        }
+        assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(fixtures)
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
     }
 
     private fun migrate() = SpringLiquibase().apply {
         dataSource = this@SuoritusarviointiSanallinenItsearviointiMigrationIT.dataSource
-        changeLog = "classpath:/config/liquibase/changelog/20261213183000_migrate_suoritusarviointi_sanallinen_itsearviointi_to_html.xml"
+        changeLog = "classpath:/config/liquibase/rich-text/20261213183000_migrate_suoritusarviointi_sanallinen_itsearviointi_to_html.xml"
         defaultSchema = schema
     }.afterPropertiesSet()
 
@@ -145,8 +149,7 @@ class SuoritusarviointiSanallinenItsearviointiMigrationIT {
         jdbc.queryForObject("SELECT sanallinen_itsearviointi FROM suoritusarviointi WHERE id = ?", String::class.java, id)
 
     private fun migrateReviewedFixture(id: Long, normalized: String) {
-        val sql = ClassPathResource("config/liquibase/sql/migrate_suoritusarviointi_sanallinen_itsearviointi_to_html.sql")
-            .inputStream.bufferedReader().use { it.readText() }
+        val sql = RichTextMigrationTestSupport.sqlWithSupport("config/liquibase/sql/migrate_suoritusarviointi_sanallinen_itsearviointi_to_html.sql")
         // Use the fixture fingerprint while retaining the exact production conversion rules.
         insert(id, normalized.replace("\n", "\r\n"))
         val fingerprint = Regex("""\($id, '([a-f0-9]{32})'""").findAll(sql).single().groups[1]

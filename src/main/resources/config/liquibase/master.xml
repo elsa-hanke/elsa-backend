@@ -290,26 +290,6 @@
 
     <include file="config/liquibase/changelog/20261101090000_added_arkistointi_dynasty_step.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261107090000_added_arkistointi_job_requested_by_user_id.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261212090000_migrate_paivakirjamerkinta_reflektio_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261212163000_migrate_koulutusjakso_muut_osaamistavoitteet_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261212170000_migrate_suoritemerkinta_lisatiedot_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261212184700_migrate_koulutussuunnitelma_opiskelu_ja_tyohistoria_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261212193400_migrate_koulutussuunnitelma_vahvuudet_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261212195300_migrate_koulutussuunnitelma_tulevaisuuden_visiointi_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261213090400_migrate_koulutussuunnitelma_osaamisen_kartuttaminen_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261213103500_migrate_koulutussuunnitelma_elamankentta_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261213110000_migrate_koulutussuunnitelma_motivaatiokirje_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261213165000_migrate_koejakson_aloituskeskustelu_osaamistavoitteet_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261213173000_migrate_suoritusarviointi_sanallinen_arviointi_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261213183000_migrate_suoritusarviointi_sanallinen_itsearviointi_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261214091500_migrate_seurantajakso_kouluttajan_arvio_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261214135500_migrate_seurantajakso_erikoisalan_tyoskentelyvalmiudet_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261214142900_migrate_seurantajakso_jatkotoimet_ja_raportointi_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261214191000_migrate_seurantajakso_oma_arviointi_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261216105000_migrate_seurantajakso_lisahuomioita_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261216112600_migrate_seurantajakso_seuraavan_jakson_tavoitteet_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261216115200_migrate_koejakson_valiarviointi_vahvuudet_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261216121000_migrate_koejakson_valiarviointi_kehittamistoimenpiteet_to_html.xml" relativeToChangelogFile="false"/>
-    <include file="config/liquibase/changelog/20261217141600_migrate_valmistumispyynto_selvitys_vanhentuneista_suorituksista_to_html.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261218090000_migrate_rich_text_fields_to_html.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>
 <!-- @formatter:on -->

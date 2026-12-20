@@ -46,6 +46,7 @@ interface SuoritusarviointiMapper :
 
     @AfterMapping
     fun sanitizeAssessments(@MappingTarget dto: SuoritusarviointiDTO) {
+        // Not converted to null: a null value means the assessment step has not been done.
         dto.sanallinenArviointi = RichTextHtmlSanitizer.sanitize(dto.sanallinenArviointi)
         dto.sanallinenItsearviointi = RichTextHtmlSanitizer.sanitize(dto.sanallinenItsearviointi)
     }

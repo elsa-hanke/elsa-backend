@@ -4,13 +4,11 @@ import java.util.Properties
 import java.util.UUID
 import liquibase.integration.spring.SpringLiquibase
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.springframework.core.io.ClassPathResource
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.datasource.DriverManagerDataSource
 import org.testcontainers.postgresql.PostgreSQLContainer
@@ -95,7 +93,7 @@ class SeurantajaksoSeuraavanJaksonTavoitteetMigrationIT {
     }
 
     @Test
-    fun `changed fingerprints prevent the changeset from updating any record`() {
+    fun `rows outside the reviewed rules get the generic conversion and a backup`() {
         val fixtures = mapOf(
             1L to "Ready\nnote",
             3579L to "\uF0A7\tChanged",
@@ -105,22 +103,25 @@ class SeurantajaksoSeuraavanJaksonTavoitteetMigrationIT {
         )
         fixtures.forEach { (id, value) -> insert(id, value) }
 
-        assertThatThrownBy { migrate() }.hasMessageContainingAll(
-            "review_tabs=2 (first id 4974)", "review_unicode=2 (first id 3579)"
-        )
-        fixtures.forEach { (id, value) -> assertThat(goals(id)).isEqualTo(value) }
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isZero()
+        migrate()
+
+        assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_tabs" to 2, "fallback:review_unicode" to 2))
+        assertThat(goals(1)).isEqualTo(fixtures.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        fixtures.filterKeys { it != 1L }.forEach { (id, value) ->
+            assertThat(goals(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+        }
+        assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(fixtures)
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
     }
 
     private fun migrate() = SpringLiquibase().apply {
         dataSource = this@SeurantajaksoSeuraavanJaksonTavoitteetMigrationIT.dataSource
-        changeLog = "classpath:/config/liquibase/changelog/20261216112600_migrate_seurantajakso_seuraavan_jakson_tavoitteet_to_html.xml"
+        changeLog = "classpath:/config/liquibase/rich-text/20261216112600_migrate_seurantajakso_seuraavan_jakson_tavoitteet_to_html.xml"
         defaultSchema = schema
     }.afterPropertiesSet()
 
     private fun migrateReviewedFixtures(fixtures: Map<Long, String>) {
-        val sql = ClassPathResource("config/liquibase/sql/migrate_seurantajakso_seuraavan_jakson_tavoitteet_to_html.sql")
-            .inputStream.bufferedReader().use { it.readText() }
+        val sql = RichTextMigrationTestSupport.sqlWithSupport("config/liquibase/sql/migrate_seurantajakso_seuraavan_jakson_tavoitteet_to_html.sql")
         // Use the fixture fingerprints while retaining the exact production conversion rules.
         fixtures.forEach { (id, normalized) -> insert(id, normalized.replace("\n", "\r\n")) }
         val fixtureSql = fixtures.entries.fold(sql) { source, (id, normalized) ->

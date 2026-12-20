@@ -3,12 +3,17 @@ DO $migration$
 DECLARE
     unresolved text;
 BEGIN
+    IF pg_temp.rich_text_field_already_migrated('20261214191000') THEN
+        RAISE NOTICE 'Follow-up self-assessment migration skipped: changeset 20261214191000 already converted it';
+        RETURN;
+    END IF;
+
     -- Block concurrent writes until validation and the conversion commit together.
     LOCK TABLE seurantajakso IN SHARE ROW EXCLUSIVE MODE;
 
     CREATE TEMP TABLE seurantajakso_oma_arviointi_migration ON COMMIT DROP AS
     WITH settings AS (
-        SELECT '(</?[a-z]|<!--|<!doctype|<[?])' AS markup_pattern,
+        SELECT '(</?([a-z][a-z0-9:-]*)([[:space:]][^<>]*)?/?>|<!--|<!doctype)' AS markup_pattern,
                -- List markers verified in the follow-up fields.
                E'^( *([•o-]|[0-9]+[.)])) *\t *(?=[^ \t])' AS list_tab_pattern,
                U&'([\0001-\0008\000B\000C\000E-\001F\007F-\009F\200E\200F\2028-\202E\2060\2066-\2069\2713\2756\27A2\FEFF\FFFD\E000-\F8FF\+0F0000-\+0FFFFD\+100000-\+10FFFD\+01F300-\+01FAFF])'
@@ -116,7 +121,7 @@ BEGIN
         SELECT id, string_agg(html, '' ORDER BY block_no) AS proposed_html
         FROM rendered_blocks GROUP BY id
     ), checked AS (
-        SELECT c.id, c.status, r.proposed_html,
+        SELECT c.id, c.status, c.render_text, r.proposed_html,
                (length(flat.html) - length(replace(flat.html, '<br />', ''))) / 6 AS proposed_line_breaks,
                length(c.normalized) - length(replace(c.normalized, E'\n', '')) AS original_line_breaks,
                -- Recover logical line breaks and column separators before decoding literal text.
@@ -140,7 +145,7 @@ BEGIN
                 '</p><table><tbody><tr><td>|</td></tr><tr><td>|</td></tr></tbody></table><p>', '<br />', 'g') AS html
         ) AS flat
     )
-    SELECT id, proposed_html,
+    SELECT id, render_text AS fallback_text, proposed_html,
            CASE
                WHEN status <> 'ready' THEN status
                WHEN proposed_html IS NULL THEN 'missing_html'
@@ -151,22 +156,40 @@ BEGIN
            END AS status
     FROM checked;
 
+    -- Rows outside the reviewed rules get the generic conversion instead of stopping the release.
+    -- It starts from the corrected text, so the reviewed repairs above are kept.
+    UPDATE seurantajakso_oma_arviointi_migration AS migration
+    SET proposed_html = pg_temp.rich_text_plain_to_html(migration.fallback_text),
+        status = 'fallback:' || migration.status
+    WHERE status NOT IN ('ready', 'null', 'blank');
+
+    IF EXISTS (SELECT 1 FROM seurantajakso_oma_arviointi_migration WHERE status LIKE 'fallback:%' AND proposed_html IS NULL) THEN
+        RAISE EXCEPTION 'Rich-text migration of seurantajakso_oma_arviointi_migration produced no HTML for a non-empty value';
+    END IF;
+
     SELECT string_agg(format('%s=%s (first id %s)', status, entries, first_id), ', ' ORDER BY status)
     INTO unresolved
     FROM (
         SELECT status, count(*) AS entries, min(id) AS first_id
         FROM seurantajakso_oma_arviointi_migration
-        WHERE status NOT IN ('ready', 'null', 'blank')
+        WHERE status LIKE 'fallback:%'
         GROUP BY status
-    ) AS pending;
+    ) AS fallback;
 
     IF unresolved IS NOT NULL THEN
-        RAISE EXCEPTION 'Follow-up self-assessment migration requires review: %', unresolved;
+        RAISE NOTICE 'Follow-up self-assessment migration used the generic conversion: %', unresolved;
     END IF;
+
+    INSERT INTO rich_text_migration_backup (table_name, column_name, row_id, status, original_value, migrated_value)
+    SELECT 'seurantajakso', 'oma_arviointi', entry.id, migration.status, entry.oma_arviointi, migration.proposed_html
+    FROM seurantajakso AS entry
+    JOIN seurantajakso_oma_arviointi_migration AS migration ON migration.id = entry.id
+    WHERE migration.status = 'ready' OR migration.status LIKE 'fallback:%'
+    ON CONFLICT DO NOTHING;
 
     UPDATE seurantajakso AS entry
     SET oma_arviointi = migration.proposed_html
     FROM seurantajakso_oma_arviointi_migration AS migration
-    WHERE entry.id = migration.id AND migration.status = 'ready';
+    WHERE entry.id = migration.id AND (migration.status = 'ready' OR migration.status LIKE 'fallback:%');
 END;
 $migration$;

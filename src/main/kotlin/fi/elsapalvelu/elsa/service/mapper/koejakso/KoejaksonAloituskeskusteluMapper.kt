@@ -51,6 +51,7 @@ interface KoejaksonAloituskeskusteluMapper :
     @AfterMapping
     fun sanitizeRichText(@MappingTarget dto: KoejaksonAloituskeskusteluDTO) {
         dto.koejaksonOsaamistavoitteet = RichTextHtmlSanitizer.sanitize(dto.koejaksonOsaamistavoitteet)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
     }
 
     @Mappings(

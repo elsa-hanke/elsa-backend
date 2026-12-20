@@ -4,7 +4,6 @@ import java.util.Properties
 import java.util.UUID
 import liquibase.integration.spring.SpringLiquibase
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
@@ -96,7 +95,7 @@ class SeurantajaksoJatkotoimetJaRaportointiMigrationIT {
     }
 
     @Test
-    fun `unreviewed formats prevent the changeset from updating any record`() {
+    fun `rows outside the reviewed rules get the generic conversion and a backup`() {
         val privateBullet = "\uF0A7\tUnreviewed marker"
         val fixtures = mapOf(
             1L to "Ready\ntext",
@@ -108,16 +107,20 @@ class SeurantajaksoJatkotoimetJaRaportointiMigrationIT {
         )
         fixtures.forEach { (id, value) -> insert(id, value) }
 
-        assertThatThrownBy { migrate() }.hasMessageContainingAll(
-            "review_tabs=2 (first id 2)", "review_markup=1 (first id 4)", "review_unicode=2 (first id 3070)"
-        )
-        fixtures.forEach { (id, value) -> assertThat(followUp(id)).isEqualTo(value) }
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isZero()
+        migrate()
+
+        assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_tabs" to 2, "fallback:review_markup" to 1, "fallback:review_unicode" to 2))
+        assertThat(followUp(1)).isEqualTo(fixtures.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        fixtures.filterKeys { it != 1L }.forEach { (id, value) ->
+            assertThat(followUp(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+        }
+        assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(fixtures)
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
     }
 
     private fun migrate() = SpringLiquibase().apply {
         dataSource = this@SeurantajaksoJatkotoimetJaRaportointiMigrationIT.dataSource
-        changeLog = "classpath:/config/liquibase/changelog/20261214142900_migrate_seurantajakso_jatkotoimet_ja_raportointi_to_html.xml"
+        changeLog = "classpath:/config/liquibase/rich-text/20261214142900_migrate_seurantajakso_jatkotoimet_ja_raportointi_to_html.xml"
         defaultSchema = schema
     }.afterPropertiesSet()
 

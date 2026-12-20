@@ -265,7 +265,7 @@ class KoejaksonLoppukeskusteluServiceImpl(
         result.koejaksonOsaamistavoitteet = RichTextHtmlSanitizer.sanitize(
             koejaksonAloituskeskusteluRepository.findByOpintooikeusId(opintoOikeusId)
                 .get().koejaksonOsaamistavoitteet
-        )
+        )?.takeIf(RichTextHtmlSanitizer::hasText)
         koejaksonValiarviointiRepository.findByOpintooikeusId(opintoOikeusId).let {
             result.edistyminenTavoitteidenMukaista = it.get().edistyminenTavoitteidenMukaista
             result.kehittamistoimenpideKategoriat =

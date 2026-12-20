@@ -4,13 +4,11 @@ import java.util.Properties
 import java.util.UUID
 import liquibase.integration.spring.SpringLiquibase
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
-import org.springframework.core.io.ClassPathResource
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.jdbc.datasource.DriverManagerDataSource
 import org.testcontainers.postgresql.PostgreSQLContainer
@@ -71,7 +69,7 @@ class KoulutussuunnitelmaVahvuudetMigrationIT {
     }
 
     @Test
-    fun `unreviewed formats and a changed record 2821 leave all rows untouched`() {
+    fun `rows outside the reviewed rules get the generic conversion and a backup`() {
         val rows = mapOf(
             1L to "Ready\ntext",
             2L to "<p>Existing HTML</p>",
@@ -81,12 +79,15 @@ class KoulutussuunnitelmaVahvuudetMigrationIT {
         )
         rows.forEach { (id, value) -> insert(id, value) }
 
-        assertThatThrownBy { migrate() }.hasMessageContainingAll(
-            "review_markup=1 (first id 2)", "review_tabs=1 (first id 3)", "review_unicode=2 (first id 4)"
-        )
+        migrate()
 
-        rows.forEach { (id, value) -> assertThat(strengths(id)).isEqualTo(value) }
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isZero()
+        assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_tabs" to 1, "fallback:review_unicode" to 2))
+        assertThat(strengths(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        rows.filterKeys { it != 1L }.forEach { (id, value) ->
+            assertThat(strengths(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+        }
+        assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(rows)
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
     }
 
     @Test
@@ -95,8 +96,7 @@ class KoulutussuunnitelmaVahvuudetMigrationIT {
         val original = lines.joinToString("\r\n")
         insert(2821, original)
         val digest = jdbc.queryForObject("SELECT md5(?)", String::class.java, lines.joinToString("\n"))
-        val sql = ClassPathResource("config/liquibase/sql/migrate_koulutussuunnitelma_vahvuudet_to_html.sql")
-            .inputStream.bufferedReader().use { it.readText() }
+        val sql = RichTextMigrationTestSupport.sqlWithSupport("config/liquibase/sql/migrate_koulutussuunnitelma_vahvuudet_to_html.sql")
         val fingerprint = Regex("""id = 2821 AND md5\(normalized\) = '([a-f0-9]{32})'""")
             .findAll(sql).single().groups[1] ?: error("No fingerprint for record 2821")
 
@@ -107,7 +107,7 @@ class KoulutussuunnitelmaVahvuudetMigrationIT {
 
     private fun migrate() = SpringLiquibase().apply {
         dataSource = this@KoulutussuunnitelmaVahvuudetMigrationIT.dataSource
-        changeLog = "classpath:/config/liquibase/changelog/20261212193400_migrate_koulutussuunnitelma_vahvuudet_to_html.xml"
+        changeLog = "classpath:/config/liquibase/rich-text/20261212193400_migrate_koulutussuunnitelma_vahvuudet_to_html.xml"
         defaultSchema = schema
     }.afterPropertiesSet()
 

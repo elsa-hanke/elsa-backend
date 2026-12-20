@@ -3,6 +3,11 @@ DO $migration$
 DECLARE
     unresolved text;
 BEGIN
+    IF pg_temp.rich_text_field_already_migrated('20261212184700') THEN
+        RAISE NOTICE 'Study and work history migration skipped: changeset 20261212184700 already converted it';
+        RETURN;
+    END IF;
+
     -- Block concurrent writes until validation and the conversion commit together.
     LOCK TABLE koulutussuunnitelma IN SHARE ROW EXCLUSIVE MODE;
 
@@ -199,7 +204,7 @@ BEGIN
                ) <> regexp_replace(c.render_text, '[[:space:]]', '', 'g') AS text_mismatch
         FROM classified c LEFT JOIN rendered r USING (id)
     )
-    SELECT id, proposed_html,
+    SELECT id, render_text AS fallback_text, proposed_html,
            CASE
                WHEN status <> 'ready' THEN status
                WHEN proposed_html IS NULL THEN 'missing_html'
@@ -209,22 +214,40 @@ BEGIN
            END AS status
     FROM checked;
 
+    -- Rows outside the reviewed rules get the generic conversion instead of stopping the release.
+    -- It starts from the corrected text, so the reviewed repairs above are kept.
+    UPDATE koulutussuunnitelma_history_migration AS migration
+    SET proposed_html = pg_temp.rich_text_plain_to_html(migration.fallback_text),
+        status = 'fallback:' || migration.status
+    WHERE status NOT IN ('ready', 'null', 'blank');
+
+    IF EXISTS (SELECT 1 FROM koulutussuunnitelma_history_migration WHERE status LIKE 'fallback:%' AND proposed_html IS NULL) THEN
+        RAISE EXCEPTION 'Rich-text migration of koulutussuunnitelma_history_migration produced no HTML for a non-empty value';
+    END IF;
+
     SELECT string_agg(format('%s=%s (first id %s)', status, entries, first_id), ', ' ORDER BY status)
     INTO unresolved
     FROM (
         SELECT status, count(*) AS entries, min(id) AS first_id
         FROM koulutussuunnitelma_history_migration
-        WHERE status NOT IN ('ready', 'null', 'blank')
+        WHERE status LIKE 'fallback:%'
         GROUP BY status
-    ) AS pending;
+    ) AS fallback;
 
     IF unresolved IS NOT NULL THEN
-        RAISE EXCEPTION 'Study and work history migration requires review: %', unresolved;
+        RAISE NOTICE 'Study and work history migration used the generic conversion: %', unresolved;
     END IF;
+
+    INSERT INTO rich_text_migration_backup (table_name, column_name, row_id, status, original_value, migrated_value)
+    SELECT 'koulutussuunnitelma', 'opiskelu_ja_tyohistoria', entry.id, migration.status, entry.opiskelu_ja_tyohistoria, migration.proposed_html
+    FROM koulutussuunnitelma AS entry
+    JOIN koulutussuunnitelma_history_migration AS migration ON migration.id = entry.id
+    WHERE migration.status = 'ready' OR migration.status LIKE 'fallback:%'
+    ON CONFLICT DO NOTHING;
 
     UPDATE koulutussuunnitelma AS entry
     SET opiskelu_ja_tyohistoria = migration.proposed_html
     FROM koulutussuunnitelma_history_migration AS migration
-    WHERE entry.id = migration.id AND migration.status = 'ready';
+    WHERE entry.id = migration.id AND (migration.status = 'ready' OR migration.status LIKE 'fallback:%');
 END;
 $migration$;

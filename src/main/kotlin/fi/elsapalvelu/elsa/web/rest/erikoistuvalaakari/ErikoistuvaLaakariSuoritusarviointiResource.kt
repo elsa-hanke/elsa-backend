@@ -206,7 +206,7 @@ class ErikoistuvaLaakariSuoritusarviointiResource(
                 "dataillegal.uusi-arviointipyynto-ei-saa-sisaltaa-vaativuustasoa"
             )
         }
-        if (suoritusarviointiDTO.sanallinenArviointi != null) {
+        if (RichTextHtmlSanitizer.hasText(suoritusarviointiDTO.sanallinenArviointi)) {
             throw BadRequestAlertException(
                 "Uusi arviointipyyntö ei saa sisältää sanallista arviointia. Kouluttaja määrittelee sen.",
                 ENTITY_NAME,

@@ -36,6 +36,7 @@ interface SeurantajaksoMapper :
 
     @AfterMapping
     fun sanitizeRichText(@MappingTarget dto: SeurantajaksoDTO) {
+        // Optional fields hide blank HTML; null in the required ones still means the step has not been done.
         dto.omaArviointi = RichTextHtmlSanitizer.sanitize(dto.omaArviointi)
         dto.lisahuomioita = RichTextHtmlSanitizer.sanitize(dto.lisahuomioita)
             ?.takeIf(RichTextHtmlSanitizer::hasText)

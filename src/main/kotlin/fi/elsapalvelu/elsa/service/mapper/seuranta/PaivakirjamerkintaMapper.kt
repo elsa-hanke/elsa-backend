@@ -30,6 +30,7 @@ interface PaivakirjamerkintaMapper : EntityMapper<PaivakirjamerkintaDTO, Paivaki
     @AfterMapping
     fun sanitizeReflektio(@MappingTarget dto: PaivakirjamerkintaDTO) {
         dto.reflektio = RichTextHtmlSanitizer.sanitize(dto.reflektio)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
     }
 
     override fun toEntity(dto: PaivakirjamerkintaDTO): Paivakirjamerkinta

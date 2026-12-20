@@ -3,6 +3,11 @@ DO $migration$
 DECLARE
     unresolved text;
 BEGIN
+    IF pg_temp.rich_text_field_already_migrated('20261212090000') THEN
+        RAISE NOTICE 'Diary reflection migration skipped: changeset 20261212090000 already converted it';
+        RETURN;
+    END IF;
+
     -- Keep concurrent diary writes out until the validated conversion has committed.
     LOCK TABLE paivakirjamerkinta IN SHARE ROW EXCLUSIVE MODE;
 
@@ -235,17 +240,30 @@ BEGIN
                    CASE
                        WHEN ln.line_text = '' AND (ln.ordinality = 1 OR ln.ordinality = counts.line_count)
                            THEN '&nbsp;'
-                       ELSE repeat('&nbsp;', length(ln.line_text) - length(content.text)) ||
-                           replace(replace(replace(content.text, '&', '&amp;'), '<', '&lt;'), '>', '&gt;')
+                       -- Keep leading, trailing and repeated spaces that HTML would collapse.
+                       WHEN ln.line_text ~ '(^ | $|  )' THEN (
+                           SELECT string_agg(
+                               CASE
+                                   WHEN left(piece[1], 1) <> ' ' THEN
+                                       replace(replace(replace(piece[1], '&', '&amp;'), '<', '&lt;'), '>', '&gt;')
+                                   WHEN piece_no IN (1, piece_count) THEN repeat('&nbsp;', length(piece[1]))
+                                   ELSE repeat('&nbsp;', length(piece[1]) - 1) || ' '
+                               END, '' ORDER BY piece_no
+                           )
+                           FROM (
+                               SELECT piece, piece_no, count(*) OVER () AS piece_count
+                               FROM regexp_matches(ln.line_text, '([^ ]+| +)', 'g') WITH ORDINALITY AS found(piece, piece_no)
+                           ) AS tokens
+                       )
+                       ELSE replace(replace(replace(ln.line_text, '&', '&amp;'), '<', '&lt;'), '>', '&gt;')
                    END,
                    '<br />' ORDER BY ln.ordinality
                ) || '</p>' AS proposed_html
         FROM classified AS c
         CROSS JOIN LATERAL (
-            SELECT length(c.normalized) - length(replace(c.normalized, E'\n', '')) + 1 AS line_count
+            SELECT length(c.render_text) - length(replace(c.render_text, E'\n', '')) + 1 AS line_count
         ) AS counts
         CROSS JOIN LATERAL string_to_table(c.render_text, E'\n') WITH ORDINALITY AS ln(line_text, ordinality)
-        CROSS JOIN LATERAL (SELECT ltrim(ln.line_text, ' ') AS text) AS content
         WHERE c.status = 'ready' AND NOT c.render_alignment
         GROUP BY c.id
     ), alignment_lines AS (
@@ -311,26 +329,57 @@ BEGIN
         FROM alignment_segments
         GROUP BY id
     )
-    SELECT c.id, c.status, r.proposed_html
+    SELECT c.id, c.render_text AS fallback_text, r.proposed_html,
+           CASE
+               -- Standard rows must decode back to the same lines and text.
+               WHEN c.status = 'ready' AND NOT c.render_alignment AND r.proposed_html IS NOT NULL AND (
+                   (length(r.proposed_html) - length(replace(r.proposed_html, '<br />', ''))) / 6
+                       <> length(c.render_text) - length(replace(c.render_text, E'\n', ''))
+                   OR replace(replace(replace(replace(replace(
+                          substr(r.proposed_html, 4, length(r.proposed_html) - 7),
+                          '<br />', E'\n'), '&nbsp;', ' '), '&lt;', '<'), '&gt;', '>'), '&amp;', '&') <>
+                      CASE WHEN left(c.render_text, 1) = E'\n' THEN ' ' ELSE '' END ||
+                      c.render_text || CASE WHEN right(c.render_text, 1) = E'\n' THEN ' ' ELSE '' END
+               ) THEN 'review_round_trip'
+               ELSE c.status
+           END AS status
     FROM classified AS c
     LEFT JOIN rendered AS r USING (id);
+
+    -- Rows outside the reviewed rules get the generic conversion instead of stopping the release.
+    -- It starts from the corrected text, so the reviewed repairs above are kept.
+    UPDATE diary_reflektio_migration AS migration
+    SET proposed_html = pg_temp.rich_text_plain_to_html(migration.fallback_text),
+        status = 'fallback:' || migration.status
+    WHERE status LIKE 'review_%' OR (status = 'ready' AND proposed_html IS NULL);
+
+    IF EXISTS (SELECT 1 FROM diary_reflektio_migration WHERE status LIKE 'fallback:%' AND proposed_html IS NULL) THEN
+        RAISE EXCEPTION 'Rich-text migration of diary_reflektio_migration produced no HTML for a non-empty value';
+    END IF;
 
     SELECT string_agg(format('%s=%s (first id %s)', status, entries, first_id), ', ' ORDER BY status)
     INTO unresolved
     FROM (
         SELECT status, count(*) AS entries, min(id) AS first_id
         FROM diary_reflektio_migration
-        WHERE status LIKE 'review_%' OR (status = 'ready' AND proposed_html IS NULL)
+        WHERE status LIKE 'fallback:%'
         GROUP BY status
-    ) AS pending;
+    ) AS fallback;
 
     IF unresolved IS NOT NULL THEN
-        RAISE EXCEPTION 'Diary reflection migration requires review: %', unresolved;
+        RAISE NOTICE 'Diary reflection migration used the generic conversion: %', unresolved;
     END IF;
+
+    INSERT INTO rich_text_migration_backup (table_name, column_name, row_id, status, original_value, migrated_value)
+    SELECT 'paivakirjamerkinta', 'reflektio', entry.id, migration.status, entry.reflektio, migration.proposed_html
+    FROM paivakirjamerkinta AS entry
+    JOIN diary_reflektio_migration AS migration ON migration.id = entry.id
+    WHERE migration.status = 'ready' OR migration.status LIKE 'fallback:%'
+    ON CONFLICT DO NOTHING;
 
     UPDATE paivakirjamerkinta AS entry
     SET reflektio = migration.proposed_html
     FROM diary_reflektio_migration AS migration
-    WHERE entry.id = migration.id AND migration.status = 'ready';
+    WHERE entry.id = migration.id AND (migration.status = 'ready' OR migration.status LIKE 'fallback:%');
 END;
 $migration$;

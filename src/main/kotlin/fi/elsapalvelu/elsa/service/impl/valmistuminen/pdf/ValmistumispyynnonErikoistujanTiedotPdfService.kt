@@ -7,7 +7,6 @@ import fi.elsapalvelu.elsa.required
 import fi.elsapalvelu.elsa.service.PdfContentValidator
 import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.impl.valmistuminen.ValmistumispyynnonAsiakirjanTallennusService
-import fi.elsapalvelu.elsa.service.mapper.seuranta.PaivakirjamerkintaMapper
 import fi.elsapalvelu.elsa.service.seuranta.SeurantajaksoService
 import fi.elsapalvelu.elsa.service.seuranta.SeurantajaksoPdfTextValidator
 import fi.elsapalvelu.elsa.service.valmistuminen.PdfAssembler
@@ -27,7 +26,6 @@ class ValmistumispyynnonErikoistujanTiedotPdfService(
     private val asiakirjanTallennusService: ValmistumispyynnonAsiakirjanTallennusService,
     private val koulutussuunnitelmaRepository: KoulutussuunnitelmaRepository,
     private val paivakirjamerkintaRepository: PaivakirjamerkintaRepository,
-    private val paivakirjamerkintaMapper: PaivakirjamerkintaMapper,
     private val seurantajaksoService: SeurantajaksoService,
     private val arviointiPdfService: ValmistumispyynnonArviointiPdfService,
     private val suoritemerkintaPdfService: ValmistumispyynnonSuoritemerkintaPdfService,
@@ -126,9 +124,18 @@ class ValmistumispyynnonErikoistujanTiedotPdfService(
         opintooikeusId: Long,
         assembler: PdfAssembler
     ) {
+        // Only the fields used by the template, so related entities are not mapped for every entry.
         val paivakirjamerkinnat =
-            paivakirjamerkintaRepository.findAllByOpintooikeusId(opintooikeusId)
-                .map(paivakirjamerkintaMapper::toDto)
+            paivakirjamerkintaRepository.findAllByOpintooikeusId(opintooikeusId).map {
+                mapOf(
+                    "oppimistapahtumanNimi" to it.oppimistapahtumanNimi,
+                    "paivamaara" to it.paivamaara,
+                    "aihekategoriat" to it.aihekategoriat,
+                    "teoriakoulutus" to it.teoriakoulutus,
+                    "muunAiheenNimi" to it.muunAiheenNimi,
+                    "reflektio" to RichTextHtmlSanitizer.sanitize(it.reflektio)
+                )
+            }
         val paivakirjamerkinnatStream = ByteArrayOutputStream()
         pdfService.luoPdf(
             "pdf/erikoistujantiedot/paivittaisetmerkinnat.html",

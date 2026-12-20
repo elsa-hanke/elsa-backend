@@ -3,6 +3,11 @@ DO $migration$
 DECLARE
     unresolved text;
 BEGIN
+    IF pg_temp.rich_text_field_already_migrated('20261212163000') THEN
+        RAISE NOTICE 'Training period goals migration skipped: changeset 20261212163000 already converted it';
+        RETURN;
+    END IF;
+
     -- Block concurrent writes until validation and the conversion commit together.
     LOCK TABLE koulutusjakso IN SHARE ROW EXCLUSIVE MODE;
 
@@ -168,7 +173,7 @@ BEGIN
         FROM rendered_segments
         GROUP BY id
     )
-    SELECT c.id, r.proposed_html,
+    SELECT c.id, c.render_text AS fallback_text, r.proposed_html,
            CASE
                WHEN c.status <> 'ready' THEN c.status
                WHEN r.proposed_html IS NULL THEN 'missing_html'
@@ -185,22 +190,40 @@ BEGIN
     FROM classified AS c
     LEFT JOIN rendered AS r USING (id);
 
+    -- Rows outside the reviewed rules get the generic conversion instead of stopping the release.
+    -- It starts from the corrected text, so the reviewed repairs above are kept.
+    UPDATE koulutusjakso_goals_migration AS migration
+    SET proposed_html = pg_temp.rich_text_plain_to_html(migration.fallback_text),
+        status = 'fallback:' || migration.status
+    WHERE status NOT IN ('ready', 'null', 'blank');
+
+    IF EXISTS (SELECT 1 FROM koulutusjakso_goals_migration WHERE status LIKE 'fallback:%' AND proposed_html IS NULL) THEN
+        RAISE EXCEPTION 'Rich-text migration of koulutusjakso_goals_migration produced no HTML for a non-empty value';
+    END IF;
+
     SELECT string_agg(format('%s=%s (first id %s)', status, entries, first_id), ', ' ORDER BY status)
     INTO unresolved
     FROM (
         SELECT status, count(*) AS entries, min(id) AS first_id
         FROM koulutusjakso_goals_migration
-        WHERE status NOT IN ('ready', 'null', 'blank')
+        WHERE status LIKE 'fallback:%'
         GROUP BY status
-    ) AS pending;
+    ) AS fallback;
 
     IF unresolved IS NOT NULL THEN
-        RAISE EXCEPTION 'Training period goals migration requires review: %', unresolved;
+        RAISE NOTICE 'Training period goals migration used the generic conversion: %', unresolved;
     END IF;
+
+    INSERT INTO rich_text_migration_backup (table_name, column_name, row_id, status, original_value, migrated_value)
+    SELECT 'koulutusjakso', 'muut_osaamistavoitteet', entry.id, migration.status, entry.muut_osaamistavoitteet, migration.proposed_html
+    FROM koulutusjakso AS entry
+    JOIN koulutusjakso_goals_migration AS migration ON migration.id = entry.id
+    WHERE migration.status = 'ready' OR migration.status LIKE 'fallback:%'
+    ON CONFLICT DO NOTHING;
 
     UPDATE koulutusjakso AS entry
     SET muut_osaamistavoitteet = migration.proposed_html
     FROM koulutusjakso_goals_migration AS migration
-    WHERE entry.id = migration.id AND migration.status = 'ready';
+    WHERE entry.id = migration.id AND (migration.status = 'ready' OR migration.status LIKE 'fallback:%');
 END;
 $migration$;

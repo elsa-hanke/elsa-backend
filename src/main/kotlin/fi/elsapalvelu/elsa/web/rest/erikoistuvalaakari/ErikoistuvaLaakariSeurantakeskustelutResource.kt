@@ -1,5 +1,6 @@
 package fi.elsapalvelu.elsa.web.rest.erikoistuvalaakari
 
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.required
 
 import fi.elsapalvelu.elsa.service.kayttaja.UserService
@@ -179,21 +180,21 @@ class ErikoistuvaLaakariSeurantakeskustelutResource(
                 "dataillegal.uusi-seurantajakso-ei-saa-sisaltaa-huolenaiheita"
             )
         }
-        if (seurantajaksoDTO.kouluttajanArvio != null) {
+        if (RichTextHtmlSanitizer.hasText(seurantajaksoDTO.kouluttajanArvio)) {
             throw BadRequestAlertException(
                 "Uusi seurantajakso ei saa sisältää kouluttajan arviota. Kouluttaja määrittelee sen.",
                 ENTITY_NAME,
                 "dataillegal.uusi-seurantajakso-ei-saa-sisaltaa-kouluttajan-arviota"
             )
         }
-        if (seurantajaksoDTO.erikoisalanTyoskentelyvalmiudet != null) {
+        if (RichTextHtmlSanitizer.hasText(seurantajaksoDTO.erikoisalanTyoskentelyvalmiudet)) {
             throw BadRequestAlertException(
                 "Uusi seurantajakso ei saa sisältää erikoisalan työskentelyvalmiuksia. Kouluttaja määrittelee ne.",
                 ENTITY_NAME,
                 "dataillegal.uusi-seurantajakso-ei-saa-sisaltaa-erikoisalan-tyoskentelyvalmiuksia"
             )
         }
-        if (seurantajaksoDTO.jatkotoimetJaRaportointi != null) {
+        if (RichTextHtmlSanitizer.hasText(seurantajaksoDTO.jatkotoimetJaRaportointi)) {
             throw BadRequestAlertException(
                 "Uusi seurantajakso ei saa sisältää jatkotoimia. Kouluttaja määrittelee sen.",
                 ENTITY_NAME,

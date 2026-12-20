@@ -192,7 +192,7 @@ open class SuoritusarviointiResource(
         }
         suoritusarviointiDTO.arvioitavatKokonaisuudet?.forEach { k ->
             if (k.arviointiasteikonTaso == null
-                || suoritusarviointiDTO.sanallinenArviointi == null
+                || !RichTextHtmlSanitizer.hasText(suoritusarviointiDTO.sanallinenArviointi)
             ) {
                 throw BadRequestAlertException(
                     "Kouluttajan arvioinnin täytyy sisältää arviointiasteikon taso ja sanallinen arviointi",

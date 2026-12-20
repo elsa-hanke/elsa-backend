@@ -263,7 +263,7 @@ class KoejaksonValiarviointiServiceImpl(
         result.koejaksonOsaamistavoitteet = RichTextHtmlSanitizer.sanitize(
             koejaksonAloituskeskusteluRepository.findByOpintooikeusId(valiarviointi.opintooikeus?.id.required())
                 .get().koejaksonOsaamistavoitteet
-        )
+        )?.takeIf(RichTextHtmlSanitizer::hasText)
         return result
     }
 }

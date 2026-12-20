@@ -5,7 +5,6 @@ import java.util.Properties
 import java.util.UUID
 import liquibase.integration.spring.SpringLiquibase
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.BeforeEach
@@ -102,7 +101,7 @@ class KoulutussuunnitelmaOsaamisenKartuttaminenMigrationIT {
     }
 
     @Test
-    fun `unreviewed formats stop the migration before updating any rows`() {
+    fun `rows outside the reviewed rules get the generic conversion and a backup`() {
         val rows = mapOf(
             1L to "Ready\ntext",
             2L to "<p>Existing HTML</p>",
@@ -113,17 +112,20 @@ class KoulutussuunnitelmaOsaamisenKartuttaminenMigrationIT {
         )
         rows.forEach { (id, value) -> insert(id, value) }
 
-        assertThatThrownBy { migrate() }.hasMessageContainingAll(
-            "review_markup=1 (first id 2)", "review_tabs=3 (first id 3)", "review_unicode=1 (first id 4)"
-        )
+        migrate()
 
-        rows.forEach { (id, value) -> assertThat(competenceDevelopment(id)).isEqualTo(value) }
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isZero()
+        assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_tabs" to 3, "fallback:review_unicode" to 1))
+        assertThat(competenceDevelopment(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        rows.filterKeys { it != 1L }.forEach { (id, value) ->
+            assertThat(competenceDevelopment(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+        }
+        assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(rows)
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
     }
 
     private fun migrate() = SpringLiquibase().apply {
         dataSource = this@KoulutussuunnitelmaOsaamisenKartuttaminenMigrationIT.dataSource
-        changeLog = "classpath:/config/liquibase/changelog/20261213090400_migrate_koulutussuunnitelma_osaamisen_kartuttaminen_to_html.xml"
+        changeLog = "classpath:/config/liquibase/rich-text/20261213090400_migrate_koulutussuunnitelma_osaamisen_kartuttaminen_to_html.xml"
         defaultSchema = schema
     }.afterPropertiesSet()
 

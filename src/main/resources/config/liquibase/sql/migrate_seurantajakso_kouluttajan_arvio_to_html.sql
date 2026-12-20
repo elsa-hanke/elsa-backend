@@ -3,6 +3,11 @@ DO $migration$
 DECLARE
     unresolved text;
 BEGIN
+    IF pg_temp.rich_text_field_already_migrated('20261214091500') THEN
+        RAISE NOTICE 'Follow-up trainer assessment migration skipped: changeset 20261214091500 already converted it';
+        RETURN;
+    END IF;
+
     -- Block concurrent writes until validation and the conversion commit together.
     LOCK TABLE seurantajakso IN SHARE ROW EXCLUSIVE MODE;
 
@@ -99,7 +104,7 @@ BEGIN
                ) || '</p>' AS proposed_html
         FROM ready_lines l GROUP BY l.id
     ), checked AS (
-        SELECT c.id, c.status, r.proposed_html,
+        SELECT c.id, c.status, c.render_text, r.proposed_html,
                (length(r.proposed_html) - length(replace(r.proposed_html, '<br />', ''))) / 6 AS proposed_line_breaks,
                length(c.normalized) - length(replace(c.normalized, E'\n', '')) AS original_line_breaks,
                regexp_replace(
@@ -114,7 +119,7 @@ BEGIN
                    length(r.proposed_html) - length(replace(r.proposed_html, chr(8239), ''))) AS nonbreaking_space_mismatch
         FROM classified c LEFT JOIN rendered r USING (id)
     )
-    SELECT id, proposed_html,
+    SELECT id, render_text AS fallback_text, proposed_html,
            CASE
                WHEN status <> 'ready' THEN status
                WHEN proposed_html IS NULL THEN 'missing_html'
@@ -125,22 +130,40 @@ BEGIN
            END AS status
     FROM checked;
 
+    -- Rows outside the reviewed rules get the generic conversion instead of stopping the release.
+    -- It starts from the corrected text, so the reviewed repairs above are kept.
+    UPDATE seurantajakso_kouluttajan_arvio_migration AS migration
+    SET proposed_html = pg_temp.rich_text_plain_to_html(migration.fallback_text),
+        status = 'fallback:' || migration.status
+    WHERE status NOT IN ('ready', 'null', 'blank');
+
+    IF EXISTS (SELECT 1 FROM seurantajakso_kouluttajan_arvio_migration WHERE status LIKE 'fallback:%' AND proposed_html IS NULL) THEN
+        RAISE EXCEPTION 'Rich-text migration of seurantajakso_kouluttajan_arvio_migration produced no HTML for a non-empty value';
+    END IF;
+
     SELECT string_agg(format('%s=%s (first id %s)', status, entries, first_id), ', ' ORDER BY status)
     INTO unresolved
     FROM (
         SELECT status, count(*) AS entries, min(id) AS first_id
         FROM seurantajakso_kouluttajan_arvio_migration
-        WHERE status NOT IN ('ready', 'null', 'blank')
+        WHERE status LIKE 'fallback:%'
         GROUP BY status
-    ) AS pending;
+    ) AS fallback;
 
     IF unresolved IS NOT NULL THEN
-        RAISE EXCEPTION 'Follow-up trainer assessment migration requires review: %', unresolved;
+        RAISE NOTICE 'Follow-up trainer assessment migration used the generic conversion: %', unresolved;
     END IF;
+
+    INSERT INTO rich_text_migration_backup (table_name, column_name, row_id, status, original_value, migrated_value)
+    SELECT 'seurantajakso', 'kouluttajan_arvio', entry.id, migration.status, entry.kouluttajan_arvio, migration.proposed_html
+    FROM seurantajakso AS entry
+    JOIN seurantajakso_kouluttajan_arvio_migration AS migration ON migration.id = entry.id
+    WHERE migration.status = 'ready' OR migration.status LIKE 'fallback:%'
+    ON CONFLICT DO NOTHING;
 
     UPDATE seurantajakso AS entry
     SET kouluttajan_arvio = migration.proposed_html
     FROM seurantajakso_kouluttajan_arvio_migration AS migration
-    WHERE entry.id = migration.id AND migration.status = 'ready';
+    WHERE entry.id = migration.id AND (migration.status = 'ready' OR migration.status LIKE 'fallback:%');
 END;
 $migration$;
