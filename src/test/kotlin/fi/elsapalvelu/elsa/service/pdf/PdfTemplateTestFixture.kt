@@ -9,10 +9,10 @@ import java.util.Locale
 /** Non-empty view models for the real templates, independent of database setup. */
 class PdfTemplateTestFixture(
     private val text: String,
-    otherLearningObjectives: String = "<p>Potilastyö</p>",
-    procedureDetails: String = text,
-    private val diaryReflection: String = text,
-    private val expiredCreditsExplanation: String = HtmlUtils.htmlEscape(text)
+    muutOsaamistavoitteet: String = "<p>Potilastyö</p>",
+    lisatiedot: String = text,
+    private val paivakirjamerkinnanReflektio: String = text,
+    private val selvitysVanhentuneistaSuorituksista: String = HtmlUtils.htmlEscape(text)
 ) {
     private val date = LocalDate.of(2026, 10, 1)
     private val person = model(
@@ -39,10 +39,10 @@ class PdfTemplateTestFixture(
     private val procedure = model(
         "tyoskentelyjakso" to work, "suorite" to model("nimi" to "Potilastyö"),
         "arviointiasteikko" to scale, "arviointiasteikonTaso" to 4,
-        "vaativuustaso" to 3, "suorituspaiva" to date, "lisatiedot" to procedureDetails
+        "vaativuustaso" to 3, "suorituspaiva" to date, "lisatiedot" to lisatiedot
     )
     private val trainingPeriod = model(
-        "nimi" to "Koulutusjakso", "muutOsaamistavoitteet" to otherLearningObjectives,
+        "nimi" to "Koulutusjakso", "muutOsaamistavoitteet" to muutOsaamistavoitteet,
         "tyoskentelyjaksot" to listOf(work), "osaamistavoitteet" to listOf(model("nimi" to "Potilastyö"))
     )
     private val theory = model(
@@ -83,7 +83,7 @@ class PdfTemplateTestFixture(
     )
 
     private fun diary() = model(
-        "oppimistapahtumanNimi" to "Oppimistapahtuma", "paivamaara" to date, "reflektio" to diaryReflection,
+        "oppimistapahtumanNimi" to "Oppimistapahtuma", "paivamaara" to date, "reflektio" to paivakirjamerkinnanReflektio,
         "aihekategoriat" to listOf(model("nimi" to "Koulutus", "teoriakoulutus" to true, "muunAiheenNimi" to false)),
         "teoriakoulutus" to theory, "muunAiheenNimi" to null
     )
@@ -160,7 +160,7 @@ class PdfTemplateTestFixture(
         "vastuuhenkiloOsaamisenArvioijaKuittausaika" to date, "vastuuhenkiloHyvaksyjaNimi" to "Ääkkönen",
         "vastuuhenkiloHyvaksyjaNimike" to "Lääkäri", "vastuuhenkiloHyvaksyjaKuittausaika" to date,
         "virkailijaNimi" to "Ääkkönen", "virkailijanKuittausaika" to date, "virkailijanSaate" to text,
-        "selvitysVanhentuneistaSuorituksista" to expiredCreditsExplanation
+        "selvitysVanhentuneistaSuorituksista" to selvitysVanhentuneistaSuorituksista
     )
 
     private fun inspection() = model(

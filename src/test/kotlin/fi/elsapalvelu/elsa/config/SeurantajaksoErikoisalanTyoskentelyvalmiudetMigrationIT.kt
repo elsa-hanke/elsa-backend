@@ -52,7 +52,7 @@ class SeurantajaksoErikoisalanTyoskentelyvalmiudetMigrationIT {
 
         migrate()
 
-        assertThat(readiness(1)).isEqualTo(
+        assertThat(erikoisalanTyoskentelyvalmiudet(1)).isEqualTo(
             "<p>&nbsp;<br />• First<br /><br />&nbsp;&nbsp;- Second<br />12. Third<br />&nbsp;</p>"
         )
     }
@@ -71,10 +71,10 @@ class SeurantajaksoErikoisalanTyoskentelyvalmiudetMigrationIT {
         migrate()
         migrate()
 
-        assertThat(readiness(1)).isEqualTo("<p>A\u00a0B\u202fC &amp; D, &amp;amp; and &lt; 5 &gt; 3</p>")
-        assertThat(readiness(2)).isNull()
-        assertThat(readiness(3)).isEmpty()
-        assertThat(readiness(4)).isEqualTo(whitespace)
+        assertThat(erikoisalanTyoskentelyvalmiudet(1)).isEqualTo("<p>A\u00a0B\u202fC &amp; D, &amp;amp; and &lt; 5 &gt; 3</p>")
+        assertThat(erikoisalanTyoskentelyvalmiudet(2)).isNull()
+        assertThat(erikoisalanTyoskentelyvalmiudet(3)).isEmpty()
+        assertThat(erikoisalanTyoskentelyvalmiudet(4)).isEqualTo(whitespace)
         assertThat(
             jdbc.queryForObject("SELECT erikoisalan_tyoskentelyvalmiudet FROM seurantajakso_audit", String::class.java)
         ).isEqualTo(original)
@@ -98,9 +98,9 @@ class SeurantajaksoErikoisalanTyoskentelyvalmiudetMigrationIT {
         migrate()
 
         assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_tabs" to 3, "fallback:review_markup" to 1, "fallback:review_unicode" to 1))
-        assertThat(readiness(1)).isEqualTo(fixtures.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        assertThat(erikoisalanTyoskentelyvalmiudet(1)).isEqualTo(fixtures.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         fixtures.filterKeys { it != 1L }.forEach { (id, value) ->
-            assertThat(readiness(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+            assertThat(erikoisalanTyoskentelyvalmiudet(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
         }
         assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(fixtures)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
@@ -116,6 +116,6 @@ class SeurantajaksoErikoisalanTyoskentelyvalmiudetMigrationIT {
         jdbc.update("INSERT INTO seurantajakso (id, erikoisalan_tyoskentelyvalmiudet) VALUES (?, ?)", id, text)
     }
 
-    private fun readiness(id: Long): String? =
+    private fun erikoisalanTyoskentelyvalmiudet(id: Long): String? =
         jdbc.queryForObject("SELECT erikoisalan_tyoskentelyvalmiudet FROM seurantajakso WHERE id = ?", String::class.java, id)
 }

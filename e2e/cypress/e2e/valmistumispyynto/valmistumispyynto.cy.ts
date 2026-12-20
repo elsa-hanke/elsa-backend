@@ -138,10 +138,10 @@ describe('Valmistumispyyntö', () => {
       }
     })
 
-    const explanationFrame = cy.contains('label', 'Selvitys vanhentuneiden suoritusten hyväksymisen perusteista')
+    const selvitysKentta = cy.contains('label', 'Selvitys vanhentuneiden suoritusten hyväksymisen perusteista')
       .closest('.form-group')
       .find<HTMLIFrameElement>('iframe.tox-edit-area__iframe')
-    editorBody('', explanationFrame).find('p').type(selvitys)
+    editorBody('', selvitysKentta).find('p').type(selvitys)
 
     // 4. Lähetetään valmistumispyyntö
     cy.contains('button', 'Lähetä pyyntö').click()

@@ -7,6 +7,7 @@ import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import java.io.File
 import java.util.Properties
 import java.util.UUID
+import liquibase.integration.spring.SpringLiquibase
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.AfterAll
@@ -113,7 +114,7 @@ class RichTextMigrationSupportIT {
                 "migrated_value" to "<p>Changed 😉</p>"
             )
         )
-        assertThat(notes(3)).isNull()
+        assertThat(lisahuomioita(3)).isNull()
     }
 
     @Test
@@ -128,7 +129,7 @@ class RichTextMigrationSupportIT {
 
         jdbc.execute(RichTextMigrationTestSupport.sqlWithSupport(SCRIPT))
 
-        assertThat(notes(1)).isEqualTo("<p>Already converted</p>")
+        assertThat(lisahuomioita(1)).isEqualTo("<p>Already converted</p>")
         assertThat(jdbc.queryForObject("SELECT count(*) FROM rich_text_migration_backup", Long::class.java)).isZero()
     }
 
@@ -144,7 +145,7 @@ class RichTextMigrationSupportIT {
 
         jdbc.execute(RichTextMigrationTestSupport.sqlWithSupport(SCRIPT))
 
-        assertThat(notes(1)).isEqualTo("<p>Plain &lt;text&gt;</p>")
+        assertThat(lisahuomioita(1)).isEqualTo("<p>Plain &lt;text&gt;</p>")
     }
 
     @Test
@@ -152,14 +153,30 @@ class RichTextMigrationSupportIT {
         createMigratedColumns()
         val rows = mapOf(1L to "Ready\nnote", 2L to "Changed 😉", 3L to null, 4L to "  ")
         rows.forEach { (id, value) -> insert(id, value) }
-        migrateWithChangelogRow()
-        assertThat(notes(1)).isEqualTo("<p>Ready<br />note</p>")
+        val literalMarkup = "<p>Example</p>"
+        jdbc.update("INSERT INTO paivakirjamerkinta (id, reflektio) VALUES (6212, ?)", literalMarkup)
+        val migration = SpringLiquibase().apply {
+            dataSource = this@RichTextMigrationSupportIT.dataSource
+            changeLog = "classpath:/config/liquibase/changelog/20261218090000_migrate_rich_text_fields_to_html.xml"
+            defaultSchema = schema
+        }
+        migration.afterPropertiesSet()
+        assertThat(lisahuomioita(1)).isEqualTo("<p>Ready<br />note</p>")
+        val reflectionSql = "SELECT reflektio FROM paivakirjamerkinta WHERE id = 6212"
+        assertThat(jdbc.queryForObject(reflectionSql, String::class.java))
+            .isEqualTo("<p>&lt;p&gt;Example&lt;/p&gt;</p>")
 
         jdbc.execute(restoreSql())
 
-        rows.forEach { (id, value) -> assertThat(notes(id)).isEqualTo(value) }
+        rows.forEach { (id, value) -> assertThat(lisahuomioita(id)).isEqualTo(value) }
+        assertThat(jdbc.queryForObject(reflectionSql, String::class.java)).isEqualTo(literalMarkup)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isZero()
         assertThat(jdbc.queryForObject("SELECT to_regclass('rich_text_migration_backup')::text", String::class.java)).isNull()
+
+        migration.afterPropertiesSet()
+
+        assertThat(jdbc.queryForObject(reflectionSql, String::class.java))
+            .isEqualTo("<p>&lt;p&gt;Example&lt;/p&gt;</p>")
     }
 
     @Test
@@ -178,8 +195,8 @@ class RichTextMigrationSupportIT {
             "paivakirjamerkinta.reflektio=1 (first id 5)", "seurantajakso.lisahuomioita=3 (first id 1)"
         )
 
-        assertThat(notes(1)).isEqualTo("<p>Edited</p>")
-        assertThat(notes(3)).isEqualTo("<p>Unchanged</p>")
+        assertThat(lisahuomioita(1)).isEqualTo("<p>Edited</p>")
+        assertThat(lisahuomioita(3)).isEqualTo("<p>Unchanged</p>")
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
         assertThat(jdbc.queryForObject("SELECT count(*) FROM rich_text_migration_backup", Long::class.java)).isEqualTo(2)
     }
@@ -210,7 +227,7 @@ class RichTextMigrationSupportIT {
         jdbc.update("INSERT INTO seurantajakso (id, lisahuomioita) VALUES (?, ?)", id, text)
     }
 
-    private fun notes(id: Long): String? =
+    private fun lisahuomioita(id: Long): String? =
         jdbc.queryForObject("SELECT lisahuomioita FROM seurantajakso WHERE id=?", String::class.java, id)
 
     private companion object {

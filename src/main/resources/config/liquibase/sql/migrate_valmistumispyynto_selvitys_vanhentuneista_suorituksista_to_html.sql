@@ -11,7 +11,7 @@ BEGIN
     -- Block concurrent writes until validation and the conversion commit together.
     LOCK TABLE valmistumispyynto IN SHARE ROW EXCLUSIVE MODE;
 
-    CREATE TEMP TABLE valmistumispyynto_expired_credits_migration ON COMMIT DROP AS
+    CREATE TEMP TABLE valmistumispyynto_vanhentuneet_suoritukset_migration ON COMMIT DROP AS
     WITH settings AS (
         SELECT '(</?([a-z][a-z0-9:-]*)([[:space:]][^<>]*)?/?>|<!--|<!doctype)' AS markup_pattern,
                -- Use one space after ordinary list markers.
@@ -112,12 +112,12 @@ BEGIN
 
     -- Rows outside the reviewed rules get the generic conversion instead of stopping the release.
     -- It starts from the corrected text, so the reviewed repairs above are kept.
-    UPDATE valmistumispyynto_expired_credits_migration AS migration
+    UPDATE valmistumispyynto_vanhentuneet_suoritukset_migration AS migration
     SET proposed_html = pg_temp.rich_text_plain_to_html(migration.fallback_text),
         status = 'fallback:' || migration.status
     WHERE status NOT IN ('ready', 'null', 'blank');
 
-    IF EXISTS (SELECT 1 FROM valmistumispyynto_expired_credits_migration WHERE status LIKE 'fallback:%' AND proposed_html IS NULL) THEN
+    IF EXISTS (SELECT 1 FROM valmistumispyynto_vanhentuneet_suoritukset_migration WHERE status LIKE 'fallback:%' AND proposed_html IS NULL) THEN
         RAISE EXCEPTION 'Rich-text migration of valmistumispyynto_expired_credits_migration produced no HTML for a non-empty value';
     END IF;
 
@@ -125,7 +125,7 @@ BEGIN
     INTO unresolved
     FROM (
         SELECT status, count(*) AS entries, min(id) AS first_id
-        FROM valmistumispyynto_expired_credits_migration
+        FROM valmistumispyynto_vanhentuneet_suoritukset_migration
         WHERE status LIKE 'fallback:%'
         GROUP BY status
     ) AS fallback;
@@ -137,13 +137,13 @@ BEGIN
     INSERT INTO rich_text_migration_backup (table_name, column_name, row_id, status, original_value, migrated_value)
     SELECT 'valmistumispyynto', 'selvitys_vanhentuneista_suorituksista', entry.id, migration.status, entry.selvitys_vanhentuneista_suorituksista, migration.proposed_html
     FROM valmistumispyynto AS entry
-    JOIN valmistumispyynto_expired_credits_migration AS migration ON migration.id = entry.id
+    JOIN valmistumispyynto_vanhentuneet_suoritukset_migration AS migration ON migration.id = entry.id
     WHERE migration.status = 'ready' OR migration.status LIKE 'fallback:%'
     ON CONFLICT DO NOTHING;
 
     UPDATE valmistumispyynto AS entry
     SET selvitys_vanhentuneista_suorituksista = migration.proposed_html
-    FROM valmistumispyynto_expired_credits_migration AS migration
+    FROM valmistumispyynto_vanhentuneet_suoritukset_migration AS migration
     WHERE entry.id = migration.id AND (migration.status = 'ready' OR migration.status LIKE 'fallback:%');
 END;
 $migration$;

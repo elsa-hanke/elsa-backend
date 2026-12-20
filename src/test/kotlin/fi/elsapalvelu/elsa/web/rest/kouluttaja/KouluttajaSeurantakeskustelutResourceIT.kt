@@ -192,12 +192,12 @@ class KouluttajaSeurantakeskustelutResourceIT {
         val html = "<p><strong>Kouluttajan arvio</strong></p>"
         val storedHtml = html + "<script>ignored</script>"
         seurantajakso.kouluttajanArvio = storedHtml
-        val readiness = "<p><strong>Vastaanotto &amp; arviointi</strong><br />Ohjatusti</p>"
-        val storedReadiness = readiness + "<script>ignored</script>"
-        seurantajakso.erikoisalanTyoskentelyvalmiudet = storedReadiness
-        val followUp = "<p><strong>Sovittu seuranta</strong><br />◦ Kirjaa tulos</p>"
-        val storedFollowUp = followUp + "<script>ignored</script>"
-        seurantajakso.jatkotoimetJaRaportointi = storedFollowUp
+        val erikoisalanTyoskentelyvalmiudet = "<p><strong>Vastaanotto &amp; arviointi</strong><br />Ohjatusti</p>"
+        val tallennetutTyoskentelyvalmiudet = erikoisalanTyoskentelyvalmiudet + "<script>ignored</script>"
+        seurantajakso.erikoisalanTyoskentelyvalmiudet = tallennetutTyoskentelyvalmiudet
+        val jatkotoimetJaRaportointi = "<p><strong>Sovittu seuranta</strong><br />◦ Kirjaa tulos</p>"
+        val tallennetutJatkotoimetJaRaportointi = jatkotoimetJaRaportointi + "<script>ignored</script>"
+        seurantajakso.jatkotoimetJaRaportointi = tallennetutJatkotoimetJaRaportointi
         seurantajaksoRepository.saveAndFlush(seurantajakso)
 
         val id = seurantajakso.id
@@ -212,15 +212,15 @@ class KouluttajaSeurantakeskustelutResourceIT {
             .andExpect(jsonPath("$.omaArviointi").value(DEFAULT_OMA_ARVIOINTI))
             .andExpect(jsonPath("$.lisahuomioita").value(DEFAULT_LISAHUOMIOITA))
             .andExpect(jsonPath("$.kouluttajanArvio").value(html))
-            .andExpect(jsonPath("$.erikoisalanTyoskentelyvalmiudet").value(readiness))
-            .andExpect(jsonPath("$.jatkotoimetJaRaportointi").value(followUp))
+            .andExpect(jsonPath("$.erikoisalanTyoskentelyvalmiudet").value(erikoisalanTyoskentelyvalmiudet))
+            .andExpect(jsonPath("$.jatkotoimetJaRaportointi").value(jatkotoimetJaRaportointi))
             .andExpect(
                 jsonPath("$.seuraavanJaksonTavoitteet").value(DEFAULT_TAVOITTEET)
             )
 
         assertThat(seurantajaksoRepository.findById(id).get().kouluttajanArvio).isEqualTo(storedHtml)
-        assertThat(seurantajaksoRepository.findById(id).get().erikoisalanTyoskentelyvalmiudet).isEqualTo(storedReadiness)
-        assertThat(seurantajaksoRepository.findById(id).get().jatkotoimetJaRaportointi).isEqualTo(storedFollowUp)
+        assertThat(seurantajaksoRepository.findById(id).get().erikoisalanTyoskentelyvalmiudet).isEqualTo(tallennetutTyoskentelyvalmiudet)
+        assertThat(seurantajaksoRepository.findById(id).get().jatkotoimetJaRaportointi).isEqualTo(tallennetutJatkotoimetJaRaportointi)
     }
 
     @Test
@@ -243,14 +243,14 @@ class KouluttajaSeurantakeskustelutResourceIT {
         val updatedSeurantajakso = seurantajaksoRepository.findById(seurantajakso.id!!).get()
         em.detach(updatedSeurantajakso)
         val html = "<p><strong>Hyvä kehitys &amp; palaute</strong><br />Seuraava tavoite :)</p>"
-        val readiness = "<p><strong>Ohjattu vastaanotto</strong><br />A&amp;B</p>"
-        val followUp = "<p><em>Sovi aika &amp; kirjaa tavoite</em><br />◦ Seuraa edistymistä</p>"
+        val erikoisalanTyoskentelyvalmiudet = "<p><strong>Ohjattu vastaanotto</strong><br />A&amp;B</p>"
+        val jatkotoimetJaRaportointi = "<p><em>Sovi aika &amp; kirjaa tavoite</em><br />◦ Seuraa edistymistä</p>"
         updatedSeurantajakso.edistyminenTavoitteidenMukaista = false
         updatedSeurantajakso.huolenaiheet = DEFAULT_HUOLENAIHEET
         val seurantajaksoDTO = seurantajaksoMapper.toDto(updatedSeurantajakso).apply {
             kouluttajanArvio = html + "<script>ignored 🙂</script>"
-            erikoisalanTyoskentelyvalmiudet = readiness + "<script>ignored 🙂</script>"
-            jatkotoimetJaRaportointi = followUp + "<script>ignored 🙂</script>"
+            this.erikoisalanTyoskentelyvalmiudet = erikoisalanTyoskentelyvalmiudet + "<script>ignored 🙂</script>"
+            this.jatkotoimetJaRaportointi = jatkotoimetJaRaportointi + "<script>ignored 🙂</script>"
         }
 
         restSeurantajaksoMockMvc.perform(
@@ -260,8 +260,8 @@ class KouluttajaSeurantakeskustelutResourceIT {
                 .with(csrf())
         ).andExpect(status().isOk)
             .andExpect(jsonPath("$.kouluttajanArvio").value(html))
-            .andExpect(jsonPath("$.erikoisalanTyoskentelyvalmiudet").value(readiness))
-            .andExpect(jsonPath("$.jatkotoimetJaRaportointi").value(followUp))
+            .andExpect(jsonPath("$.erikoisalanTyoskentelyvalmiudet").value(erikoisalanTyoskentelyvalmiudet))
+            .andExpect(jsonPath("$.jatkotoimetJaRaportointi").value(jatkotoimetJaRaportointi))
 
         em.flush()
         em.clear()
@@ -271,8 +271,8 @@ class KouluttajaSeurantakeskustelutResourceIT {
         assertThat(testSeurantajakso.edistyminenTavoitteidenMukaista).isEqualTo(false)
         assertThat(testSeurantajakso.huolenaiheet).isEqualTo(DEFAULT_HUOLENAIHEET)
         assertThat(testSeurantajakso.kouluttajanArvio).isEqualTo(html)
-        assertThat(testSeurantajakso.erikoisalanTyoskentelyvalmiudet).isEqualTo(readiness)
-        assertThat(testSeurantajakso.jatkotoimetJaRaportointi).isEqualTo(followUp)
+        assertThat(testSeurantajakso.erikoisalanTyoskentelyvalmiudet).isEqualTo(erikoisalanTyoskentelyvalmiudet)
+        assertThat(testSeurantajakso.jatkotoimetJaRaportointi).isEqualTo(jatkotoimetJaRaportointi)
         assertThat(testSeurantajakso.hyvaksytty).isFalse
     }
 

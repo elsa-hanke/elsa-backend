@@ -44,7 +44,7 @@ class KoejaksonValiarviointiKehittamistoimenpiteetMigrationIT {
         val original = "First sentence.\tSecond sentence.\nNext line"
         migrateReviewedFixture(2434, original)
 
-        assertThat(actions(2434)).isEqualTo("<p>First sentence. Second sentence.<br />Next line</p>")
+        assertThat(kehittamistoimenpiteet(2434)).isEqualTo("<p>First sentence. Second sentence.<br />Next line</p>")
     }
 
     @Test
@@ -55,7 +55,7 @@ class KoejaksonValiarviointiKehittamistoimenpiteetMigrationIT {
 
         val indent = "&nbsp;".repeat(8)
         val expected = opening + listOf("$indent-Indented item", "-Unindented item")
-        assertThat(actions(3045)).isEqualTo(expected.joinToString("<br />", "<p>", "</p>"))
+        assertThat(kehittamistoimenpiteet(3045)).isEqualTo(expected.joinToString("<br />", "<p>", "</p>"))
     }
 
     @Test
@@ -72,10 +72,10 @@ class KoejaksonValiarviointiKehittamistoimenpiteetMigrationIT {
         migrate()
         migrate()
 
-        assertThat(actions(1)).isEqualTo("<p>A\u00A0B\u202FC &amp; D<br />• Next</p>")
-        assertThat(actions(2)).isNull()
-        assertThat(actions(3)).isEmpty()
-        assertThat(actions(4)).isEqualTo(whitespace)
+        assertThat(kehittamistoimenpiteet(1)).isEqualTo("<p>A\u00A0B\u202FC &amp; D<br />• Next</p>")
+        assertThat(kehittamistoimenpiteet(2)).isNull()
+        assertThat(kehittamistoimenpiteet(3)).isEmpty()
+        assertThat(kehittamistoimenpiteet(4)).isEqualTo(whitespace)
         assertThat(jdbc.queryForObject("SELECT kehittamistoimenpiteet FROM koejakson_valiarviointi_audit", String::class.java))
             .isEqualTo(original)
         assertThat(
@@ -96,9 +96,9 @@ class KoejaksonValiarviointiKehittamistoimenpiteetMigrationIT {
         migrate()
 
         assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_tabs" to 2))
-        assertThat(actions(1)).isEqualTo(fixtures.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        assertThat(kehittamistoimenpiteet(1)).isEqualTo(fixtures.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         fixtures.filterKeys { it != 1L }.forEach { (id, value) ->
-            assertThat(actions(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+            assertThat(kehittamistoimenpiteet(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
         }
         assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(fixtures)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
@@ -124,6 +124,6 @@ class KoejaksonValiarviointiKehittamistoimenpiteetMigrationIT {
         jdbc.update("INSERT INTO koejakson_valiarviointi (id, kehittamistoimenpiteet) VALUES (?, ?)", id, text)
     }
 
-    private fun actions(id: Long): String? =
+    private fun kehittamistoimenpiteet(id: Long): String? =
         jdbc.queryForObject("SELECT kehittamistoimenpiteet FROM koejakson_valiarviointi WHERE id = ?", String::class.java, id)
 }

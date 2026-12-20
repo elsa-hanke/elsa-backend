@@ -55,15 +55,15 @@ class KoulutussuunnitelmaOpiskeluJaTyohistoriaMigrationIT {
         migrate()
         migrate()
 
-        assertThat(history(1)).isEqualTo(
+        assertThat(opiskeluJaTyohistoria(1)).isEqualTo(
             "<p>&nbsp;<br />A&nbsp; &amp; B &lt; 100 &gt; 2&nbsp;&nbsp;<br />&nbsp;&nbsp;indent<br />&nbsp;</p>"
         )
-        assertThat(history(2)).isNull()
-        assertThat(history(3)).isEmpty()
-        assertThat(history(4)).isEqualTo(whitespace)
-        assertThat(history(5)).isEqualTo("<p>- First<br />&nbsp;&nbsp;o Second<br /><br />&nbsp;&nbsp;&nbsp;&nbsp;Last</p>")
-        assertThat(history(6)).isEqualTo("<p>Before\u200Bafter</p>")
-        assertThat(history(5345)).isEqualTo("<p>Changed &amp;#39; value</p>")
+        assertThat(opiskeluJaTyohistoria(2)).isNull()
+        assertThat(opiskeluJaTyohistoria(3)).isEmpty()
+        assertThat(opiskeluJaTyohistoria(4)).isEqualTo(whitespace)
+        assertThat(opiskeluJaTyohistoria(5)).isEqualTo("<p>- First<br />&nbsp;&nbsp;o Second<br /><br />&nbsp;&nbsp;&nbsp;&nbsp;Last</p>")
+        assertThat(opiskeluJaTyohistoria(6)).isEqualTo("<p>Before\u200Bafter</p>")
+        assertThat(opiskeluJaTyohistoria(5345)).isEqualTo("<p>Changed &amp;#39; value</p>")
         assertThat(jdbc.queryForObject("SELECT opiskelu_ja_tyohistoria FROM koulutussuunnitelma_audit", String::class.java))
             .isEqualTo(original)
         assertThat(jdbc.queryForObject("SELECT id FROM databasechangelog", String::class.java)).isEqualTo("20261212184700")
@@ -83,9 +83,9 @@ class KoulutussuunnitelmaOpiskeluJaTyohistoriaMigrationIT {
         migrate()
 
         assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_unicode" to 1, "fallback:review_tabs" to 2))
-        assertThat(history(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        assertThat(opiskeluJaTyohistoria(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         rows.filterKeys { it != 1L }.forEach { (id, value) ->
-            assertThat(history(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+            assertThat(opiskeluJaTyohistoria(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
         }
         assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(rows)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
@@ -101,7 +101,7 @@ class KoulutussuunnitelmaOpiskeluJaTyohistoriaMigrationIT {
 
         jdbc.execute(withFixtureFingerprint(migrationSql(), 6410, table))
 
-        val html = history(6410)
+        val html = opiskeluJaTyohistoria(6410)
         val secondBlockFirstRow = "<tr><td>D</td><td>E &amp; F</td><td>&lt; 2</td></tr>"
         assertThat(html).isEqualTo(
             "<p>Intro<br />&nbsp;</p><table><tbody>" +
@@ -123,10 +123,22 @@ class KoulutussuunnitelmaOpiskeluJaTyohistoriaMigrationIT {
         val sql = withFixtureFingerprint(withFixtureFingerprint(migrationSql(), 1929, alignment), 5345, apostrophe)
         jdbc.execute(sql)
 
-        assertThat(history(1929)).isEqualTo(
+        assertThat(opiskeluJaTyohistoria(1929)).isEqualTo(
             "<p>12&nbsp; A<br />X" + "&nbsp;".repeat(6) + " Y<br />&nbsp;&nbsp;&nbsp;&nbsp;Z&nbsp;&nbsp; W</p>"
         )
-        assertThat(history(5345)).isEqualTo("<p>A'B<br />C</p>")
+        assertThat(opiskeluJaTyohistoria(5345)).isEqualTo("<p>A'B<br />C</p>")
+    }
+
+    @Test
+    fun `fallback keeps the normalized list marker and escapes literal markup`() {
+        val original = "-\tKohta\n<esimerkki>"
+        insert(1, original)
+
+        migrate()
+
+        assertThat(opiskeluJaTyohistoria(1)).isEqualTo("<p>- Kohta<br />&lt;esimerkki&gt;</p>")
+        assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1))
+        assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).containsEntry(1L, original)
     }
 
     private fun migrate() = SpringLiquibase().apply {
@@ -139,7 +151,7 @@ class KoulutussuunnitelmaOpiskeluJaTyohistoriaMigrationIT {
         jdbc.update("INSERT INTO koulutussuunnitelma VALUES (?, ?)", id, text)
     }
 
-    private fun history(id: Long): String? =
+    private fun opiskeluJaTyohistoria(id: Long): String? =
         jdbc.queryForObject("SELECT opiskelu_ja_tyohistoria FROM koulutussuunnitelma WHERE id = ?", String::class.java, id)
 
     private fun migrationSql() =

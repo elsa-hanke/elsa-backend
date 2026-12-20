@@ -11,10 +11,9 @@ BEGIN
     -- Keep concurrent diary writes out until the validated conversion has committed.
     LOCK TABLE paivakirjamerkinta IN SHARE ROW EXCLUSIVE MODE;
 
-    CREATE TEMP TABLE diary_reflektio_migration ON COMMIT DROP AS
+    CREATE TEMP TABLE paivakirjamerkinta_reflektio_migration ON COMMIT DROP AS
     WITH settings AS (
         SELECT
-               ARRAY[6212, 8282, 9660, 13112, 33306, 47189, 50184, 57756, 60161, 62128] AS pilot_html_ids,
                '(</?([a-z][a-z0-9:-]*)([[:space:]][^<>]*)?/?>|<!--|<!doctype)' AS markup_review_pattern,
                U&'([\0001-\0008\000B\000C\000E-\001F\007F\0085\2028\2029\E000-\F8FF])' AS unicode_review_pattern
     ), reviewed_arrows(entry_id, occurrence_count) AS (
@@ -223,9 +222,6 @@ BEGIN
                CASE
                    WHEN original IS NULL THEN 'null'
                    WHEN btrim(original, E' \t\r\n' || chr(160) || chr(8239)) = '' THEN 'blank'
-                   WHEN id = ANY(s.pilot_html_ids) AND original ~* '^[[:space:]]*<p([[:space:]]|>)'
-                       AND (id <> 47189 OR strpos(original, '&lt;infektoitunut parodontium<br />--&gt;') > 0)
-                       THEN 'pilot_html'
                    WHEN markup_review_text ~* s.markup_review_pattern THEN 'review_markup'
                    WHEN corrected ~ s.unicode_review_pattern THEN 'review_unicode'
                    WHEN strpos(t.normalized, E'\t') > 0 AND a.entry_id IS NULL THEN 'review_tabs'
@@ -348,12 +344,12 @@ BEGIN
 
     -- Rows outside the reviewed rules get the generic conversion instead of stopping the release.
     -- It starts from the corrected text, so the reviewed repairs above are kept.
-    UPDATE diary_reflektio_migration AS migration
+    UPDATE paivakirjamerkinta_reflektio_migration AS migration
     SET proposed_html = pg_temp.rich_text_plain_to_html(migration.fallback_text),
         status = 'fallback:' || migration.status
     WHERE status LIKE 'review_%' OR (status = 'ready' AND proposed_html IS NULL);
 
-    IF EXISTS (SELECT 1 FROM diary_reflektio_migration WHERE status LIKE 'fallback:%' AND proposed_html IS NULL) THEN
+    IF EXISTS (SELECT 1 FROM paivakirjamerkinta_reflektio_migration WHERE status LIKE 'fallback:%' AND proposed_html IS NULL) THEN
         RAISE EXCEPTION 'Rich-text migration of diary_reflektio_migration produced no HTML for a non-empty value';
     END IF;
 
@@ -361,7 +357,7 @@ BEGIN
     INTO unresolved
     FROM (
         SELECT status, count(*) AS entries, min(id) AS first_id
-        FROM diary_reflektio_migration
+        FROM paivakirjamerkinta_reflektio_migration
         WHERE status LIKE 'fallback:%'
         GROUP BY status
     ) AS fallback;
@@ -373,13 +369,13 @@ BEGIN
     INSERT INTO rich_text_migration_backup (table_name, column_name, row_id, status, original_value, migrated_value)
     SELECT 'paivakirjamerkinta', 'reflektio', entry.id, migration.status, entry.reflektio, migration.proposed_html
     FROM paivakirjamerkinta AS entry
-    JOIN diary_reflektio_migration AS migration ON migration.id = entry.id
+    JOIN paivakirjamerkinta_reflektio_migration AS migration ON migration.id = entry.id
     WHERE migration.status = 'ready' OR migration.status LIKE 'fallback:%'
     ON CONFLICT DO NOTHING;
 
     UPDATE paivakirjamerkinta AS entry
     SET reflektio = migration.proposed_html
-    FROM diary_reflektio_migration AS migration
+    FROM paivakirjamerkinta_reflektio_migration AS migration
     WHERE entry.id = migration.id AND (migration.status = 'ready' OR migration.status LIKE 'fallback:%');
 END;
 $migration$;

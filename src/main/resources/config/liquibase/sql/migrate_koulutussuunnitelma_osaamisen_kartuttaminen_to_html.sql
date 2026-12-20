@@ -11,7 +11,7 @@ BEGIN
     -- Block concurrent writes until validation and the conversion commit together.
     LOCK TABLE koulutussuunnitelma IN SHARE ROW EXCLUSIVE MODE;
 
-    CREATE TEMP TABLE koulutussuunnitelma_competence_migration ON COMMIT DROP AS
+    CREATE TEMP TABLE koulutussuunnitelma_osaamisen_kartuttaminen_migration ON COMMIT DROP AS
     WITH settings AS (
         SELECT '(</?([a-z][a-z0-9:-]*)([[:space:]][^<>]*)?/?>|<!--|<!doctype)' AS markup_pattern,
                U&'([\0001-\0008\000B\000C\000E-\001F\007F-\009F\200E\200F\2028-\202E\2060\2066-\2069\2756\27A2\FEFF\E000-\F8FF\+0F0000-\+0FFFFD\+100000-\+10FFFD])'
@@ -107,12 +107,12 @@ BEGIN
 
     -- Rows outside the reviewed rules get the generic conversion instead of stopping the release.
     -- It starts from the corrected text, so the reviewed repairs above are kept.
-    UPDATE koulutussuunnitelma_competence_migration AS migration
+    UPDATE koulutussuunnitelma_osaamisen_kartuttaminen_migration AS migration
     SET proposed_html = pg_temp.rich_text_plain_to_html(migration.fallback_text),
         status = 'fallback:' || migration.status
     WHERE status NOT IN ('ready', 'null', 'blank');
 
-    IF EXISTS (SELECT 1 FROM koulutussuunnitelma_competence_migration WHERE status LIKE 'fallback:%' AND proposed_html IS NULL) THEN
+    IF EXISTS (SELECT 1 FROM koulutussuunnitelma_osaamisen_kartuttaminen_migration WHERE status LIKE 'fallback:%' AND proposed_html IS NULL) THEN
         RAISE EXCEPTION 'Rich-text migration of koulutussuunnitelma_competence_migration produced no HTML for a non-empty value';
     END IF;
 
@@ -120,7 +120,7 @@ BEGIN
     INTO unresolved
     FROM (
         SELECT status, count(*) AS entries, min(id) AS first_id
-        FROM koulutussuunnitelma_competence_migration
+        FROM koulutussuunnitelma_osaamisen_kartuttaminen_migration
         WHERE status LIKE 'fallback:%'
         GROUP BY status
     ) AS fallback;
@@ -132,13 +132,13 @@ BEGIN
     INSERT INTO rich_text_migration_backup (table_name, column_name, row_id, status, original_value, migrated_value)
     SELECT 'koulutussuunnitelma', 'osaamisen_kartuttaminen', entry.id, migration.status, entry.osaamisen_kartuttaminen, migration.proposed_html
     FROM koulutussuunnitelma AS entry
-    JOIN koulutussuunnitelma_competence_migration AS migration ON migration.id = entry.id
+    JOIN koulutussuunnitelma_osaamisen_kartuttaminen_migration AS migration ON migration.id = entry.id
     WHERE migration.status = 'ready' OR migration.status LIKE 'fallback:%'
     ON CONFLICT DO NOTHING;
 
     UPDATE koulutussuunnitelma AS entry
     SET osaamisen_kartuttaminen = migration.proposed_html
-    FROM koulutussuunnitelma_competence_migration AS migration
+    FROM koulutussuunnitelma_osaamisen_kartuttaminen_migration AS migration
     WHERE entry.id = migration.id AND (migration.status = 'ready' OR migration.status LIKE 'fallback:%');
 END;
 $migration$;

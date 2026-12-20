@@ -180,13 +180,13 @@
         .text-muted {
             color: #808080
         }
-        .expired-credits-rich-text table {
+        .vanhentuneet-suoritukset-rich-text table {
             border-collapse: collapse;
             max-width: 100%;
         }
 
-        .expired-credits-rich-text th,
-        .expired-credits-rich-text td {
+        .vanhentuneet-suoritukset-rich-text th,
+        .vanhentuneet-suoritukset-rich-text td {
             border: 1px solid #dee2e6;
             padding: 0.25rem 0.5rem;
         }
@@ -316,7 +316,7 @@
     <div th:if="${tarkistus.valmistumispyynto.selvitysVanhentuneistaSuorituksista != null}">
         <h4 th:text="#{valmistumisenyhteenveto_yek.selvitysVanhentuneistaSuorituksista}"
             style="margin-top: 1rem"></h4>
-        <div class="expired-credits-rich-text" th:utext="${tarkistus.valmistumispyynto.selvitysVanhentuneistaSuorituksista}"></div>
+        <div class="vanhentuneet-suoritukset-rich-text" th:utext="${tarkistus.valmistumispyynto.selvitysVanhentuneistaSuorituksista}"></div>
     </div>
     <hr/>
     <h3 th:text="#{valmistumisenyhteenveto_yek.tarkistanut}"></h3>

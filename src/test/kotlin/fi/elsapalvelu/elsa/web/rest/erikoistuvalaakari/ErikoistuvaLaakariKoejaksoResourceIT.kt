@@ -397,9 +397,9 @@ class ErikoistuvaLaakariKoejaksoResourceIT : ResourceIntegrationTestBase() {
         val databaseSizeBeforeCreate = koejaksonValiarviointiRepository.findAll().size
 
         val koejaksonValiarviointiDTO = koejaksonValiarviointiMapper.toDto(koejaksonValiarviointi)
-        val strengths = "<p><strong>Vahvuudet</strong><br />Potilaan kohtaaminen</p>"
+        val vahvuudet = "<p><strong>Vahvuudet</strong><br />Potilaan kohtaaminen</p>"
         val developmentActions = "<p><strong>Suunnitelma</strong><br />Ohjattu työskentely</p>"
-        koejaksonValiarviointiDTO.vahvuudet = strengths + "<script>ignored</script>"
+        koejaksonValiarviointiDTO.vahvuudet = vahvuudet + "<script>ignored</script>"
         koejaksonValiarviointiDTO.kehittamistoimenpiteet = developmentActions + "<script>ignored</script>"
         val request = objectMapper.valueToTree<ObjectNode>(koejaksonValiarviointiDTO)
         request.putPOJO("lahikouluttaja", KayttajaHelper.valintalistanKentat(requireNotNull(koejaksonValiarviointi.lahikouluttaja)))
@@ -414,7 +414,7 @@ class ErikoistuvaLaakariKoejaksoResourceIT : ResourceIntegrationTestBase() {
         val valiarviointiList = koejaksonValiarviointiRepository.findAll()
         assertThat(valiarviointiList).hasSize(databaseSizeBeforeCreate + 1)
         val arviointi = valiarviointiList[valiarviointiList.size - 1]
-        assertThat(arviointi.vahvuudet).isEqualTo(strengths)
+        assertThat(arviointi.vahvuudet).isEqualTo(vahvuudet)
         assertThat(arviointi.kehittamistoimenpiteet).isEqualTo(developmentActions)
         assertThat(arviointi.opintooikeus?.erikoistuvaLaakari?.kayttaja?.getNimi()).isEqualTo(koejaksonValiarviointiDTO.erikoistuvanNimi)
         assertThat(arviointi.opintooikeus?.erikoisala?.nimi).isEqualTo(koejaksonValiarviointiDTO.erikoistuvanErikoisala)

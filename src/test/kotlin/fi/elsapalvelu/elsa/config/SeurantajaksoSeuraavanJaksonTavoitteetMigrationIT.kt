@@ -53,8 +53,8 @@ class SeurantajaksoSeuraavanJaksonTavoitteetMigrationIT {
 
         val expectedFirst = listOf("Goals", "1. Milestone", "") + expectedBullets
         val expectedSecond = listOf("Plan", "o Milestone", "", "Details") + expectedBullets
-        assertThat(goals(3579)).isEqualTo(expectedFirst.joinToString("<br />", "<p>", "</p>"))
-        assertThat(goals(3581)).isEqualTo(expectedSecond.joinToString("<br />", "<p>", "</p>"))
+        assertThat(seuraavanJaksonTavoitteet(3579)).isEqualTo(expectedFirst.joinToString("<br />", "<p>", "</p>"))
+        assertThat(seuraavanJaksonTavoitteet(3581)).isEqualTo(expectedSecond.joinToString("<br />", "<p>", "</p>"))
     }
 
     @Test
@@ -63,8 +63,8 @@ class SeurantajaksoSeuraavanJaksonTavoitteetMigrationIT {
         val second = listOf("Next steps", "Review\t\t1.1.2027", "Continue")
         migrateReviewedFixtures(mapOf(4974L to first.joinToString("\n"), 5768L to second.joinToString("\n")))
 
-        assertThat(goals(4974)).isEqualTo("<p>Goals<br /><br />Plan<br />Final item&nbsp;</p>")
-        assertThat(goals(5768)).isEqualTo("<p>Next steps<br />Review&nbsp;&nbsp;&nbsp; 1.1.2027<br />Continue</p>")
+        assertThat(seuraavanJaksonTavoitteet(4974)).isEqualTo("<p>Goals<br /><br />Plan<br />Final item&nbsp;</p>")
+        assertThat(seuraavanJaksonTavoitteet(5768)).isEqualTo("<p>Next steps<br />Review&nbsp;&nbsp;&nbsp; 1.1.2027<br />Continue</p>")
     }
 
     @Test
@@ -81,10 +81,10 @@ class SeurantajaksoSeuraavanJaksonTavoitteetMigrationIT {
         migrate()
         migrate()
 
-        assertThat(goals(1)).isEqualTo("<p>A\u00a0B &amp; C<br />- Next</p>")
-        assertThat(goals(2)).isNull()
-        assertThat(goals(3)).isEmpty()
-        assertThat(goals(4)).isEqualTo(whitespace)
+        assertThat(seuraavanJaksonTavoitteet(1)).isEqualTo("<p>A\u00a0B &amp; C<br />- Next</p>")
+        assertThat(seuraavanJaksonTavoitteet(2)).isNull()
+        assertThat(seuraavanJaksonTavoitteet(3)).isEmpty()
+        assertThat(seuraavanJaksonTavoitteet(4)).isEqualTo(whitespace)
         assertThat(jdbc.queryForObject("SELECT seuraavan_jakson_tavoitteet FROM seurantajakso_audit", String::class.java))
             .isEqualTo(original)
         assertThat(jdbc.queryForObject("SELECT lisahuomioita FROM seurantajakso WHERE id = 1", String::class.java))
@@ -106,9 +106,9 @@ class SeurantajaksoSeuraavanJaksonTavoitteetMigrationIT {
         migrate()
 
         assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_tabs" to 2, "fallback:review_unicode" to 2))
-        assertThat(goals(1)).isEqualTo(fixtures.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        assertThat(seuraavanJaksonTavoitteet(1)).isEqualTo(fixtures.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         fixtures.filterKeys { it != 1L }.forEach { (id, value) ->
-            assertThat(goals(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+            assertThat(seuraavanJaksonTavoitteet(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
         }
         assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(fixtures)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
@@ -137,6 +137,6 @@ class SeurantajaksoSeuraavanJaksonTavoitteetMigrationIT {
         jdbc.update("INSERT INTO seurantajakso (id, seuraavan_jakson_tavoitteet) VALUES (?, ?)", id, text)
     }
 
-    private fun goals(id: Long): String? =
+    private fun seuraavanJaksonTavoitteet(id: Long): String? =
         jdbc.queryForObject("SELECT seuraavan_jakson_tavoitteet FROM seurantajakso WHERE id = ?", String::class.java, id)
 }

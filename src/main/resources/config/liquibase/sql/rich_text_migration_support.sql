@@ -21,7 +21,7 @@ CREATE OR REPLACE FUNCTION pg_temp.rich_text_plain_to_html(source text) RETURNS 
     LANGUAGE sql IMMUTABLE AS
 $function$
     WITH normalized AS (
-        -- Tabs use the same 4-column stop as the reviewed indentation rules.
+        -- Four spaces per tab keep indentation. Column alignment is not guaranteed.
         SELECT replace(regexp_replace(source, U&'\000D\000A|[\000D\0085\2028\2029]', E'\n', 'g'), E'\t', '    ') AS text
     ), lines AS (
         SELECT ln.line, ln.line_no, count(*) OVER () AS line_count

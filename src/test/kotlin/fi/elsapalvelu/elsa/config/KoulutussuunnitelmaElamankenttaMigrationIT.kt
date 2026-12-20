@@ -51,12 +51,12 @@ class KoulutussuunnitelmaElamankenttaMigrationIT {
         migrate()
         migrate()
 
-        assertThat(lifeSituation(1)).isEqualTo(
+        assertThat(elamankentta(1)).isEqualTo(
             "<p>&nbsp;<br />A&nbsp; &amp; B &lt; 100 &gt; 2&nbsp;&nbsp;<br />&nbsp;&nbsp;indent<br />&nbsp;</p>"
         )
-        assertThat(lifeSituation(2)).isNull()
-        assertThat(lifeSituation(3)).isEmpty()
-        assertThat(lifeSituation(4)).isEqualTo(whitespace)
+        assertThat(elamankentta(2)).isNull()
+        assertThat(elamankentta(3)).isEmpty()
+        assertThat(elamankentta(4)).isEqualTo(whitespace)
         assertThat(jdbc.queryForObject("SELECT elamankentta FROM koulutussuunnitelma_audit WHERE id = 1", String::class.java))
             .isEqualTo(original)
         assertThat(jdbc.queryForObject("SELECT id FROM databasechangelog", String::class.java)).isEqualTo("20261213103500")
@@ -80,7 +80,7 @@ class KoulutussuunnitelmaElamankenttaMigrationIT {
 
         val table = "<table><tbody><tr><td>01/2020–03/2020</td><td>A &amp; B</td></tr>" +
             "<tr><td>4/2020–5/2020</td><td>C</td></tr><tr><td>6/2020–7/2020</td><td>D</td></tr></tbody></table>"
-        val html = lifeSituation(4578)
+        val html = elamankentta(4578)
         assertThat(html).isEqualTo(
             "<p>Intro</p>" + table + "<p>Fifth<br />Sixth<br />Seventh&nbsp;<br />Eighth" + "<br />".repeat(4) + "&nbsp;</p>"
         )
@@ -94,7 +94,7 @@ class KoulutussuunnitelmaElamankenttaMigrationIT {
 
         migrate()
 
-        assertThat(lifeSituation(10426)).isEqualTo("<p>- First<br />- Second<br />- Third</p>")
+        assertThat(elamankentta(10426)).isEqualTo("<p>- First<br />- Second<br />- Third</p>")
     }
 
     @Test
@@ -111,9 +111,9 @@ class KoulutussuunnitelmaElamankenttaMigrationIT {
         migrate()
 
         assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_tabs" to 2, "fallback:review_unicode" to 1))
-        assertThat(lifeSituation(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        assertThat(elamankentta(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         rows.filterKeys { it != 1L }.forEach { (id, value) ->
-            assertThat(lifeSituation(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+            assertThat(elamankentta(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
         }
         assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(rows)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
@@ -129,6 +129,6 @@ class KoulutussuunnitelmaElamankenttaMigrationIT {
         jdbc.update("INSERT INTO koulutussuunnitelma VALUES (?, ?)", id, text)
     }
 
-    private fun lifeSituation(id: Long): String? =
+    private fun elamankentta(id: Long): String? =
         jdbc.queryForObject("SELECT elamankentta FROM koulutussuunnitelma WHERE id = ?", String::class.java, id)
 }

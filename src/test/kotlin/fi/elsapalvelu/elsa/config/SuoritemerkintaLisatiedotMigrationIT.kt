@@ -57,16 +57,16 @@ class SuoritemerkintaLisatiedotMigrationIT {
         migrate()
         migrate()
 
-        assertThat(details(1)).isEqualTo(
+        assertThat(lisatiedot(1)).isEqualTo(
             "<p>&nbsp;<br />A&nbsp; &amp; B &lt; 100 &gt; 2&nbsp;&nbsp;<br />&nbsp;&nbsp;indent<br />&nbsp;</p>"
         )
-        assertThat(details(2)).isNull()
-        assertThat(details(3)).isEmpty()
-        assertThat(details(4)).isEqualTo(whitespace)
-        assertThat(details(5)).isEqualTo("<p>Text &lt;name@example.test&gt; &amp;amp;</p>")
-        assertThat(details(6)).isEqualTo("<p>- First<br />&nbsp;&nbsp;o Second<br /><br />&nbsp;&nbsp;&nbsp;&nbsp;Last</p>")
-        assertThat(details(7)).isEqualTo("<p>Before<br /><br />Next<br />&nbsp;<br />After</p>")
-        assertThat(details(8)).isEqualTo("<p>Before\u200Bafter</p>")
+        assertThat(lisatiedot(2)).isNull()
+        assertThat(lisatiedot(3)).isEmpty()
+        assertThat(lisatiedot(4)).isEqualTo(whitespace)
+        assertThat(lisatiedot(5)).isEqualTo("<p>Text &lt;name@example.test&gt; &amp;amp;</p>")
+        assertThat(lisatiedot(6)).isEqualTo("<p>- First<br />&nbsp;&nbsp;o Second<br /><br />&nbsp;&nbsp;&nbsp;&nbsp;Last</p>")
+        assertThat(lisatiedot(7)).isEqualTo("<p>Before<br /><br />Next<br />&nbsp;<br />After</p>")
+        assertThat(lisatiedot(8)).isEqualTo("<p>Before\u200Bafter</p>")
         assertThat(jdbc.queryForObject("SELECT lisatiedot FROM suoritemerkinta_audit WHERE id = 1", String::class.java))
             .isEqualTo(original)
         assertThat(jdbc.queryForObject("SELECT id FROM databasechangelog", String::class.java)).isEqualTo("20261212170000")
@@ -87,9 +87,9 @@ class SuoritemerkintaLisatiedotMigrationIT {
         migrate()
 
         assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_unicode" to 2, "fallback:review_tabs" to 2))
-        assertThat(details(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        assertThat(lisatiedot(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         rows.filterKeys { it != 1L }.forEach { (id, value) ->
-            assertThat(details(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+            assertThat(lisatiedot(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
         }
         assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(rows)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
@@ -102,8 +102,8 @@ class SuoritemerkintaLisatiedotMigrationIT {
 
         migrate()
 
-        assertThat(details(1)).isEqualTo("<p>A<br />&lt;kirjaimellinen&gt;</p>")
-        assertThat(details(2)).isEqualTo("<p>B<br />C&nbsp;&nbsp;&nbsp; D</p>")
+        assertThat(lisatiedot(1)).isEqualTo("<p>A<br />&lt;kirjaimellinen&gt;</p>")
+        assertThat(lisatiedot(2)).isEqualTo("<p>B<br />C&nbsp;&nbsp;&nbsp; D</p>")
         assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc))
             .isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_tabs" to 1))
     }
@@ -118,7 +118,7 @@ class SuoritemerkintaLisatiedotMigrationIT {
 
         jdbc.execute(withFixtureFingerprint(migrationSql(), 185806, table))
 
-        val html = details(185806)
+        val html = lisatiedot(185806)
         assertThat(html).isEqualTo(
             "<p>" + "Intro<br />".repeat(15) + "Intro</p><table><tbody>" +
                 "<tr><td>A</td><td>X</td></tr><tr><td>B</td><td>Y</td></tr><tr><td>C</td><td>Z</td></tr>" +
@@ -140,8 +140,8 @@ class SuoritemerkintaLisatiedotMigrationIT {
         val sql = withFixtureFingerprint(withFixtureFingerprint(migrationSql(), 8351, word), 12498, pair)
         jdbc.execute(sql)
 
-        assertThat(details(8351)).isEqualTo("<p>Before</p>")
-        assertThat(details(12498)).isEqualTo("<p>Title Value<br />&nbsp;</p>")
+        assertThat(lisatiedot(8351)).isEqualTo("<p>Before</p>")
+        assertThat(lisatiedot(12498)).isEqualTo("<p>Title Value<br />&nbsp;</p>")
     }
 
     private fun migrate() = SpringLiquibase().apply {
@@ -154,7 +154,7 @@ class SuoritemerkintaLisatiedotMigrationIT {
         jdbc.update("INSERT INTO suoritemerkinta VALUES (?, ?)", id, text)
     }
 
-    private fun details(id: Long): String? =
+    private fun lisatiedot(id: Long): String? =
         jdbc.queryForObject("SELECT lisatiedot FROM suoritemerkinta WHERE id = ?", String::class.java, id)
 
     private fun migrationSql() =

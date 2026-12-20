@@ -75,7 +75,7 @@ class PdfRealTemplateGenerationTest {
     fun `graduation summary renders the expired credits explanation`(template: String) {
         val html = "<p><strong>Työskentely &amp; suoritukset</strong><br />Perustelu &lt;10 vuotta</p>" +
             "<table><tbody><tr><td>Aiempi jakso</td><td>Kuusi kuukautta</td></tr></tbody></table>"
-        val context = PdfTemplateTestFixture("Valmistuminen", expiredCreditsExplanation = html).context(template)
+        val context = PdfTemplateTestFixture("Valmistuminen", selvitysVanhentuneistaSuorituksista = html).context(template)
         val output = ByteArrayOutputStream()
         service.luoPdf(template, context, output)
 
@@ -110,13 +110,13 @@ class PdfRealTemplateGenerationTest {
         val template = "pdf/erikoistujantiedot/seurantajakso.html"
         val html = "<p><strong>Oma arvio &amp; palaute</strong><br />Seuraava rivi</p>" +
             "<table><tbody><tr><td>Osaaminen</td><td>Ohjatusti</td></tr></tbody></table>"
-        val notes = "<p><em>Lisähuomio &amp; ehdotus</em><br /><br />Jatketaan :)</p>"
-        val goals = "<p><strong>Tavoitteet &amp; suunnitelma</strong><br />◦ Harjoittelu</p>"
+        val lisahuomioita = "<p><em>Lisähuomio &amp; ehdotus</em><br /><br />Jatketaan :)</p>"
+        val seuraavanJaksonTavoitteet = "<p><strong>Tavoitteet &amp; suunnitelma</strong><br />◦ Harjoittelu</p>"
         val context = PdfTemplateTestFixture("Seurantajakso").context(template).apply {
-            val followUp = getVariable("seurantajakso") as Map<*, *>
+            val seurantajakso = getVariable("seurantajakso") as Map<*, *>
             setVariable(
                 "seurantajakso",
-                followUp + mapOf("omaArviointi" to html, "lisahuomioita" to notes, "seuraavanJaksonTavoitteet" to goals)
+                seurantajakso + mapOf("omaArviointi" to html, "lisahuomioita" to lisahuomioita, "seuraavanJaksonTavoitteet" to seuraavanJaksonTavoitteet)
             )
         }
         val output = ByteArrayOutputStream()
@@ -129,7 +129,7 @@ class PdfRealTemplateGenerationTest {
             assertThat(extracted.lines().map(String::trim)).containsSubsequence("Tavoitteet & suunnitelma", "◦ Harjoittelu")
             assertThat(extracted).contains("Osaaminen", "Ohjatusti").doesNotContain("<strong>", "<table>", "&amp;")
         }
-        assertThat(engine.process(template, context)).contains(html, notes, goals)
+        assertThat(engine.process(template, context)).contains(html, lisahuomioita, seuraavanJaksonTavoitteet)
     }
 
     @Test
@@ -138,8 +138,8 @@ class PdfRealTemplateGenerationTest {
         val html = "<p><strong>Arvio &amp; palaute</strong><br />Seuraava tavoite :)</p>" +
             "<table><tbody><tr><td>Osaaminen</td><td>Ohjatusti</td></tr></tbody></table>"
         val context = PdfTemplateTestFixture("Seurantajakso").context(template).apply {
-            val followUp = getVariable("seurantajakso") as Map<*, *>
-            setVariable("seurantajakso", followUp + ("kouluttajanArvio" to html))
+            val seurantajakso = getVariable("seurantajakso") as Map<*, *>
+            setVariable("seurantajakso", seurantajakso + ("kouluttajanArvio" to html))
         }
         val output = ByteArrayOutputStream()
         service.luoPdf(template, context, output)
@@ -158,8 +158,8 @@ class PdfRealTemplateGenerationTest {
         val html = "<p><strong>Ohjattu\u00a0vastaanotto &amp; arviointi</strong><br />Seuraava rivi</p>" +
             "<table><tbody><tr><td>Osaaminen</td><td>Ohjatusti</td></tr></tbody></table>"
         val context = PdfTemplateTestFixture("Seurantajakso").context(template).apply {
-            val followUp = getVariable("seurantajakso") as Map<*, *>
-            setVariable("seurantajakso", followUp + ("erikoisalanTyoskentelyvalmiudet" to html))
+            val seurantajakso = getVariable("seurantajakso") as Map<*, *>
+            setVariable("seurantajakso", seurantajakso + ("erikoisalanTyoskentelyvalmiudet" to html))
         }
         val output = ByteArrayOutputStream()
         service.luoPdf(template, context, output)
@@ -178,8 +178,8 @@ class PdfRealTemplateGenerationTest {
         val template = "pdf/erikoistujantiedot/seurantajakso.html"
         val html = "<p><strong>Sovi seuranta &amp; arviointi</strong><br /><br />◦ Kirjaa tulos</p>"
         val context = PdfTemplateTestFixture("Seurantajakso").context(template).apply {
-            val followUp = getVariable("seurantajakso") as Map<*, *>
-            setVariable("seurantajakso", followUp + ("jatkotoimetJaRaportointi" to html))
+            val seurantajakso = getVariable("seurantajakso") as Map<*, *>
+            setVariable("seurantajakso", seurantajakso + ("jatkotoimetJaRaportointi" to html))
         }
         val output = ByteArrayOutputStream()
         service.luoPdf(template, context, output)
@@ -197,7 +197,7 @@ class PdfRealTemplateGenerationTest {
     fun `procedure PDF renders formatted additional details`() {
         val template = "pdf/erikoistujantiedot/suoritemerkinta.html"
         val html = "<p><strong>L&amp;T</strong><br />Lisätieto</p>"
-        val context = PdfTemplateTestFixture("Suoritemerkintä", procedureDetails = html).context(template)
+        val context = PdfTemplateTestFixture("Suoritemerkintä", lisatiedot = html).context(template)
         val output = ByteArrayOutputStream()
         service.luoPdf(template, context, output)
 
@@ -213,7 +213,7 @@ class PdfRealTemplateGenerationTest {
     fun `diary PDF renders formatted reflections`() {
         val template = "pdf/erikoistujantiedot/paivittaisetmerkinnat.html"
         val html = "<p><strong>Opitut asiat &amp; soveltaminen</strong><br />Seuraava rivi</p>"
-        val context = PdfTemplateTestFixture("Päiväkirja", diaryReflection = html).context(template)
+        val context = PdfTemplateTestFixture("Päiväkirja", paivakirjamerkinnanReflektio = html).context(template)
         val output = ByteArrayOutputStream()
         service.luoPdf(template, context, output)
 
@@ -228,14 +228,14 @@ class PdfRealTemplateGenerationTest {
     @Test
     fun `assessment PDF renders both narratives with breaks and table cells`() {
         val template = "pdf/erikoistujantiedot/arviointi.html"
-        val trainerHtml = "<p><strong>Arvio &amp; palaute</strong><br />Seuraava tavoite</p>" +
+        val sanallinenArviointiHtml = "<p><strong>Arvio &amp; palaute</strong><br />Seuraava tavoite</p>" +
             """<table><tbody><tr><td colspan="2">Arviointiperusteet</td></tr><tr><td>Osaaminen</td><td>3</td></tr></tbody></table>"""
-        val traineeHtml = "<p><em>Oma arvio &lt;tavoitteesta&gt;</em><br />Sovellan opittua</p>"
+        val sanallinenItsearviointiHtml = "<p><em>Oma arvio &lt;tavoitteesta&gt;</em><br />Sovellan opittua</p>"
         val context = PdfTemplateTestFixture("Arviointi").context(template).apply {
-            val assessment = getVariable("arviointi") as Map<*, *>
-            setVariable("arviointi", assessment + mapOf(
-                "sanallinenArviointi" to trainerHtml,
-                "sanallinenItsearviointi" to traineeHtml
+            val arviointi = getVariable("arviointi") as Map<*, *>
+            setVariable("arviointi", arviointi + mapOf(
+                "sanallinenArviointi" to sanallinenArviointiHtml,
+                "sanallinenItsearviointi" to sanallinenItsearviointiHtml
             ))
         }
         val output = ByteArrayOutputStream()
@@ -248,26 +248,26 @@ class PdfRealTemplateGenerationTest {
             )
             assertThat(extracted).contains("Osaaminen").doesNotContain("<strong>", "<table>", "<em>", "&amp;")
         }
-        assertThat(engine.process(template, context)).contains(trainerHtml, traineeHtml)
+        assertThat(engine.process(template, context)).contains(sanallinenArviointiHtml, sanallinenItsearviointiHtml)
     }
 
     @Test
     fun `training plan PDF renders the formatted sections`() {
         val template = "pdf/erikoistujantiedot/koulutussuunnitelma.html"
         val html = "<p><strong>Työ &amp;#39;123&amp;#39;</strong><br />Opinnot jatkuvat</p>"
-        val strengths = "<p><strong>Vahva kuuntelija</strong><br />Tieto-osaaminen</p>"
-        val futureVision = "<p><strong>♦ Tavoite</strong><br />→ Seuraava askel</p>"
-        val competenceDevelopment = "<p><strong>Osaamisen kehittäminen</strong><br />Harjoittelen palautetta</p>"
-        val lifeSituation = "<p>Vapaa-aika</p><table><tbody><tr><td>Viikonloppu</td><td>Retkeily</td></tr></tbody></table>" +
+        val vahvuudet = "<p><strong>Vahva kuuntelija</strong><br />Tieto-osaaminen</p>"
+        val tulevaisuudenVisiointi = "<p><strong>♦ Tavoite</strong><br />→ Seuraava askel</p>"
+        val osaamisenKartuttaminen = "<p><strong>Osaamisen kehittäminen</strong><br />Harjoittelen palautetta</p>"
+        val elamankentta = "<p>Vapaa-aika</p><table><tbody><tr><td>Viikonloppu</td><td>Retkeily</td></tr></tbody></table>" +
             "<p>Palautuminen</p>"
-        val motivationLetter = "<p><strong>Motivaatio</strong><br />Haluan oppia lisää</p>"
+        val motivaatiokirje = "<p><strong>Motivaatio</strong><br />Haluan oppia lisää</p>"
         val context = PdfTemplateTestFixture("Koulutussuunnitelma").context(template).apply {
             setVariable("opiskeluJaTyohistoriaHtml", html)
-            setVariable("vahvuudetHtml", strengths)
-            setVariable("tulevaisuudenVisiointiHtml", futureVision)
-            setVariable("osaamisenKartuttaminenHtml", competenceDevelopment)
-            setVariable("elamankenttaHtml", lifeSituation)
-            setVariable("motivaatiokirjeHtml", motivationLetter)
+            setVariable("vahvuudetHtml", vahvuudet)
+            setVariable("tulevaisuudenVisiointiHtml", tulevaisuudenVisiointi)
+            setVariable("osaamisenKartuttaminenHtml", osaamisenKartuttaminen)
+            setVariable("elamankenttaHtml", elamankentta)
+            setVariable("motivaatiokirjeHtml", motivaatiokirje)
         }
         val output = ByteArrayOutputStream()
         service.luoPdf(template, context, output)
@@ -285,7 +285,7 @@ class PdfRealTemplateGenerationTest {
             assertThat(extracted).doesNotContain("<strong>", "&amp;#39;")
         }
         assertThat(engine.process(template, context))
-            .contains(html, strengths, futureVision, competenceDevelopment, lifeSituation, motivationLetter)
+            .contains(html, vahvuudet, tulevaisuudenVisiointi, osaamisenKartuttaminen, elamankentta, motivaatiokirje)
     }
 
     @Test

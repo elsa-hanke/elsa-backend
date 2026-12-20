@@ -47,7 +47,7 @@ class ValmistumispyyntoVanhentuneetSuorituksetMigrationIT {
 
         val indent = "&nbsp;".repeat(8)
         val expected = opening + listOf("${indent}First paragraph", "", "${indent}Second paragraph", "Next line")
-        assertThat(explanation(649)).isEqualTo(expected.joinToString("<br />", "<p>", "</p>"))
+        assertThat(selvitysVanhentuneistaSuorituksista(649)).isEqualTo(expected.joinToString("<br />", "<p>", "</p>"))
     }
 
     @Test
@@ -57,7 +57,7 @@ class ValmistumispyyntoVanhentuneetSuorituksetMigrationIT {
         migrateReviewedFixture(3196, original.joinToString("\n"))
 
         val expected = opening + listOf("", "Next paragraph")
-        assertThat(explanation(3196)).isEqualTo(expected.joinToString("<br />", "<p>", "</p>"))
+        assertThat(selvitysVanhentuneistaSuorituksista(3196)).isEqualTo(expected.joinToString("<br />", "<p>", "</p>"))
     }
 
     @Test
@@ -74,10 +74,10 @@ class ValmistumispyyntoVanhentuneetSuorituksetMigrationIT {
         migrate()
         migrate()
 
-        assertThat(explanation(1)).isEqualTo("<p>A\u00A0B\u202FC &amp; D<br />• Next</p>")
-        assertThat(explanation(2)).isNull()
-        assertThat(explanation(3)).isEmpty()
-        assertThat(explanation(4)).isEqualTo(whitespace)
+        assertThat(selvitysVanhentuneistaSuorituksista(1)).isEqualTo("<p>A\u00A0B\u202FC &amp; D<br />• Next</p>")
+        assertThat(selvitysVanhentuneistaSuorituksista(2)).isNull()
+        assertThat(selvitysVanhentuneistaSuorituksista(3)).isEmpty()
+        assertThat(selvitysVanhentuneistaSuorituksista(4)).isEqualTo(whitespace)
         assertThat(jdbc.queryForObject("SELECT selvitys_vanhentuneista_suorituksista FROM valmistumispyynto_audit", String::class.java))
             .isEqualTo(original)
         assertThat(
@@ -98,9 +98,9 @@ class ValmistumispyyntoVanhentuneetSuorituksetMigrationIT {
         migrate()
 
         assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_tabs" to 1, "fallback:review_unicode" to 1))
-        assertThat(explanation(1)).isEqualTo(fixtures.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        assertThat(selvitysVanhentuneistaSuorituksista(1)).isEqualTo(fixtures.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         fixtures.filterKeys { it != 1L }.forEach { (id, value) ->
-            assertThat(explanation(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+            assertThat(selvitysVanhentuneistaSuorituksista(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
         }
         assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(fixtures)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
@@ -127,6 +127,6 @@ class ValmistumispyyntoVanhentuneetSuorituksetMigrationIT {
         jdbc.update("INSERT INTO valmistumispyynto (id, selvitys_vanhentuneista_suorituksista) VALUES (?, ?)", id, text)
     }
 
-    private fun explanation(id: Long): String? =
+    private fun selvitysVanhentuneistaSuorituksista(id: Long): String? =
         jdbc.queryForObject("SELECT selvitys_vanhentuneista_suorituksista FROM valmistumispyynto WHERE id = ?", String::class.java, id)
 }

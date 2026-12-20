@@ -15,7 +15,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource
 import org.testcontainers.postgresql.PostgreSQLContainer
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-class DiaryReflectionMigrationIT {
+class PaivakirjamerkintaReflektioMigrationIT {
     private val database = PostgreSQLContainer("postgres:16.9")
     private lateinit var schema: String
     private lateinit var dataSource: DriverManagerDataSource
@@ -39,17 +39,17 @@ class DiaryReflectionMigrationIT {
     }
 
     @Test
-    fun `changeset converts legacy text once and preserves pilot blank and audit values`() {
+    fun `changeset converts legacy text once and preserves blank and audit values`() {
         val original = listOf("First", "", "A & B < 100 > 2").joinToString("\r\n") + "\r  indented\n"
         val html = "<p>First<br /><br />A &amp; B &lt; 100 &gt; 2<br />&nbsp;&nbsp;indented<br />&nbsp;</p>"
         val whitespace = " \t\r\n\u00a0"
-        val pilot = "<p><strong>Existing HTML</strong></p>"
+        val literalMarkup = "<p>Example</p>"
         val arrowsAndBullets = "\uF0A7\titem\n".repeat(16) + "before \uF0E0 after\n".repeat(7)
         insert(1, original)
         insert(2, null)
         insert(3, "")
         insert(4, whitespace)
-        insert(6212, pilot)
+        insert(6212, literalMarkup)
         insert(62128, "First\n\u2028Second")
         insert(47189, "Text <infektoitunut parodontium\n--> continues")
         insert(31499, arrowsAndBullets)
@@ -58,14 +58,15 @@ class DiaryReflectionMigrationIT {
         migrate()
         migrate()
 
-        assertThat(reflection(1)).isEqualTo(html)
-        assertThat(reflection(2)).isNull()
-        assertThat(reflection(3)).isEmpty()
-        assertThat(reflection(4)).isEqualTo(whitespace)
-        assertThat(reflection(6212)).isEqualTo(pilot)
-        assertThat(reflection(62128)).isEqualTo("<p>First<br /><br />Second</p>")
-        assertThat(reflection(47189)).isEqualTo("<p>Text &lt;infektoitunut parodontium<br />--&gt; continues</p>")
-        assertThat(reflection(31499)).isEqualTo(
+        assertThat(reflektio(1)).isEqualTo(html)
+        assertThat(reflektio(2)).isNull()
+        assertThat(reflektio(3)).isEmpty()
+        assertThat(reflektio(4)).isEqualTo(whitespace)
+        assertThat(reflektio(6212)).isEqualTo("<p>&lt;p&gt;Example&lt;/p&gt;</p>")
+        assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).containsEntry(6212L, literalMarkup)
+        assertThat(reflektio(62128)).isEqualTo("<p>First<br /><br />Second</p>")
+        assertThat(reflektio(47189)).isEqualTo("<p>Text &lt;infektoitunut parodontium<br />--&gt; continues</p>")
+        assertThat(reflektio(31499)).isEqualTo(
             "<p>" + "◦ item<br />".repeat(16) + "before -&gt; after<br />".repeat(7) + "&nbsp;</p>"
         )
         assertThat(jdbc.queryForObject("SELECT reflektio FROM paivakirjamerkinta_audit WHERE id=1", String::class.java))
@@ -86,9 +87,9 @@ class DiaryReflectionMigrationIT {
         migrate()
 
         assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_unicode" to 1, "fallback:review_tabs" to 1))
-        assertThat(reflection(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        assertThat(reflektio(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         rows.filterKeys { it != 1L }.forEach { (id, value) ->
-            assertThat(reflection(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+            assertThat(reflektio(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
         }
         assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(rows)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
@@ -107,8 +108,8 @@ class DiaryReflectionMigrationIT {
         val sql = withFixtureFingerprint(withFixtureFingerprint(migrationSql(), 22977, grid), 2799, space)
         jdbc.execute(sql)
 
-        assertThat(reflection(2799)).isEqualTo("<p>A&nbsp;&nbsp; B<br />C&nbsp;&nbsp; &nbsp;&nbsp;&nbsp; D</p>")
-        val migrated = reflection(22977)
+        assertThat(reflektio(2799)).isEqualTo("<p>A&nbsp;&nbsp; B<br />C&nbsp;&nbsp; &nbsp;&nbsp;&nbsp; D</p>")
+        val migrated = reflektio(22977)
         assertThat(migrated).startsWith("<p>First<br />&nbsp;</p><table><tbody><tr><td>Head A</td><td>Head B</td></tr>")
             .contains("<tr><td>09:00</td><td>A &amp; B</td></tr>", "<tr><td colspan=\"2\">Continues &lt; here</td></tr>")
             .endsWith("</tbody></table><p>Last</p>")
@@ -118,7 +119,7 @@ class DiaryReflectionMigrationIT {
     }
 
     private fun migrate() = SpringLiquibase().apply {
-        dataSource = this@DiaryReflectionMigrationIT.dataSource
+        dataSource = this@PaivakirjamerkintaReflektioMigrationIT.dataSource
         changeLog = "classpath:/config/liquibase/rich-text/20261212090000_migrate_paivakirjamerkinta_reflektio_to_html.xml"
         defaultSchema = schema
     }.afterPropertiesSet()
@@ -127,7 +128,7 @@ class DiaryReflectionMigrationIT {
         jdbc.update("INSERT INTO paivakirjamerkinta VALUES (?, ?)", id, text)
     }
 
-    private fun reflection(id: Long): String? =
+    private fun reflektio(id: Long): String? =
         jdbc.queryForObject("SELECT reflektio FROM paivakirjamerkinta WHERE id=?", String::class.java, id)
 
     private fun migrationSql() = RichTextMigrationTestSupport.sqlWithSupport("config/liquibase/sql/migrate_paivakirjamerkinta_reflektio_to_html.sql")

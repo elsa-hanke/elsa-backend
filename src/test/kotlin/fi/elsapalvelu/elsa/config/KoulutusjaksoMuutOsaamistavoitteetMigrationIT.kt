@@ -47,8 +47,8 @@ class KoulutusjaksoMuutOsaamistavoitteetMigrationIT {
         insert(3, "")
         insert(4, whitespace)
         insert(5, "a<b &amp;")
-        val listGoals = listOf("1.)|First", "  o|Second", "", "|Last| ").joinToString("\n").replace('|', '\t')
-        insert(6, listGoals)
+        val tavoitelista = listOf("1.)|First", "  o|Second", "", "|Last| ").joinToString("\n").replace('|', '\t')
+        insert(6, tavoitelista)
         insert(7, listOf("\uF0A7\tBullet", "\uF0B7 Bullet").joinToString("\n"))
         insert(8, "A\u00a0B\u202fC")
         jdbc.update("INSERT INTO koulutusjakso_aud VALUES (?, ?)", 1, original)
@@ -56,16 +56,16 @@ class KoulutusjaksoMuutOsaamistavoitteetMigrationIT {
         migrate()
         migrate()
 
-        assertThat(goals(1)).isEqualTo(
+        assertThat(muutOsaamistavoitteet(1)).isEqualTo(
             "<p>&nbsp;<br />A&nbsp; &amp; B &lt; 100 &gt; 2&nbsp;&nbsp;<br />&nbsp;&nbsp;indent<br />&nbsp;</p>"
         )
-        assertThat(goals(2)).isNull()
-        assertThat(goals(3)).isEmpty()
-        assertThat(goals(4)).isEqualTo(whitespace)
-        assertThat(goals(5)).isEqualTo("<p>a&lt;b &amp;amp;</p>")
-        assertThat(goals(6)).isEqualTo("<p>1.) First<br />&nbsp;&nbsp;o Second<br /><br />&nbsp;&nbsp;&nbsp;&nbsp;Last</p>")
-        assertThat(goals(7)).isEqualTo("<p>◦ Bullet<br />• Bullet</p>")
-        assertThat(goals(8)).isEqualTo("<p>A\u00a0B\u202fC</p>")
+        assertThat(muutOsaamistavoitteet(2)).isNull()
+        assertThat(muutOsaamistavoitteet(3)).isEmpty()
+        assertThat(muutOsaamistavoitteet(4)).isEqualTo(whitespace)
+        assertThat(muutOsaamistavoitteet(5)).isEqualTo("<p>a&lt;b &amp;amp;</p>")
+        assertThat(muutOsaamistavoitteet(6)).isEqualTo("<p>1.) First<br />&nbsp;&nbsp;o Second<br /><br />&nbsp;&nbsp;&nbsp;&nbsp;Last</p>")
+        assertThat(muutOsaamistavoitteet(7)).isEqualTo("<p>◦ Bullet<br />• Bullet</p>")
+        assertThat(muutOsaamistavoitteet(8)).isEqualTo("<p>A\u00a0B\u202fC</p>")
         assertThat(jdbc.queryForObject("SELECT muut_osaamistavoitteet FROM koulutusjakso_aud WHERE id = 1", String::class.java))
             .isEqualTo(original)
         assertThat(jdbc.queryForObject("SELECT id FROM databasechangelog", String::class.java)).isEqualTo("20261212163000")
@@ -85,9 +85,9 @@ class KoulutusjaksoMuutOsaamistavoitteetMigrationIT {
         migrate()
 
         assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_unicode" to 2, "fallback:review_tabs" to 1))
-        assertThat(goals(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        assertThat(muutOsaamistavoitteet(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         rows.filterKeys { it != 1L }.forEach { (id, value) ->
-            assertThat(goals(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+            assertThat(muutOsaamistavoitteet(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
         }
         assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(rows)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
@@ -105,7 +105,7 @@ class KoulutusjaksoMuutOsaamistavoitteetMigrationIT {
 
         jdbc.execute(withFixtureFingerprint(migrationSql(), 8758, table))
 
-        val html = goals(8758)
+        val html = muutOsaamistavoitteet(8758)
         assertThat(html).isEqualTo(
             "<p>A<br /><br />B<br />C<br />D<br />&nbsp;</p><table><tbody>" +
                 "<tr><td>Label</td><td>Head A</td><td>Head B</td></tr>" +
@@ -129,8 +129,8 @@ class KoulutusjaksoMuutOsaamistavoitteetMigrationIT {
         val sql = withFixtureFingerprint(withFixtureFingerprint(migrationSql(), 6641, arrow), 8480, square)
         jdbc.execute(sql)
 
-        assertThat(goals(6641)).isEqualTo("<p>Before -&gt; after</p>")
-        assertThat(goals(8480)).isEqualTo("<p>□ First<br />&nbsp;&nbsp;□ Second</p>")
+        assertThat(muutOsaamistavoitteet(6641)).isEqualTo("<p>Before -&gt; after</p>")
+        assertThat(muutOsaamistavoitteet(8480)).isEqualTo("<p>□ First<br />&nbsp;&nbsp;□ Second</p>")
     }
 
     private fun migrate() = SpringLiquibase().apply {
@@ -143,7 +143,7 @@ class KoulutusjaksoMuutOsaamistavoitteetMigrationIT {
         jdbc.update("INSERT INTO koulutusjakso VALUES (?, ?)", id, text)
     }
 
-    private fun goals(id: Long): String? =
+    private fun muutOsaamistavoitteet(id: Long): String? =
         jdbc.queryForObject("SELECT muut_osaamistavoitteet FROM koulutusjakso WHERE id = ?", String::class.java, id)
 
     private fun migrationSql() =

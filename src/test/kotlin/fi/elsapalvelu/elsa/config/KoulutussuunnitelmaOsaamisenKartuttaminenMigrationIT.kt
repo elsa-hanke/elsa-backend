@@ -54,13 +54,13 @@ class KoulutussuunnitelmaOsaamisenKartuttaminenMigrationIT {
         migrate()
         migrate()
 
-        assertThat(competenceDevelopment(1)).isEqualTo(
+        assertThat(osaamisenKartuttaminen(1)).isEqualTo(
             "<p>&nbsp;<br />A&nbsp; &amp; B &lt; 100 &gt; 2&nbsp;&nbsp;<br />&nbsp;&nbsp;indent<br />&nbsp;</p>"
         )
-        assertThat(competenceDevelopment(2)).isNull()
-        assertThat(competenceDevelopment(3)).isEmpty()
-        assertThat(competenceDevelopment(4)).isEqualTo(whitespace)
-        assertThat(competenceDevelopment(5)).isEqualTo(
+        assertThat(osaamisenKartuttaminen(2)).isNull()
+        assertThat(osaamisenKartuttaminen(3)).isEmpty()
+        assertThat(osaamisenKartuttaminen(4)).isEqualTo(whitespace)
+        assertThat(osaamisenKartuttaminen(5)).isEqualTo(
             "<p>- First<br />&nbsp;&nbsp;o Second<br />3.) Third<br />• Fourth</p>"
         )
         assertThat(
@@ -78,7 +78,7 @@ class KoulutussuunnitelmaOsaamisenKartuttaminenMigrationIT {
 
         val expectedLines = lines.map { it.replace("|", "&nbsp;".repeat(4)) }
         val expected = expectedLines.joinToString("<br />", "<p>", "</p>")
-        val html = competenceDevelopment(6477)
+        val html = osaamisenKartuttaminen(6477)
         assertThat(html).isEqualTo(expected)
         assertThat(HtmlUtils.htmlUnescape(RichTextHtmlSanitizer.sanitize(html).orEmpty()))
             .isEqualTo(HtmlUtils.htmlUnescape(expected))
@@ -95,7 +95,7 @@ class KoulutussuunnitelmaOsaamisenKartuttaminenMigrationIT {
         migrate()
 
         val expected = lines.joinToString("<br />", "<p>", "</p>")
-        val html = competenceDevelopment(2508)
+        val html = osaamisenKartuttaminen(2508)
         assertThat(html).isEqualTo(expected)
         assertThat(HtmlUtils.htmlUnescape(RichTextHtmlSanitizer.sanitize(html).orEmpty())).isEqualTo(expected)
     }
@@ -115,9 +115,9 @@ class KoulutussuunnitelmaOsaamisenKartuttaminenMigrationIT {
         migrate()
 
         assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_tabs" to 3, "fallback:review_unicode" to 1))
-        assertThat(competenceDevelopment(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        assertThat(osaamisenKartuttaminen(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         rows.filterKeys { it != 1L }.forEach { (id, value) ->
-            assertThat(competenceDevelopment(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+            assertThat(osaamisenKartuttaminen(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
         }
         assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(rows)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
@@ -133,6 +133,6 @@ class KoulutussuunnitelmaOsaamisenKartuttaminenMigrationIT {
         jdbc.update("INSERT INTO koulutussuunnitelma VALUES (?, ?)", id, text)
     }
 
-    private fun competenceDevelopment(id: Long): String? =
+    private fun osaamisenKartuttaminen(id: Long): String? =
         jdbc.queryForObject("SELECT osaamisen_kartuttaminen FROM koulutussuunnitelma WHERE id = ?", String::class.java, id)
 }

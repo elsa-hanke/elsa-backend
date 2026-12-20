@@ -113,9 +113,9 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
         val seurantajaksoDTO = seurantajaksoMapper.toDto(seurantajakso)
         val html = "<p><strong>Arvio &amp; palaute</strong><br />Seuraava rivi</p>"
         seurantajaksoDTO.omaArviointi = html + "<script>ignored</script>"
-        val notes = "<p><em>Lisähuomio &amp; ehdotus</em><br />Seuraava rivi :)</p>"
-        seurantajaksoDTO.lisahuomioita = notes + "<script>ignored</script>"
-        seurantajaksoDTO.seuraavanJaksonTavoitteet = GOALS_HTML + "<script>ignored</script>"
+        val lisahuomioita = "<p><em>Lisähuomio &amp; ehdotus</em><br />Seuraava rivi :)</p>"
+        seurantajaksoDTO.lisahuomioita = lisahuomioita + "<script>ignored</script>"
+        seurantajaksoDTO.seuraavanJaksonTavoitteet = SEURAAVAN_JAKSON_TAVOITTEET_HTML + "<script>ignored</script>"
         seurantajaksoDTO.hyvaksytty = null
         val request = objectMapper.valueToTree<ObjectNode>(seurantajaksoDTO)
         request.putPOJO("kouluttaja", KayttajaHelper.valintalistanKentat(kouluttaja))
@@ -135,8 +135,8 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
         assertThat(testSeurantajakso.opintooikeus).isEqualTo(erikoistuvaLaakari.getOpintooikeusKaytossa())
         assertThat(testSeurantajakso.kouluttaja).isEqualTo(kouluttaja)
         assertThat(testSeurantajakso.omaArviointi).isEqualTo(html)
-        assertThat(testSeurantajakso.lisahuomioita).isEqualTo(notes)
-        assertThat(testSeurantajakso.seuraavanJaksonTavoitteet).isEqualTo(GOALS_HTML)
+        assertThat(testSeurantajakso.lisahuomioita).isEqualTo(lisahuomioita)
+        assertThat(testSeurantajakso.seuraavanJaksonTavoitteet).isEqualTo(SEURAAVAN_JAKSON_TAVOITTEET_HTML)
 
         val newArviointi = suoritusarviointiRepository.findById(suoritusarviointi.id!!)
         assertThat(newArviointi.get().lukittu).isTrue
@@ -343,9 +343,9 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
         initTest()
         val html = "<p><strong>Arvio &amp; palaute</strong><br />Seuraava rivi</p>"
         seurantajakso.omaArviointi = html + "<script>ignored</script>"
-        val notes = "<p><em>Lisähuomio &amp; ehdotus</em><br />Seuraava rivi :)</p>"
-        seurantajakso.lisahuomioita = notes + "<script>ignored</script>"
-        seurantajakso.seuraavanJaksonTavoitteet = GOALS_HTML + "<script>ignored</script>"
+        val lisahuomioita = "<p><em>Lisähuomio &amp; ehdotus</em><br />Seuraava rivi :)</p>"
+        seurantajakso.lisahuomioita = lisahuomioita + "<script>ignored</script>"
+        seurantajakso.seuraavanJaksonTavoitteet = SEURAAVAN_JAKSON_TAVOITTEET_HTML + "<script>ignored</script>"
         seurantajaksoRepository.saveAndFlush(seurantajakso)
 
         val id = seurantajakso.id
@@ -358,8 +358,8 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
             .andExpect(jsonPath("$.alkamispaiva").value(DEFAULT_ALKAMISPAIVA.toString()))
             .andExpect(jsonPath("$.paattymispaiva").value(DEFAULT_PAATTYMISPAIVA.toString()))
             .andExpect(jsonPath("$.omaArviointi").value(html))
-            .andExpect(jsonPath("$.lisahuomioita").value(notes))
-            .andExpect(jsonPath("$.seuraavanJaksonTavoitteet").value(GOALS_HTML))
+            .andExpect(jsonPath("$.lisahuomioita").value(lisahuomioita))
+            .andExpect(jsonPath("$.seuraavanJaksonTavoitteet").value(SEURAAVAN_JAKSON_TAVOITTEET_HTML))
     }
 
     @Test
@@ -384,11 +384,11 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
         updatedSeurantajakso.seurantakeskustelunYhteisetMerkinnat = UPDATED_YHTEISET_MERKINNAT
         updatedSeurantajakso.seuraavanKeskustelunAjankohta = UPDATED_SEURAAVA_AJANKOHTA
         val html = "<p><strong>Arvio &amp; palaute</strong><br />Seuraava rivi</p>"
-        val notes = "<p><em>Lisähuomio &amp; ehdotus</em><br />Seuraava rivi :)</p>"
+        val lisahuomioita = "<p><em>Lisähuomio &amp; ehdotus</em><br />Seuraava rivi :)</p>"
         val seurantajaksoDTO = seurantajaksoMapper.toDto(updatedSeurantajakso).apply {
             omaArviointi = html + "<script>ignored</script>"
-            lisahuomioita = notes + "<script>ignored</script>"
-            seuraavanJaksonTavoitteet = GOALS_HTML.replace("<p>", "<p onclick=\"ignored()\">")
+            this.lisahuomioita = lisahuomioita + "<script>ignored</script>"
+            seuraavanJaksonTavoitteet = SEURAAVAN_JAKSON_TAVOITTEET_HTML.replace("<p>", "<p onclick=\"ignored()\">")
         }
 
         restSeurantajaksoMockMvc.perform(
@@ -410,8 +410,8 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
         assertThat(testSeurantajakso.alkamispaiva).isEqualTo(DEFAULT_ALKAMISPAIVA)
         assertThat(testSeurantajakso.paattymispaiva).isEqualTo(DEFAULT_PAATTYMISPAIVA)
         assertThat(testSeurantajakso.omaArviointi).isEqualTo(html)
-        assertThat(testSeurantajakso.lisahuomioita).isEqualTo(notes)
-        assertThat(testSeurantajakso.seuraavanJaksonTavoitteet).isEqualTo(GOALS_HTML)
+        assertThat(testSeurantajakso.lisahuomioita).isEqualTo(lisahuomioita)
+        assertThat(testSeurantajakso.seuraavanJaksonTavoitteet).isEqualTo(SEURAAVAN_JAKSON_TAVOITTEET_HTML)
     }
 
     @Test
@@ -613,7 +613,7 @@ class ErikoistuvaLaakariSeurantakeskustelutResourceIT {
         private const val UPDATED_LISAHUOMIOITA = "BBBBBBBBBB"
 
         private const val DEFAULT_TAVOITTEET = "AAAAAAAAAA"
-        private const val GOALS_HTML = "<p><strong>Ohjaus &amp; palaute</strong><br />◦ Harjoittelu</p>"
+        private const val SEURAAVAN_JAKSON_TAVOITTEET_HTML = "<p><strong>Ohjaus &amp; palaute</strong><br />◦ Harjoittelu</p>"
         private const val UPDATED_TAVOITTEET = "BBBBBBBBBB"
 
         private const val UPDATED_YHTEISET_MERKINNAT = "AAAAAAAAAA"

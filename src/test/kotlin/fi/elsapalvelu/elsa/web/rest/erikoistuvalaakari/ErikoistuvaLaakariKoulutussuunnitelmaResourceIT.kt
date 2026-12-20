@@ -78,12 +78,12 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
     fun getKoulutussuunnitelma() {
         initTest()
 
-        koulutussuunnitelma.opiskeluJaTyohistoria = UNSANITIZED_WORK_HISTORY
-        koulutussuunnitelma.vahvuudet = UNSANITIZED_STRENGTHS
-        koulutussuunnitelma.tulevaisuudenVisiointi = UNSANITIZED_FUTURE_VISION
-        koulutussuunnitelma.osaamisenKartuttaminen = UNSANITIZED_COMPETENCE_DEVELOPMENT
-        koulutussuunnitelma.elamankentta = UNSANITIZED_LIFE_SITUATION
-        koulutussuunnitelma.motivaatiokirje = UNSANITIZED_MOTIVATION_LETTER
+        koulutussuunnitelma.opiskeluJaTyohistoria = UNSANITIZED_OPISKELU_JA_TYOHISTORIA
+        koulutussuunnitelma.vahvuudet = UNSANITIZED_VAHVUUDET
+        koulutussuunnitelma.tulevaisuudenVisiointi = UNSANITIZED_TULEVAISUUDEN_VISIOINTI
+        koulutussuunnitelma.osaamisenKartuttaminen = UNSANITIZED_OSAAMISEN_KARTUTTAMINEN
+        koulutussuunnitelma.elamankentta = UNSANITIZED_ELAMANKENTTA
+        koulutussuunnitelma.motivaatiokirje = UNSANITIZED_MOTIVAATIOKIRJE
         koulutussuunnitelmaRepository.saveAndFlush(koulutussuunnitelma)
 
         val id = koulutussuunnitelma.id
@@ -255,17 +255,17 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
                 .file(MockMultipartFile("koulutussuunnitelmaFile", "koulutussuunnitelma.pdf", "application/pdf", DEFAULT_FILE))
                 .file(MockMultipartFile("motivaatiokirjeFile", "motivaatiokirje.pdf", "application/pdf", DEFAULT_FILE))
                 .param("id", koulutussuunnitelma.id.toString())
-                .param("motivaatiokirje", UNSANITIZED_MOTIVATION_LETTER)
+                .param("motivaatiokirje", UNSANITIZED_MOTIVAATIOKIRJE)
                 .param("motivaatiokirjeYksityinen", if (UPDATED_MOTIVAATIOKIRJE_YKSITYINEN) "true" else "false")
-                .param("opiskeluJaTyohistoria", UNSANITIZED_WORK_HISTORY)
+                .param("opiskeluJaTyohistoria", UNSANITIZED_OPISKELU_JA_TYOHISTORIA)
                 .param("opiskeluJaTyohistoriaYksityinen", UPDATED_OPISKELU_JA_TYOHISTORIA_YKSITYINEN.toString())
-                .param("vahvuudet", UNSANITIZED_STRENGTHS)
+                .param("vahvuudet", UNSANITIZED_VAHVUUDET)
                 .param("vahvuudetYksityinen", UPDATED_VAHVUUDET_YKSITYINEN.toString())
-                .param("tulevaisuudenVisiointi", UNSANITIZED_FUTURE_VISION)
+                .param("tulevaisuudenVisiointi", UNSANITIZED_TULEVAISUUDEN_VISIOINTI)
                 .param("tulevaisuudenVisiointiYksityinen", UPDATED_TULEVAISUUDEN_VISIOINTI_YKSITYINEN.toString())
-                .param("osaamisenKartuttaminen", UNSANITIZED_COMPETENCE_DEVELOPMENT)
+                .param("osaamisenKartuttaminen", UNSANITIZED_OSAAMISEN_KARTUTTAMINEN)
                 .param("osaamisenKartuttaminenYksityinen", UPDATED_OSAAMISEN_KARTUTTAMINEN_YKSITYINEN.toString())
-                .param("elamankentta", UNSANITIZED_LIFE_SITUATION)
+                .param("elamankentta", UNSANITIZED_ELAMANKENTTA)
                 .param("elamankenttaYksityinen", UPDATED_ELAMANKENTTA_YKSITYINEN.toString())
                 .param("koulutussuunnitelmaAsiakirjaUpdated", true.toString())
                 .param("motivaatiokirjeAsiakirjaUpdated", true.toString())
@@ -327,22 +327,22 @@ class ErikoistuvaLaakariKoulutussuunnitelmaResourceIT {
 
     companion object {
         private const val RICH_WORK_HISTORY = "<p><strong>Työ</strong><br />Opinnot &amp;#39;</p>"
-        private const val UNSANITIZED_WORK_HISTORY =
+        private const val UNSANITIZED_OPISKELU_JA_TYOHISTORIA =
             """<p style="color:red"><strong>Työ</strong><br />Opinnot &amp;#39;</p><img alt="Poistetaan">"""
         private const val RICH_STRENGTHS = "<p><strong>Vahva kuuntelija</strong><br />Tieto-osaaminen</p>"
-        private const val UNSANITIZED_STRENGTHS =
+        private const val UNSANITIZED_VAHVUUDET =
             """<p style="color:red"><strong>Vahva kuuntelija</strong><br />Tieto-osaaminen</p><img alt="Poistetaan">"""
         private const val RICH_FUTURE_VISION = "<p><strong>♦ Tavoite</strong><br />→ Seuraava askel</p>"
-        private const val UNSANITIZED_FUTURE_VISION =
+        private const val UNSANITIZED_TULEVAISUUDEN_VISIOINTI =
             """<p style="color:red"><strong>♦ Tavoite</strong><br />→ Seuraava askel</p><img alt="Poistetaan">"""
         private const val RICH_COMPETENCE_DEVELOPMENT = "<p><strong>Kehitän osaamista</strong><br />Opiskelu jatkuu</p>"
-        private const val UNSANITIZED_COMPETENCE_DEVELOPMENT =
+        private const val UNSANITIZED_OSAAMISEN_KARTUTTAMINEN =
             """<p style="color:red"><strong>Kehitän osaamista</strong><br />Opiskelu jatkuu</p><img alt="Poistetaan">"""
         private const val RICH_LIFE_SITUATION = "<table><tbody><tr><td>Viikonloppu</td><td>Retkeily</td></tr></tbody></table>"
-        private const val UNSANITIZED_LIFE_SITUATION =
+        private const val UNSANITIZED_ELAMANKENTTA =
             """<table style="color:red"><tbody><tr><td>Viikonloppu</td><td>Retkeily</td></tr></tbody></table><img alt="Poistetaan">"""
         private const val RICH_MOTIVATION_LETTER = "<p><strong>Motivaatio</strong><br />Haluan oppia lisää</p>"
-        private const val UNSANITIZED_MOTIVATION_LETTER =
+        private const val UNSANITIZED_MOTIVAATIOKIRJE =
             """<p style="color:red"><strong>Motivaatio</strong><br />Haluan oppia lisää</p><img alt="Poistetaan">"""
     }
 }

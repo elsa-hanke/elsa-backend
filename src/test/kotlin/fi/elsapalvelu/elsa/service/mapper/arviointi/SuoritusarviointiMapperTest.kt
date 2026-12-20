@@ -18,16 +18,16 @@ class SuoritusarviointiMapperTest {
         ReflectionTestUtils.setField(mapper, "kayttajaMapper", mock<KayttajaMapper>())
         ReflectionTestUtils.setField(mapper, "tyoskentelyjaksoMapper", mock<TyoskentelyjaksoMapper>())
         ReflectionTestUtils.setField(mapper, "arviointiasteikkoMapper", mock<ArviointiasteikkoMapper>())
-        val trainerHtml = "<p><strong>Arviointi</strong></p><script>ignored</script>"
-        val traineeHtml = """<table><tbody><tr><td colspan="2" style="color:red">Itsearviointi</td></tr></tbody></table>"""
-        val assessment = Suoritusarviointi(sanallinenArviointi = trainerHtml, sanallinenItsearviointi = traineeHtml)
+        val sanallinenArviointiHtml = "<p><strong>Arviointi</strong></p><script>ignored</script>"
+        val sanallinenItsearviointiHtml = """<table><tbody><tr><td colspan="2" style="color:red">Itsearviointi</td></tr></tbody></table>"""
+        val suoritusarviointi = Suoritusarviointi(sanallinenArviointi = sanallinenArviointiHtml, sanallinenItsearviointi = sanallinenItsearviointiHtml)
 
-        val dto = mapper.toDto(assessment)
+        val dto = mapper.toDto(suoritusarviointi)
 
         assertThat(dto.sanallinenArviointi).isEqualTo("<p><strong>Arviointi</strong></p>")
         assertThat(dto.sanallinenItsearviointi).isEqualTo("""<table><tbody><tr><td colspan="2">Itsearviointi</td></tr></tbody></table>""")
-        assertThat(assessment.sanallinenArviointi).isEqualTo(trainerHtml)
-        assertThat(assessment.sanallinenItsearviointi).isEqualTo(traineeHtml)
+        assertThat(suoritusarviointi.sanallinenArviointi).isEqualTo(sanallinenArviointiHtml)
+        assertThat(suoritusarviointi.sanallinenItsearviointi).isEqualTo(sanallinenItsearviointiHtml)
     }
 
     @Test

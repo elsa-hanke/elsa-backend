@@ -53,16 +53,16 @@ class KoulutussuunnitelmaTulevaisuudenVisiointiMigrationIT {
         migrate()
         migrate()
 
-        assertThat(vision(1)).isEqualTo(
+        assertThat(tulevaisuudenVisiointi(1)).isEqualTo(
             "<p>&nbsp;<br />A&nbsp; &amp; B &lt; 100 &gt; 2&nbsp;&nbsp;<br />&nbsp;&nbsp;indent<br />&nbsp;</p>"
         )
-        assertThat(vision(2)).isNull()
-        assertThat(vision(3)).isEmpty()
-        assertThat(vision(4)).isEqualTo(whitespace)
-        assertThat(vision(5)).isEqualTo(
+        assertThat(tulevaisuudenVisiointi(2)).isNull()
+        assertThat(tulevaisuudenVisiointi(3)).isEmpty()
+        assertThat(tulevaisuudenVisiointi(4)).isEqualTo(whitespace)
+        assertThat(tulevaisuudenVisiointi(5)).isEqualTo(
             "<p>- First<br />&nbsp;&nbsp;o Second<br />&nbsp;&nbsp;&nbsp;&nbsp;Indent<br /><br />Last&nbsp;</p>"
         )
-        assertThat(vision(6)).isEqualTo("<p>&amp;amp; &amp;#39;</p>")
+        assertThat(tulevaisuudenVisiointi(6)).isEqualTo("<p>&amp;amp; &amp;#39;</p>")
         assertThat(jdbc.queryForObject("SELECT tulevaisuuden_visiointi FROM koulutussuunnitelma_audit", String::class.java))
             .isEqualTo(original)
         assertThat(jdbc.queryForObject("SELECT id FROM databasechangelog", String::class.java)).isEqualTo("20261212195300")
@@ -82,9 +82,9 @@ class KoulutussuunnitelmaTulevaisuudenVisiointiMigrationIT {
         migrate()
 
         assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_unicode" to 2, "fallback:review_tabs" to 1))
-        assertThat(vision(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        assertThat(tulevaisuudenVisiointi(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         rows.filterKeys { it != 1L }.forEach { (id, value) ->
-            assertThat(vision(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+            assertThat(tulevaisuudenVisiointi(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
         }
         assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(rows)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
@@ -108,7 +108,7 @@ class KoulutussuunnitelmaTulevaisuudenVisiointiMigrationIT {
         jdbc.execute(withFixtureFingerprint(migrationSql(), 8489, original))
 
         val expectedLines = lines.map { it.replaceFirst("❖ ", "♦ ").replaceFirst("➢ ", "→ ") }
-        assertThat(vision(8489)).isEqualTo("<p>" + expectedLines.joinToString("<br />") + "</p>")
+        assertThat(tulevaisuudenVisiointi(8489)).isEqualTo("<p>" + expectedLines.joinToString("<br />") + "</p>")
     }
 
     @Test
@@ -118,7 +118,19 @@ class KoulutussuunnitelmaTulevaisuudenVisiointiMigrationIT {
 
         jdbc.execute(withFixtureFingerprint(migrationSql(), 8640, original))
 
-        assertThat(vision(8640)).isEqualTo("<p>a) A<br />b) B<br />c) C<br />d) D<br />a. E</p>")
+        assertThat(tulevaisuudenVisiointi(8640)).isEqualTo("<p>a) A<br />b) B<br />c) C<br />d) D<br />a. E</p>")
+    }
+
+    @Test
+    fun `fallback keeps the normalized list marker and escapes literal markup`() {
+        val original = "-\tKohta\n<esimerkki>"
+        insert(1, original)
+
+        migrate()
+
+        assertThat(tulevaisuudenVisiointi(1)).isEqualTo("<p>- Kohta<br />&lt;esimerkki&gt;</p>")
+        assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1))
+        assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).containsEntry(1L, original)
     }
 
     private fun migrate() = SpringLiquibase().apply {
@@ -131,7 +143,7 @@ class KoulutussuunnitelmaTulevaisuudenVisiointiMigrationIT {
         jdbc.update("INSERT INTO koulutussuunnitelma VALUES (?, ?)", id, text)
     }
 
-    private fun vision(id: Long): String? =
+    private fun tulevaisuudenVisiointi(id: Long): String? =
         jdbc.queryForObject("SELECT tulevaisuuden_visiointi FROM koulutussuunnitelma WHERE id = ?", String::class.java, id)
 
     private fun migrationSql() =

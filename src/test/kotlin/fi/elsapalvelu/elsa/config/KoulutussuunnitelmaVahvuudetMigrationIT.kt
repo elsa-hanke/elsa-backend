@@ -53,16 +53,16 @@ class KoulutussuunnitelmaVahvuudetMigrationIT {
         migrate()
         migrate()
 
-        assertThat(strengths(1)).isEqualTo(
+        assertThat(vahvuudet(1)).isEqualTo(
             "<p>&nbsp;<br />A&nbsp; &amp; B &lt; 100 &gt; 2&nbsp;&nbsp;<br />&nbsp;&nbsp;indent<br />&nbsp;</p>"
         )
-        assertThat(strengths(2)).isNull()
-        assertThat(strengths(3)).isEmpty()
-        assertThat(strengths(4)).isEqualTo(whitespace)
-        assertThat(strengths(5)).isEqualTo(
+        assertThat(vahvuudet(2)).isNull()
+        assertThat(vahvuudet(3)).isEmpty()
+        assertThat(vahvuudet(4)).isEqualTo(whitespace)
+        assertThat(vahvuudet(5)).isEqualTo(
             "<p>- ”First”<br />&nbsp;&nbsp;o Second<br />&nbsp;&nbsp;&nbsp;&nbsp;Indent<br /><br />Last&nbsp;</p>"
         )
-        assertThat(strengths(6)).isEqualTo("<p>&amp;amp; &amp;#39;</p>")
+        assertThat(vahvuudet(6)).isEqualTo("<p>&amp;amp; &amp;#39;</p>")
         assertThat(jdbc.queryForObject("SELECT vahvuudet FROM koulutussuunnitelma_audit WHERE id = 1", String::class.java))
             .isEqualTo(original)
         assertThat(jdbc.queryForObject("SELECT id FROM databasechangelog", String::class.java)).isEqualTo("20261212193400")
@@ -82,9 +82,9 @@ class KoulutussuunnitelmaVahvuudetMigrationIT {
         migrate()
 
         assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_tabs" to 1, "fallback:review_unicode" to 2))
-        assertThat(strengths(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        assertThat(vahvuudet(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         rows.filterKeys { it != 1L }.forEach { (id, value) ->
-            assertThat(strengths(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+            assertThat(vahvuudet(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
         }
         assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(rows)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
@@ -102,7 +102,7 @@ class KoulutussuunnitelmaVahvuudetMigrationIT {
 
         jdbc.execute(sql.replaceRange(fingerprint.range, requireNotNull(digest)))
 
-        assertThat(strengths(2821)).isEqualTo("<p>Tieto<br /><br />tieto-osaamisen kehittäminen</p>")
+        assertThat(vahvuudet(2821)).isEqualTo("<p>Tieto<br /><br />tieto-osaamisen kehittäminen</p>")
     }
 
     private fun migrate() = SpringLiquibase().apply {
@@ -115,6 +115,6 @@ class KoulutussuunnitelmaVahvuudetMigrationIT {
         jdbc.update("INSERT INTO koulutussuunnitelma VALUES (?, ?)", id, text)
     }
 
-    private fun strengths(id: Long): String? =
+    private fun vahvuudet(id: Long): String? =
         jdbc.queryForObject("SELECT vahvuudet FROM koulutussuunnitelma WHERE id = ?", String::class.java, id)
 }

@@ -67,7 +67,7 @@ class SeurantajaksoServiceImpl(
         seurantajaksoDTO: SeurantajaksoDTO,
         opintooikeusId: Long
     ): SeurantajaksoDTO? {
-        val arvio = validatedErikoistujanKentat(seurantajaksoDTO)
+        val arvio = validoidutErikoistujanKentat(seurantajaksoDTO)
 
         opintooikeusRepository.findByIdOrNull(opintooikeusId)?.let { opintooikeus ->
             var seurantajakso = seurantajaksoMapper.toEntity(seurantajaksoDTO)
@@ -127,7 +127,7 @@ class SeurantajaksoServiceImpl(
 
         if (seurantajakso.opintooikeus?.erikoistuvaLaakari?.kayttaja?.user?.id == userId
             && (seurantajakso.seurantakeskustelunYhteisetMerkinnat == null || seurantajakso.korjausehdotus != null)) {
-            val arvio = validatedErikoistujanKentat(seurantajaksoDTO)
+            val arvio = validoidutErikoistujanKentat(seurantajaksoDTO)
             seurantajakso.omaArviointi = arvio.omaArviointi
             seurantajakso.lisahuomioita = arvio.lisahuomioita
             seurantajakso.seuraavanJaksonTavoitteet = arvio.seuraavanJaksonTavoitteet
@@ -145,7 +145,7 @@ class SeurantajaksoServiceImpl(
             if (updatedSeurantajakso.korjausehdotus != null) {
                 seurantajakso.korjausehdotus = updatedSeurantajakso.korjausehdotus
             } else {
-                val arvio = validatedKouluttajanKentat(seurantajaksoDTO)
+                val arvio = validoidutKouluttajanKentat(seurantajaksoDTO)
 
                 seurantajakso.edistyminenTavoitteidenMukaista = updatedSeurantajakso.edistyminenTavoitteidenMukaista
                 seurantajakso.huolenaiheet = updatedSeurantajakso.huolenaiheet
@@ -187,7 +187,7 @@ class SeurantajaksoServiceImpl(
         return seurantajaksoMapper.toDto(seurantajakso)
     }
 
-    private fun validatedErikoistujanKentat(seurantajaksoDTO: SeurantajaksoDTO): SeurantajaksoDTO {
+    private fun validoidutErikoistujanKentat(seurantajaksoDTO: SeurantajaksoDTO): SeurantajaksoDTO {
         val omaArviointi = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.omaArviointi)
             ?.takeIf(RichTextHtmlSanitizer::hasText)
             ?: throw BadRequestAlertException(
@@ -206,7 +206,7 @@ class SeurantajaksoServiceImpl(
         return arvio
     }
 
-    private fun validatedKouluttajanKentat(seurantajaksoDTO: SeurantajaksoDTO): SeurantajaksoDTO {
+    private fun validoidutKouluttajanKentat(seurantajaksoDTO: SeurantajaksoDTO): SeurantajaksoDTO {
         val kouluttajanArvio = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.kouluttajanArvio)
             ?.takeIf(RichTextHtmlSanitizer::hasText)
             ?: throw BadRequestAlertException(

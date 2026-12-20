@@ -52,12 +52,12 @@ class KoulutussuunnitelmaMotivaatiokirjeMigrationIT {
         migrate()
         migrate()
 
-        assertThat(letter(1)).isEqualTo(
+        assertThat(motivaatiokirje(1)).isEqualTo(
             "<p>&nbsp;<br />A&nbsp; &amp; B &lt; 100 &gt; 2&nbsp;&nbsp;<br />&nbsp;&nbsp;indent<br />&nbsp;</p>"
         )
-        assertThat(letter(2)).isNull()
-        assertThat(letter(3)).isEmpty()
-        assertThat(letter(4)).isEqualTo(whitespace)
+        assertThat(motivaatiokirje(2)).isNull()
+        assertThat(motivaatiokirje(3)).isEmpty()
+        assertThat(motivaatiokirje(4)).isEqualTo(whitespace)
         assertThat(jdbc.queryForList(
             "SELECT motivaatiokirje_asiakirja_id FROM koulutussuunnitelma WHERE id IN (1, 2) ORDER BY id", Long::class.java
         )).containsExactly(71L, 72L)
@@ -83,8 +83,8 @@ class KoulutussuunnitelmaMotivaatiokirjeMigrationIT {
 
         val expectedHeader = headerLines.map { "&nbsp;".repeat(40) + it }
         val expectedBody = listOf("Heading&nbsp;") + bodyLines.drop(1)
-        assertThat(letter(185)).isEqualTo((expectedHeader + expectedBody).joinToString("<br />", "<p>", "</p>"))
-        assertThat(letter(6260)).isEqualTo((paragraphs + "Closing" + "Signature").joinToString("<br />", "<p>", "</p>"))
+        assertThat(motivaatiokirje(185)).isEqualTo((expectedHeader + expectedBody).joinToString("<br />", "<p>", "</p>"))
+        assertThat(motivaatiokirje(6260)).isEqualTo((paragraphs + "Closing" + "Signature").joinToString("<br />", "<p>", "</p>"))
     }
 
     @Test
@@ -98,7 +98,7 @@ class KoulutussuunnitelmaMotivaatiokirjeMigrationIT {
 
         fixtures.forEach { (id, lines) ->
             val expected = lines.joinToString("<br />", "<p>", "</p>")
-            val html = letter(id)
+            val html = motivaatiokirje(id)
             assertThat(html).isEqualTo(expected)
             assertThat(HtmlUtils.htmlUnescape(RichTextHtmlSanitizer.sanitize(html).orEmpty())).isEqualTo(expected)
         }
@@ -118,9 +118,9 @@ class KoulutussuunnitelmaMotivaatiokirjeMigrationIT {
         migrate()
 
         assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_unicode" to 1, "fallback:review_tabs" to 2))
-        assertThat(letter(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        assertThat(motivaatiokirje(1)).isEqualTo(rows.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         rows.filterKeys { it != 1L }.forEach { (id, value) ->
-            assertThat(letter(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+            assertThat(motivaatiokirje(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
         }
         assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(rows)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
@@ -136,7 +136,7 @@ class KoulutussuunnitelmaMotivaatiokirjeMigrationIT {
         jdbc.update("INSERT INTO koulutussuunnitelma VALUES (?, ?, ?)", id, text, attachmentId)
     }
 
-    private fun letter(id: Long): String? =
+    private fun motivaatiokirje(id: Long): String? =
         jdbc.queryForObject("SELECT motivaatiokirje FROM koulutussuunnitelma WHERE id = ?", String::class.java, id)
 
     private fun withFixtureFingerprint(sql: String, id: Long, normalized: String): String {

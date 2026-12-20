@@ -149,20 +149,20 @@ class SuoritusarviointiPdfTextValidationTest {
     }
 
     private fun valmisteleArviointi(): Suoritusarviointi {
-        val trainer = Kayttaja(id = 2L)
-        val trainee = ErikoistuvaLaakari(id = 3L)
+        val kouluttaja = Kayttaja(id = 2L)
+        val erikoistuvaLaakari = ErikoistuvaLaakari(id = 3L)
         val stored = Suoritusarviointi(
             id = 42L,
-            arvioinninAntaja = trainer,
-            tyoskentelyjakso = Tyoskentelyjakso(opintooikeus = Opintooikeus(erikoistuvaLaakari = trainee)),
+            arvioinninAntaja = kouluttaja,
+            tyoskentelyjakso = Tyoskentelyjakso(opintooikeus = Opintooikeus(erikoistuvaLaakari = erikoistuvaLaakari)),
             arvioitavaTapahtuma = "Tapahtuma",
             sanallinenArviointi = "Arviointi",
             sanallinenItsearviointi = "Itsearviointi"
         )
         whenever(repository.findOneById(42L)).thenReturn(Optional.of(stored))
         whenever(repository.save(stored)).thenReturn(stored)
-        whenever(kayttajaRepository.findOneByUserId("kouluttaja")).thenReturn(Optional.of(trainer))
-        whenever(erikoistuvaLaakariRepository.findOneByKayttajaUserId("erikoistuja")).thenReturn(trainee)
+        whenever(kayttajaRepository.findOneByUserId("kouluttaja")).thenReturn(Optional.of(kouluttaja))
+        whenever(erikoistuvaLaakariRepository.findOneByKayttajaUserId("erikoistuja")).thenReturn(erikoistuvaLaakari)
         whenever(mapper.toDto(stored)).thenReturn(SuoritusarviointiDTO(id = 42L))
         return stored
     }

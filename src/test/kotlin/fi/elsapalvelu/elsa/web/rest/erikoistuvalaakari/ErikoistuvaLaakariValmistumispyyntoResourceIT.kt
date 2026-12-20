@@ -357,7 +357,7 @@ class ErikoistuvaLaakariValmistumispyyntoResourceIT {
     @NullSource
     @ValueSource(strings = ["<p>&nbsp;<br /></p><script>ignored</script>"])
     @Transactional
-    fun createValmistumispyyntoRejectsEmptyExplanation(explanation: String?) {
+    fun createValmistumispyyntoRejectsEmptyExplanation(selvitysVanhentuneistaSuorituksista: String?) {
         initTestWithVoimassaolevatSuoritukset()
         initValmistumispyynnonHyvaksyjat()
 
@@ -366,7 +366,7 @@ class ErikoistuvaLaakariValmistumispyyntoResourceIT {
         val valmistumispyyntoTableSizeBeforeCreate = valmistumispyyntoRepository.findAll().size
 
         val request = multipart("/api/erikoistuva-laakari/valmistumispyynto").with(csrf())
-        explanation?.let { request.param("selvitysVanhentuneistaSuorituksista", it) }
+        selvitysVanhentuneistaSuorituksista?.let { request.param("selvitysVanhentuneistaSuorituksista", it) }
         restValmistumispyyntoMockMvc.perform(request)
             .andExpect(status().isBadRequest)
             .andExpect(jsonPath("$.message").value("error.dataillegal.selvitys-vanhentuneista-suorituksista-vaaditaan"))

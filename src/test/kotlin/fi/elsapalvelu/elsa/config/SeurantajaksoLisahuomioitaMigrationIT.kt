@@ -50,10 +50,10 @@ class SeurantajaksoLisahuomioitaMigrationIT {
             )
         )
 
-        assertThat(additionalNotes(1146)).isEqualTo("<p>Kiitos;)</p>")
-        assertThat(additionalNotes(1436)).isEqualTo("<p>Heading: 1. First<br />2. Second<br />&nbsp;</p>")
-        assertThat(additionalNotes(2690)).isEqualTo("<p>1. First<br /><br />3. Third<br />4. Fourth<br />Palaute :)</p>")
-        assertThat(additionalNotes(3160)).isEqualTo(
+        assertThat(lisahuomioita(1146)).isEqualTo("<p>Kiitos;)</p>")
+        assertThat(lisahuomioita(1436)).isEqualTo("<p>Heading: 1. First<br />2. Second<br />&nbsp;</p>")
+        assertThat(lisahuomioita(2690)).isEqualTo("<p>1. First<br /><br />3. Third<br />4. Fourth<br />Palaute :)</p>")
+        assertThat(lisahuomioita(3160)).isEqualTo(
             (lines3160 + "Jatketaanko :)?&nbsp;").joinToString("<br />", "<p>", "</p>")
         )
     }
@@ -72,10 +72,10 @@ class SeurantajaksoLisahuomioitaMigrationIT {
         migrate()
         migrate()
 
-        assertThat(additionalNotes(1)).isEqualTo("<p>A\u00a0B &amp; C<br />- Next</p>")
-        assertThat(additionalNotes(2)).isNull()
-        assertThat(additionalNotes(3)).isEmpty()
-        assertThat(additionalNotes(4)).isEqualTo(whitespace)
+        assertThat(lisahuomioita(1)).isEqualTo("<p>A\u00a0B &amp; C<br />- Next</p>")
+        assertThat(lisahuomioita(2)).isNull()
+        assertThat(lisahuomioita(3)).isEmpty()
+        assertThat(lisahuomioita(4)).isEqualTo(whitespace)
         assertThat(jdbc.queryForObject("SELECT lisahuomioita FROM seurantajakso_audit", String::class.java))
             .isEqualTo(original)
         assertThat(jdbc.queryForObject("SELECT oma_arviointi FROM seurantajakso WHERE id = 1", String::class.java))
@@ -97,9 +97,9 @@ class SeurantajaksoLisahuomioitaMigrationIT {
         migrate()
 
         assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_tabs" to 1, "fallback:review_unicode" to 3))
-        assertThat(additionalNotes(1)).isEqualTo(fixtures.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        assertThat(lisahuomioita(1)).isEqualTo(fixtures.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         fixtures.filterKeys { it != 1L }.forEach { (id, value) ->
-            assertThat(additionalNotes(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+            assertThat(lisahuomioita(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
         }
         assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(fixtures)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
@@ -128,6 +128,6 @@ class SeurantajaksoLisahuomioitaMigrationIT {
         jdbc.update("INSERT INTO seurantajakso (id, lisahuomioita) VALUES (?, ?)", id, text)
     }
 
-    private fun additionalNotes(id: Long): String? =
+    private fun lisahuomioita(id: Long): String? =
         jdbc.queryForObject("SELECT lisahuomioita FROM seurantajakso WHERE id = ?", String::class.java, id)
 }

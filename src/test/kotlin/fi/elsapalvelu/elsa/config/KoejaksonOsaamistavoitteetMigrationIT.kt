@@ -53,13 +53,13 @@ class KoejaksonOsaamistavoitteetMigrationIT {
         migrate()
         migrate()
 
-        assertThat(goals(1)).isEqualTo(
+        assertThat(koejaksonOsaamistavoitteet(1)).isEqualTo(
             "<p>&nbsp;<br />A&nbsp; &amp; B &lt; 100 &gt; 2&nbsp;&nbsp;<br />&nbsp;&nbsp;indent<br />&nbsp;</p>"
         )
-        assertThat(goals(2)).isNull()
-        assertThat(goals(3)).isEmpty()
-        assertThat(goals(4)).isEqualTo(whitespace)
-        assertThat(goals(5)).isEqualTo("<p>A\u00a0B\u202fC</p>")
+        assertThat(koejaksonOsaamistavoitteet(2)).isNull()
+        assertThat(koejaksonOsaamistavoitteet(3)).isEmpty()
+        assertThat(koejaksonOsaamistavoitteet(4)).isEqualTo(whitespace)
+        assertThat(koejaksonOsaamistavoitteet(5)).isEqualTo("<p>A\u00a0B\u202fC</p>")
         assertThat(jdbc.queryForObject("SELECT koejakson_osaamistavoitteet FROM koejakson_aloituskeskustelu_audit", String::class.java))
             .isEqualTo(original)
         assertThat(jdbc.queryForObject("SELECT id FROM databasechangelog", String::class.java)).isEqualTo("20261213165000")
@@ -78,11 +78,11 @@ class KoejaksonOsaamistavoitteetMigrationIT {
 
         migrateReviewedFixtures(fixtures)
 
-        assertThat(goals(90)).isEqualTo("<p>Trailing&nbsp;<br /><br />&nbsp;&nbsp;&nbsp;&nbsp;Indented</p>")
-        assertThat(goals(277)).isEqualTo("<p>1.1 Decimal heading</p>")
-        assertThat(goals(1599)).isEqualTo("<p>a. Letter<br />iii. Roman numeral</p>")
-        assertThat(goals(3175)).isEqualTo("<p>.• Bullet</p>")
-        assertThat(goals(3686)).contains("Date" + "&nbsp;".repeat(23) + " 1.1.2020").endsWith("Text\u202f&nbsp;</p>")
+        assertThat(koejaksonOsaamistavoitteet(90)).isEqualTo("<p>Trailing&nbsp;<br /><br />&nbsp;&nbsp;&nbsp;&nbsp;Indented</p>")
+        assertThat(koejaksonOsaamistavoitteet(277)).isEqualTo("<p>1.1 Decimal heading</p>")
+        assertThat(koejaksonOsaamistavoitteet(1599)).isEqualTo("<p>a. Letter<br />iii. Roman numeral</p>")
+        assertThat(koejaksonOsaamistavoitteet(3175)).isEqualTo("<p>.• Bullet</p>")
+        assertThat(koejaksonOsaamistavoitteet(3686)).contains("Date" + "&nbsp;".repeat(23) + " 1.1.2020").endsWith("Text\u202f&nbsp;</p>")
     }
 
     @Test
@@ -99,9 +99,9 @@ class KoejaksonOsaamistavoitteetMigrationIT {
             "<tr><td>A</td><td>B &amp; C</td></tr>" +
             """<tr><td colspan="2">Note spanning both columns</td></tr>""" +
             "<tr><td>D</td><td>E</td></tr></tbody></table>"
-        assertThat(goals(1295)).isEqualTo(table + "<p>&nbsp;<br />End</p>")
-        assertThat(RichTextHtmlSanitizer.sanitize(goals(1295))).contains(table)
-        val multiTable = requireNotNull(goals(1840))
+        assertThat(koejaksonOsaamistavoitteet(1295)).isEqualTo(table + "<p>&nbsp;<br />End</p>")
+        assertThat(RichTextHtmlSanitizer.sanitize(koejaksonOsaamistavoitteet(1295))).contains(table)
+        val multiTable = requireNotNull(koejaksonOsaamistavoitteet(1840))
         assertThat(Regex("<table>").findAll(multiTable).count()).isEqualTo(3)
         assertThat(Regex("<tr>").findAll(multiTable).count()).isEqualTo(29)
         assertThat(multiTable).contains("<p>Line 35", """<td colspan="2">Line 58</td>""")
@@ -116,10 +116,10 @@ class KoejaksonOsaamistavoitteetMigrationIT {
             3634L to tabbedLines("TT\u0002perehdytys", "A\u00a0B\u202fC")
         ))
 
-        assertThat(goals(252)).isEqualTo("<p>Title<br />◦ Bullet</p>")
-        assertThat(goals(747)).isEqualTo("<p>◦ Bullet</p>")
-        assertThat(goals(3080)).isEqualTo("<p>▪ Square<br />→ Arrow</p>")
-        assertThat(HtmlUtils.htmlUnescape(RichTextHtmlSanitizer.sanitize(goals(3634)).orEmpty()))
+        assertThat(koejaksonOsaamistavoitteet(252)).isEqualTo("<p>Title<br />◦ Bullet</p>")
+        assertThat(koejaksonOsaamistavoitteet(747)).isEqualTo("<p>◦ Bullet</p>")
+        assertThat(koejaksonOsaamistavoitteet(3080)).isEqualTo("<p>▪ Square<br />→ Arrow</p>")
+        assertThat(HtmlUtils.htmlUnescape(RichTextHtmlSanitizer.sanitize(koejaksonOsaamistavoitteet(3634)).orEmpty()))
             .isEqualTo("<p>TT-perehdytys<br />A\u00a0B\u202fC</p>")
     }
 
@@ -137,9 +137,9 @@ class KoejaksonOsaamistavoitteetMigrationIT {
         migrate()
 
         assertThat(RichTextMigrationTestSupport.fallbackStatusCounts(jdbc)).isEqualTo(mapOf("fallback:review_markup" to 1, "fallback:review_tabs" to 2, "fallback:review_unicode" to 1))
-        assertThat(goals(1)).isEqualTo(fixtures.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
+        assertThat(koejaksonOsaamistavoitteet(1)).isEqualTo(fixtures.getValue(1L).split("\n").joinToString("<br />", "<p>", "</p>"))
         fixtures.filterKeys { it != 1L }.forEach { (id, value) ->
-            assertThat(goals(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
+            assertThat(koejaksonOsaamistavoitteet(id)).isEqualTo(RichTextMigrationTestSupport.fallbackHtml(jdbc, value))
         }
         assertThat(RichTextMigrationTestSupport.backupOriginals(jdbc)).isEqualTo(fixtures)
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog", Long::class.java)).isOne()
@@ -155,7 +155,7 @@ class KoejaksonOsaamistavoitteetMigrationIT {
         jdbc.update("INSERT INTO koejakson_aloituskeskustelu VALUES (?, ?)", id, text)
     }
 
-    private fun goals(id: Long): String? =
+    private fun koejaksonOsaamistavoitteet(id: Long): String? =
         jdbc.queryForObject("SELECT koejakson_osaamistavoitteet FROM koejakson_aloituskeskustelu WHERE id = ?", String::class.java, id)
 
     private fun tabbedLines(vararg lines: String) = tabbedLines(lines.asList())

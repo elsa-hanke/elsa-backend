@@ -11,7 +11,7 @@ BEGIN
     -- Block concurrent writes until validation and the conversion commit together.
     LOCK TABLE seurantajakso IN SHARE ROW EXCLUSIVE MODE;
 
-    CREATE TEMP TABLE seurantajakso_next_period_goals_migration ON COMMIT DROP AS
+    CREATE TEMP TABLE seurantajakso_seuraavan_jakson_tavoitteet_migration ON COMMIT DROP AS
     WITH settings AS (
         SELECT '(</?([a-z][a-z0-9:-]*)([[:space:]][^<>]*)?/?>|<!--|<!doctype)' AS markup_pattern,
                -- List markers verified in the follow-up fields.
@@ -121,12 +121,12 @@ BEGIN
 
     -- Rows outside the reviewed rules get the generic conversion instead of stopping the release.
     -- It starts from the corrected text, so the reviewed repairs above are kept.
-    UPDATE seurantajakso_next_period_goals_migration AS migration
+    UPDATE seurantajakso_seuraavan_jakson_tavoitteet_migration AS migration
     SET proposed_html = pg_temp.rich_text_plain_to_html(migration.fallback_text),
         status = 'fallback:' || migration.status
     WHERE status NOT IN ('ready', 'null', 'blank');
 
-    IF EXISTS (SELECT 1 FROM seurantajakso_next_period_goals_migration WHERE status LIKE 'fallback:%' AND proposed_html IS NULL) THEN
+    IF EXISTS (SELECT 1 FROM seurantajakso_seuraavan_jakson_tavoitteet_migration WHERE status LIKE 'fallback:%' AND proposed_html IS NULL) THEN
         RAISE EXCEPTION 'Rich-text migration of seurantajakso_next_period_goals_migration produced no HTML for a non-empty value';
     END IF;
 
@@ -134,7 +134,7 @@ BEGIN
     INTO unresolved
     FROM (
         SELECT status, count(*) AS entries, min(id) AS first_id
-        FROM seurantajakso_next_period_goals_migration
+        FROM seurantajakso_seuraavan_jakson_tavoitteet_migration
         WHERE status LIKE 'fallback:%'
         GROUP BY status
     ) AS fallback;
@@ -146,13 +146,13 @@ BEGIN
     INSERT INTO rich_text_migration_backup (table_name, column_name, row_id, status, original_value, migrated_value)
     SELECT 'seurantajakso', 'seuraavan_jakson_tavoitteet', entry.id, migration.status, entry.seuraavan_jakson_tavoitteet, migration.proposed_html
     FROM seurantajakso AS entry
-    JOIN seurantajakso_next_period_goals_migration AS migration ON migration.id = entry.id
+    JOIN seurantajakso_seuraavan_jakson_tavoitteet_migration AS migration ON migration.id = entry.id
     WHERE migration.status = 'ready' OR migration.status LIKE 'fallback:%'
     ON CONFLICT DO NOTHING;
 
     UPDATE seurantajakso AS entry
     SET seuraavan_jakson_tavoitteet = migration.proposed_html
-    FROM seurantajakso_next_period_goals_migration AS migration
+    FROM seurantajakso_seuraavan_jakson_tavoitteet_migration AS migration
     WHERE entry.id = migration.id AND (migration.status = 'ready' OR migration.status LIKE 'fallback:%');
 END;
 $migration$;
