@@ -376,6 +376,7 @@ class ValmistumispyyntoServiceImpl(
                 valmistumispyynto.vastuuhenkiloHyvaksyjaKorjausehdotus = null
                 valmistumispyynto.vastuuhenkiloHyvaksyjaPalautusaika = null
                 valmistumispyynto.virkailijanKorjausehdotus = null
+                ilmoitusService.lahetaIlmoitusHyvaksyjalle(valmistumispyynto)
             }
 
             valmistumispyyntoRepository.save(valmistumispyynto)
