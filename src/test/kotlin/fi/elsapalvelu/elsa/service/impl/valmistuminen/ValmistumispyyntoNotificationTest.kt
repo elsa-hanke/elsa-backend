@@ -26,7 +26,6 @@ import org.junit.jupiter.params.provider.CsvSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
-import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 import java.time.Clock
@@ -39,14 +38,14 @@ class ValmistumispyyntoNotificationTest {
     private val properties = ApplicationProperties().apply {
         getOpintohallintoemail().turku = "opintohallinto@example.test"
     }
+    private val osapuoliService = mock<ValmistumispyynnonOsapuoliService>()
     private val ilmoitusService = ValmistumispyynnonIlmoitusService(
-        TransactionalMailService(mailService), properties
+        TransactionalMailService(mailService), properties, osapuoliService
     )
     private val repository = mock<ValmistumispyyntoRepository>()
     private val tarkistusRepository = mock<ValmistumispyynnonTarkistusRepository>()
     private val tarkistusMapper = mock<ValmistumispyynnonTarkistusMapper>()
     private val updateMapper = mock<ValmistumispyynnonTarkistusUpdateMapper>()
-    private val osapuoliService = mock<ValmistumispyynnonOsapuoliService>()
     private val clock = Clock.fixed(Instant.parse("2026-11-02T12:00:00Z"), ZoneOffset.UTC)
     private val service = ValmistumispyyntoServiceImpl(
         valmistumispyyntoRepository = repository,
@@ -74,7 +73,7 @@ class ValmistumispyyntoNotificationTest {
         "true, false, false", "true, false, true",
         "true, true, false", "true, true, true"
     )
-    fun `sending request for final approval does not send email`(
+    fun `sending request for final approval emails only the approver`(
         yek: Boolean, returned: Boolean, existingCheck: Boolean
     ) {
         val pyynto = request(yek).apply {
@@ -90,7 +89,10 @@ class ValmistumispyyntoNotificationTest {
         )
         val tarkistus = ValmistumispyynnonTarkistus(valmistumispyynto = pyynto)
         val expected = ValmistumispyynnonTarkistusDTO()
+        val approver = Kayttaja(user = User(firstName = "Test", lastName = "Approver"))
         whenever(osapuoliService.haeKayttaja("officer")).thenReturn(officer)
+        whenever(osapuoliService.haeHyvaksyja(1L, pyynto.opintooikeus!!.erikoisala!!.id!!))
+            .thenReturn(approver)
         whenever(repository.findByIdForVirkailijanTarkistus(1L, 1L)).thenReturn(pyynto)
         whenever(tarkistusMapper.toDto(tarkistus)).thenReturn(expected)
         if (existingCheck) {
@@ -110,7 +112,15 @@ class ValmistumispyyntoNotificationTest {
         assertThat(pyynto.virkailijanKorjausehdotus).isNull()
         verify(repository).save(pyynto)
         verify(tarkistusRepository).save(tarkistus)
-        verifyNoInteractions(mailService)
+        verify(mailService).sendEmailFromTemplate(
+            approver.user!!, emptyList(),
+            if (yek) "valmistumispyyntoTarkastettavissaYek.html"
+            else "valmistumispyyntoTarkastettavissaVastuuhenkilo.html",
+            if (yek) "email.yekValmistumispyyntoTarkastettavissa.title"
+            else "email.valmistumispyyntoTarkastettavissaVastuuhenkilo.title",
+            emptyArray(), mapOf(MailProperty.ID to "1")
+        )
+        verifyNoMoreInteractions(mailService)
     }
 
     @ParameterizedTest

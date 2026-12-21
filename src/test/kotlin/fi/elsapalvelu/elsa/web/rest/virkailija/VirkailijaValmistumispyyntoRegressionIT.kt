@@ -329,12 +329,14 @@ class VirkailijaValmistumispyyntoRegressionIT : ResourceIntegrationTestBase() {
             erikoistuvaLaakari.getOpintooikeusKaytossa()!!
         }
 
-        val reviewerRole = if (yek) {
-            VastuuhenkilonTehtavatyyppiEnum.YEK_VALMISTUMINEN
+        vastuuhenkilo = if (yek) {
+            createReviewer(VastuuhenkilonTehtavatyyppiEnum.YEK_VALMISTUMINEN)
         } else {
-            VastuuhenkilonTehtavatyyppiEnum.VALMISTUMISPYYNNON_OSAAMISEN_ARVIOINTI
+            createReviewer(
+                VastuuhenkilonTehtavatyyppiEnum.VALMISTUMISPYYNNON_OSAAMISEN_ARVIOINTI,
+                VastuuhenkilonTehtavatyyppiEnum.VALMISTUMISPYYNNON_HYVAKSYNTA
+            )
         }
-        vastuuhenkilo = createReviewer(reviewerRole)
 
         virkailija = KayttajaHelper.createEntity(em, officerUser)
         officerUniversity?.let { em.persist(it) }
@@ -343,7 +345,7 @@ class VirkailijaValmistumispyyntoRegressionIT : ResourceIntegrationTestBase() {
         em.flush()
     }
 
-    private fun createReviewer(role: VastuuhenkilonTehtavatyyppiEnum) =
+    private fun createReviewer(vararg roles: VastuuhenkilonTehtavatyyppiEnum) =
         KayttajaResourceWithMockUserIT.createEntity(authority = Authority(VASTUUHENKILO))
             .also { em.persist(it) }
             .let { user ->
@@ -355,7 +357,7 @@ class VirkailijaValmistumispyyntoRegressionIT : ResourceIntegrationTestBase() {
                             erikoisala = opintooikeus.erikoisala,
                             vastuuhenkilonTehtavat = em.findAll(
                                 VastuuhenkilonTehtavatyyppi::class
-                            ).filter { it.nimi == role }.toMutableSet()
+                            ).filter { it.nimi in roles }.toMutableSet()
                         )
                     )
                     em.persist(this)
