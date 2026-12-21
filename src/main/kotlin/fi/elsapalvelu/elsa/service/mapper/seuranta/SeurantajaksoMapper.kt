@@ -49,7 +49,6 @@ interface SeurantajaksoMapper :
             ?.takeIf(RichTextHtmlSanitizer::hasText)
     }
 
-    // The service assigns sanitized rich text after checking the caller's role.
     @Mapping(target = "omaArviointi", ignore = true)
     @Mapping(target = "lisahuomioita", ignore = true)
     @Mapping(target = "seuraavanJaksonTavoitteet", ignore = true)
