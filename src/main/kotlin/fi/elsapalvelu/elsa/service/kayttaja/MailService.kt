@@ -45,7 +45,7 @@ class MailService(
     @Async
     fun sendEmail(
         to: String,
-        cc: List<String>? = listOf(),
+        cc: List<String>? = emptyList(),
         subject: String,
         content: String,
         isMultipart: Boolean,
@@ -76,7 +76,7 @@ class MailService(
     @Async
     fun sendEmailFromTemplate(
         user: User,
-        cc: List<String>? = listOf(),
+        cc: List<String>? = emptyList(),
         templateName: String,
         titleKey: String,
         titleProperties: Array<String> = emptyArray(),
@@ -111,7 +111,7 @@ class MailService(
     @Async
     fun sendEmailFromTemplate(
         to: String?,
-        cc: List<String>? = listOf(),
+        cc: List<String>? = emptyList(),
         templateName: String,
         titleKey: String,
         titleProperties: Array<String> = emptyArray(),
@@ -134,7 +134,7 @@ class MailService(
 
     private fun sendEmailFromTemplate(
         to: String,
-        cc: List<String>? = listOf(),
+        cc: List<String>? = emptyList(),
         templateName: String,
         titleKey: String,
         titleProperties: Array<String>,
@@ -149,7 +149,7 @@ class MailService(
     @Async
     fun sendFeedbackEmail(
         to: String,
-        cc: List<String>? = listOf(),
+        cc: List<String>? = emptyList(),
         templateName: String,
         properties: Map<MailProperty, String>
     ) {

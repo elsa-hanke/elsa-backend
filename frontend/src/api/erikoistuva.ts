@@ -19,6 +19,7 @@ import {
   VastuuhenkilonArvioLomake,
   VastuuhenkilonArvioLomakeErikoistuva,
   Kayttaja,
+  KayttajaValinta,
   Paivakirjamerkinta,
   PaivakirjamerkintaLomake,
   Page,
@@ -157,7 +158,7 @@ export async function getKouluttajat() {
 
 export async function getKouluttajatJaVastuuhenkilot() {
   const path = '/erikoistuva-laakari/kouluttajat-vastuuhenkilot'
-  return await axios.get<Kayttaja[]>(path)
+  return await axios.get<KayttajaValinta[]>(path)
 }
 
 export async function getTyoskentelyjakso(id: number | string) {
@@ -321,7 +322,7 @@ export async function deleteSeurantajakso(id?: number) {
 
 export async function postLahikouluttaja(form: Kayttaja) {
   const path = 'erikoistuva-laakari/lahikouluttajat'
-  return await axios.post<Kayttaja>(path, form)
+  return await axios.post<Kayttaja & { id: number }>(path, form)
 }
 
 export async function getPaivakirjamerkinnatRajaimet() {

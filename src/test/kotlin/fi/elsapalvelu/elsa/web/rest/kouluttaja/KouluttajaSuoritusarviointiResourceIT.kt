@@ -87,7 +87,7 @@ class KouluttajaSuoritusarviointiResourceIT {
 
         val databaseSizeBeforeUpdate = suoritusarviointiRepository.findAll().size
 
-        val arviointityokalut = mutableSetOf(em.findAll(Arviointityokalu::class).get(0))
+        val arviointityokalut = mutableSetOf(em.findAll(Arviointityokalu::class)[0])
 
         val id = suoritusarviointi.id
         assertNotNull(id)
@@ -240,8 +240,7 @@ class KouluttajaSuoritusarviointiResourceIT {
         user = KayttajaResourceWithMockUserIT.createEntity()
         em.persist(user)
         em.flush()
-        val userDetails = mapOf<String, List<Any>>(
-        )
+        val userDetails = emptyMap<String, List<Any>>()
         val authorities = listOf(SimpleGrantedAuthority(KOULUTTAJA))
         val authentication = Saml2Authentication(
             testSamlPrincipal(user.id, userDetails),

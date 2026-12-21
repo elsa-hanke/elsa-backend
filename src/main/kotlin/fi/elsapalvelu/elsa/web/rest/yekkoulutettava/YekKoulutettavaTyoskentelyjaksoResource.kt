@@ -353,12 +353,11 @@ class YekKoulutettavaTyoskentelyjaksoResource(
         val opintooikeusId =
             opintooikeusService.findOneIdByKaytossaAndErikoistuvaLaakariKayttajaUserIdAndErikoisalaId(user.id.required(), YEK_ERIKOISALA_ID)
 
-        val tyoskentelyjaksot: MutableSet<TyoskentelyjaksoDTO> = tyoskentelyjaksoService
-            .findAllByOpintooikeusId(opintooikeusId).toMutableSet()
-
-        val ensimmainenTyoskentelyjakso = tyoskentelyjaksot
+        val alkamisaikajarjestys = compareBy<TyoskentelyjaksoDTO, LocalDate?>(nullsLast()) { it.alkamispaiva }
+            .thenBy { it.id }
+        val ensimmainenTyoskentelyjakso = tyoskentelyjaksoService.findAllByOpintooikeusId(opintooikeusId)
             .filter { it.id != null }
-            .minByOrNull { it.id.required() }
+            .minWithOrNull(alkamisaikajarjestys)
 
         return if (ensimmainenTyoskentelyjakso != null) {
             ResponseEntity.ok(ensimmainenTyoskentelyjakso)

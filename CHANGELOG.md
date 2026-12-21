@@ -1,6 +1,34 @@
 # Changelog
 
-## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.5.2...HEAD)
+## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.3...HEAD)
+
+- fixed concurrent valmistumispyyntö review submissions [`#868`](https://github.com/elsa-hanke/elsa-backend/pull/868)(18 December 2026)
+- add dynasty http response summaries to alerts [`#867`](https://github.com/elsa-hanke/elsa-backend/pull/867)(18 December 2026)
+- add nightly external test workflow [`#865`](https://github.com/elsa-hanke/elsa-backend/pull/865)(16 December 2026)
+- ELSA-1315 kouluttajat-vastuuhenkilot api optimoinnit [`#857`](https://github.com/elsa-hanke/elsa-backend/pull/857)(7 December 2026)
+- Bump dompurify from 3.4.17 to 3.5.0 in /frontend [`#855`](https://github.com/elsa-hanke/elsa-backend/pull/855)(7 December 2026)
+- Bump cross-spawn from 7.0.6 to 7.1.2 in /e2e [`#854`](https://github.com/elsa-hanke/elsa-backend/pull/854)(7 December 2026)
+- More textfield e2e tests [`#853`](https://github.com/elsa-hanke/elsa-backend/pull/853)(4 December 2026)
+- ELSA-1313 "Aiemmat arvioinnit"-kohta vilahtaa ruudulla, kun arviointien välilehden avaa [`#851`](https://github.com/elsa-hanke/elsa-backend/pull/851)(4 December 2026)
+- Bump http-proxy-middleware from 2.0.10 to 2.0.12 in /frontend [`#847`](https://github.com/elsa-hanke/elsa-backend/pull/847)(2 December 2026)
+- Bump node-forge from 1.4.3 to 1.4.4 in /frontend [`#848`](https://github.com/elsa-hanke/elsa-backend/pull/848)(2 December 2026)
+- Bump terser from 5.14.2 to 5.51.4 in /frontend [`#849`](https://github.com/elsa-hanke/elsa-backend/pull/849)(2 December 2026)
+- e2e: update Cypress to 16.5.0 [`#846`](https://github.com/elsa-hanke/elsa-backend/pull/846)(2 December 2026)
+- detekt version bump [`#844`](https://github.com/elsa-hanke/elsa-backend/pull/844)(1 December 2026)
+- ELSAINSI-60 Käyttäjätilien yhdistämisen puutteellinen valtuutustarkastus mahdollistaa mielivaltaisen käyttäjätilin poistamisen [`#845`](https://github.com/elsa-hanke/elsa-backend/pull/845)(1 December 2026)
+- ELSA-1279 Erikoistujan tili ei näy [`#820`](https://github.com/elsa-hanke/elsa-backend/pull/820)(12 November 2026)
+
+## [v2.6.3](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.2...v2.6.3) - 17 December 2026
+
+## [v2.6.2-1](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.1...v2.6.2-1) - 9 December 2026
+
+- update tomcat to 11.0.30 [`#863`](https://github.com/elsa-hanke/elsa-backend/pull/863)(9 December 2026)
+
+## [v2.6.1](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.0...v2.6.1) - 8 December 2026
+
+- uef dynasty release fix [`#858`](https://github.com/elsa-hanke/elsa-backend/pull/858)(8 December 2026)
+
+## [v2.6.0](https://github.com/elsa-hanke/elsa-backend/compare/v2.5.2...v2.6.0) - 29 November 2026
 
 - Bump semver from 5.7.1 to 5.7.3 in /frontend [`#840`](https://github.com/elsa-hanke/elsa-backend/pull/840)(27 November 2026)
 - Bump loader-utils from 2.0.2 to 2.0.4 in /frontend [`#842`](https://github.com/elsa-hanke/elsa-backend/pull/842)(27 November 2026)

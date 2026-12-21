@@ -77,7 +77,7 @@ export interface ArviointipyyntoLomake {
   kunnat: Kunta[]
   erikoisalat: Erikoisala[]
   arvioitavanKokonaisuudenKategoriat: ArvioitavanKokonaisuudenKategoria[]
-  kouluttajatAndVastuuhenkilot: Kayttaja[]
+  kouluttajatAndVastuuhenkilot: KayttajaValinta[]
 }
 
 export interface SuoritemerkintaLomake {
@@ -623,6 +623,15 @@ export interface Kayttaja {
   tila: KayttajatiliTila
 }
 
+export interface KayttajaValinta {
+  id: number
+  nimi: string
+  etunimi: string | null
+  sukunimi: string | null
+  sahkoposti: string | null
+  nimike: string | null
+}
+
 export interface KayttajaYliopistoErikoisala {
   id?: number
   kayttajaId?: number
@@ -924,13 +933,13 @@ export type SuoritusarviointiForm = {
 export type SuoritusarviointiFilter = {
   tyoskentelyjakso?: Tyoskentelyjakso | null
   arvioitavaKokonaisuus?: ArvioitavaKokonaisuus | null
-  kouluttajaOrVastuuhenkilo?: Kayttaja | null
+  kouluttajaOrVastuuhenkilo?: KayttajaValinta | null
 }
 
 export type SuoritusarvioinnitOptions = {
   tyoskentelyjaksot: Tyoskentelyjakso[]
   arvioitavatKokonaisuudet: ArvioitavaKokonaisuus[]
-  kouluttajatAndVastuuhenkilot: Kayttaja[]
+  kouluttajatAndVastuuhenkilot: KayttajaValinta[]
 }
 
 export type Vaativuustaso = {
@@ -1239,7 +1248,7 @@ export type Seurantajakso = {
   omaArviointi?: string | null
   lisahuomioita?: string | null
   seuraavanJaksonTavoitteet?: string | null
-  kouluttaja?: Kayttaja | null
+  kouluttaja?: Kayttaja | KayttajaValinta | null
   seurantakeskustelunYhteisetMerkinnat?: string | null
   seuraavanKeskustelunAjankohta?: string | null
   edistyminenTavoitteidenMukaista?: boolean | null

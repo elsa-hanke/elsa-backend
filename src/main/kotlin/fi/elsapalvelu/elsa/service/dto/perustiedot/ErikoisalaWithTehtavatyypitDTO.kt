@@ -11,7 +11,7 @@ data class ErikoisalaWithTehtavatyypitDTO(
     var nimi: String? = null,
 
     @get: NotNull
-    var vastuuhenkilonTehtavatyypit: Set<VastuuhenkilonTehtavatyyppiDTO> = setOf()
+    var vastuuhenkilonTehtavatyypit: Set<VastuuhenkilonTehtavatyyppiDTO> = emptySet()
 
 ) : Serializable {
 

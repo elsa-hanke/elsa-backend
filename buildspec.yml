@@ -57,6 +57,7 @@ reports:
   external-integration-test-results:
     files:
       - "build/test-results/externalIntegrationTests/*.xml"
+      - "build/test-results/nightlyTests/*.xml"
     file-format: JUNITXML
 cache:
   paths:

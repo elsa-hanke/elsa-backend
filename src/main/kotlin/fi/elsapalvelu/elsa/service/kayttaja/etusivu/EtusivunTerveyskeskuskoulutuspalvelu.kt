@@ -57,7 +57,7 @@ class EtusivunTerveyskeskuskoulutuspalvelu(
     private fun muodostaAvoinAsia(kielialue: Locale, tunnus: Long? = null, paiva: LocalDate? = null) = AvoinAsiaDTO(
         id = tunnus,
         tyyppi = AvoinAsiaTyyppiEnum.TERVEYSKESKUSKOULUTUSJAKSO,
-        asia = messageSource.getMessage("avoimetasiat.terveyskeskuskoulutusjaksonhyvaksynta", arrayOf(), kielialue),
+        asia = messageSource.getMessage("avoimetasiat.terveyskeskuskoulutusjaksonhyvaksynta", emptyArray(), kielialue),
         pvm = paiva
     )
 }

@@ -2,6 +2,7 @@ package fi.elsapalvelu.elsa.service.kayttaja.kirjautuminen
 
 import fi.elsapalvelu.elsa.config.ApplicationProperties
 import fi.elsapalvelu.elsa.config.LoginException
+import fi.elsapalvelu.elsa.config.SUOMIFI_REGISTRATION_ID
 import fi.elsapalvelu.elsa.domain.kayttaja.Authority
 import fi.elsapalvelu.elsa.domain.kayttaja.User
 import fi.elsapalvelu.elsa.repository.kayttaja.UserRepository
@@ -17,6 +18,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
 import org.slf4j.LoggerFactory
 import org.springframework.core.env.Environment
+import org.springframework.security.saml2.provider.service.registration.RelyingPartyRegistration
 import org.springframework.stereotype.Service
 import tech.jhipster.config.JHipsterConstants.SPRING_PROFILE_DEVELOPMENT
 
@@ -28,17 +30,28 @@ class Kirjautumispalvelu(
     private val opintotietopalvelu: KirjautumisenOpintotietopalvelu,
     private val kayttooikeuspalvelu: KirjautumisenKayttooikeuspalvelu,
     private val asetukset: ApplicationProperties,
-    private val ymparisto: Environment
+    private val ymparisto: Environment,
+    private val replikanSuomifiKirjautuminen: ReplikanSuomifiKirjautuminen? = null
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
-    fun kirjaudu(hetu: String?, eppn: String?, etunimi: String, sukunimi: String): Kirjautumistulos {
+    init {
+        check(!ymparisto.matchesProfiles("replica & prod")) { "The replica profile cannot be used with prod" }
+    }
+
+    fun kirjaudu(
+        rekisterointi: RelyingPartyRegistration, hetu: String?, eppn: String?, etunimi: String, sukunimi: String
+    ): Kirjautumistulos {
         val avainTavut = Base64.getDecoder().decode(asetukset.getSecurity().encodedKey)
         val salausavain: SecretKey = SecretKeySpec(avainTavut, 0, avainTavut.size, asetukset.getSecurity().secretKeyAlgorithm)
 
         val salain = Cipher.getInstance(asetukset.getSecurity().cipherAlgorithm)
-        val kayttaja = haeKirjautuvaKayttaja(salain, salausavain, hetu, eppn, etunimi, sukunimi)
-        return kayttooikeuspalvelu.tarkistaKayttooikeudet(kayttaja.id.required(), etunimi, sukunimi)
+        val kayttajatunnus = if (replikanSuomifiKirjautuminen != null && rekisterointi.registrationId == SUOMIFI_REGISTRATION_ID) {
+            replikanSuomifiKirjautuminen.haeKayttajatunnus(rekisterointi, salain, salausavain, hetu)
+        } else {
+            haeKirjautuvaKayttaja(salain, salausavain, hetu, eppn, etunimi, sukunimi).id.required()
+        }
+        return kayttooikeuspalvelu.tarkistaKayttooikeudet(kayttajatunnus, etunimi, sukunimi)
     }
 
     internal fun haeKirjautuvaKayttaja(

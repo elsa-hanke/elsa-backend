@@ -40,7 +40,7 @@ class SisuTreOpintotietodataFetchingServiceImpl(
 
     override suspend fun fetchOpintotietodata(hetu: String): OpintotietodataDTO? {
         val endpointUrl = "${applicationProperties.getSecurity().getSisuTre().endpointUrl.required()}/study-rights"
-        val postBody = "{\"id\": \"$hetu\"}"
+        val postBody = """{"id": "$hetu"}"""
         val request = Request.Builder().url(endpointUrl).post(postBody.toRequestBody()).build()
         try {
             return sisuTreClientBuilder.okHttpClient().newCall(request).execute().use { response ->

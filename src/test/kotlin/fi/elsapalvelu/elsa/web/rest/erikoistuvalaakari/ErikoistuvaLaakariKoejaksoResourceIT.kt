@@ -1,5 +1,6 @@
 package fi.elsapalvelu.elsa.web.rest.erikoistuvalaakari
 
+import com.fasterxml.jackson.databind.node.ObjectNode
 import fi.elsapalvelu.elsa.ElsaBackendApp
 import fi.elsapalvelu.elsa.domain.koejakso.*
 import fi.elsapalvelu.elsa.domain.kayttaja.*
@@ -18,6 +19,7 @@ import org.hamcrest.core.IsNull
 import org.junit.jupiter.api.*
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockMultipartFile
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
@@ -388,8 +390,15 @@ class ErikoistuvaLaakariKoejaksoResourceIT : ResourceIntegrationTestBase() {
         val databaseSizeBeforeCreate = koejaksonValiarviointiRepository.findAll().size
 
         val koejaksonValiarviointiDTO = koejaksonValiarviointiMapper.toDto(koejaksonValiarviointi)
-        restKoejaksoMockMvc.perform(post("/api/erikoistuva-laakari/koejakso/valiarviointi")
-                .contentType(MediaType.APPLICATION_JSON).content(convertObjectToJsonBytes(koejaksonValiarviointiDTO)).with(csrf())).andExpect(status().isCreated)
+        val request = objectMapper.valueToTree<ObjectNode>(koejaksonValiarviointiDTO)
+        request.putPOJO("lahikouluttaja", KayttajaHelper.valintalistanKentat(requireNotNull(koejaksonValiarviointi.lahikouluttaja)))
+        request.putPOJO("lahiesimies", KayttajaHelper.valintalistanKentat(requireNotNull(koejaksonValiarviointi.lahiesimies)))
+        restKoejaksoMockMvc.perform(
+            post("/api/erikoistuva-laakari/koejakso/valiarviointi")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsBytes(request))
+                .with(csrf())
+        ).andExpect(status().isCreated)
 
         val valiarviointiList = koejaksonValiarviointiRepository.findAll()
         assertThat(valiarviointiList).hasSize(databaseSizeBeforeCreate + 1)
@@ -591,6 +600,32 @@ class ErikoistuvaLaakariKoejaksoResourceIT : ResourceIntegrationTestBase() {
         assertThat(arviointi.opintooikeus?.yliopisto?.nimi.toString()).isEqualTo(koejaksonVastuuhenkilonArvioDTO.erikoistuvanYliopisto)
         assertNull(arviointi.vastuuhenkilo)
         assertThat(arviointi.muokkauspaiva).isNotNull
+    }
+
+    @Test
+    @Transactional
+    fun `erikoistuva voi lahettaa oman arvion uudelleen`() {
+        initKoejakso()
+        val arvio = koejaksonVastuuhenkilonArvio.apply { erikoistuvanKuittausaika = null }
+        koejaksonVastuuhenkilonArvioRepository.saveAndFlush(arvio)
+        val lomake = koejaksonVastuuhenkilonArvioMapper.toDto(arvio).apply {
+            erikoistuvanSahkoposti = UPDATED_EMAIL
+            erikoistuvanPuhelinnumero = UPDATED_PHONE
+        }
+
+        restKoejaksoMockMvc.perform(
+            multipart(HttpMethod.PUT, "/api/erikoistuva-laakari/koejakso/vastuuhenkilonarvio")
+                .param("vastuuhenkilonArvioJson", objectMapper.writeValueAsString(lomake))
+                .with(csrf())
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.id").value(arvio.id))
+
+        flushClear()
+        val tallennettu = koejaksonVastuuhenkilonArvioRepository.findById(arvio.id!!).orElseThrow()
+        assertThat(tallennettu.erikoistuvanKuittausaika).isNotNull()
+        assertThat(tallennettu.virkailijaHyvaksynyt).isFalse()
+        assertThat(userRepository.findById(user.id!!).orElseThrow().email).isEqualTo(UPDATED_EMAIL)
     }
 
     @Test

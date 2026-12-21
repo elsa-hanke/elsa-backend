@@ -223,7 +223,7 @@ class ErikoistuvaLaakariMuutToiminnotResource(
     @GetMapping("/kouluttajat-vastuuhenkilot")
     fun getKouluttajatJaVastuuhenkilot(
         principal: Principal?
-    ): ResponseEntity<List<KayttajaDTO>> {
+    ): ResponseEntity<List<KayttajaValintaDTO>> {
         val user = userService.getAuthenticatedUser(principal)
         return ResponseEntity.ok(
             kayttajaService.findKouluttajatAndVastuuhenkilotFromSameYliopisto(

@@ -20,7 +20,7 @@ data class KayttajahallintaKayttajaListItemDTO(
     var syntymaaika: LocalDate? = null,
 
     @get: NotNull
-    var yliopistotAndErikoisalat: List<KayttajahallintaYliopistoErikoisalaDTO> = listOf(),
+    var yliopistotAndErikoisalat: List<KayttajahallintaYliopistoErikoisalaDTO> = emptyList(),
 
     @get: NotNull
     var kayttajatilinTila: KayttajatilinTila? = null

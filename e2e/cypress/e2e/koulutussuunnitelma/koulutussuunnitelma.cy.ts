@@ -18,6 +18,9 @@ import {E2E_ERIKOISTUVA_EMAIL} from "../../support/commands";
 describe('Koulutussuunnitelma', () => {
   before(() => {
     cy.resetErikoistuvaE2eState()
+  })
+
+  beforeEach(() => {
     cy.loginAsErikoistuva()
   })
 
@@ -82,5 +85,49 @@ describe('Koulutussuunnitelma', () => {
     // Uusi koulutusjakso näkyy koulutussuunnitelmassa
     cy.visit('/koulutussuunnitelma')
     cy.contains('E2E Testi Koulutusjakso').should('be.visible')
+  })
+
+  it('tallentaa henkilökohtaisen koulutussuunnitelman kaikki tekstikentät', () => {
+    const kentat = [
+      { label: 'Motivaatiokirje', key: 'motivaatiokirje', value: 'Haluan kehittyä lääkärinä.' },
+      {
+        label: 'Opiskelu- ja työhistoria',
+        key: 'opiskeluJaTyohistoria',
+        value: 'Työskentelin vastaanotolla.',
+      },
+      { label: 'Vahvuudet', key: 'vahvuudet', value: 'Kuuntelen potilasta huolellisesti.' },
+      {
+        label: 'Tulevaisuuden visiointi',
+        key: 'tulevaisuudenVisiointi',
+        value: 'Haluan toimia kouluttajana.',
+      },
+      {
+        label: 'Osaamisen kartuttaminen',
+        key: 'osaamisenKartuttaminen',
+        value: 'Harjoittelen palautteen antamista.',
+      },
+      { label: 'Elämänkenttä', key: 'elamankentta', value: 'Varaan aikaa palautumiselle.' },
+    ]
+    const suunnitelmaApi = '**/erikoistuva-laakari/koulutussuunnitelma'
+    const lomake = '.muokkaa-koulutussuunnitelma'
+    const tekstikentta = (label: string) =>
+      cy.get(lomake).contains('label', label).parent().find('textarea')
+
+    cy.intercept('PUT', suunnitelmaApi).as('tallennaSuunnitelma')
+    cy.visit('/koulutussuunnitelma/muokkaus')
+    cy.get(lomake).contains('h2', 'Henkilökohtainen koulutussuunnitelma').should('be.visible')
+    kentat.forEach(({ label, value }) => tekstikentta(label).clear().type(value))
+
+    cy.get(lomake).contains('button[type="submit"]', 'Tallenna').click()
+    cy.wait('@tallennaSuunnitelma').then(({ response }) => {
+      expect(response?.statusCode).to.eq(200)
+      kentat.forEach(({ key, value }) => expect(response?.body?.[key]).to.eq(value))
+    })
+    cy.location('pathname').should('eq', '/koulutussuunnitelma')
+
+    cy.intercept('GET', suunnitelmaApi).as('haeTallennettuSuunnitelma')
+    cy.visit('/koulutussuunnitelma/muokkaus')
+    cy.wait('@haeTallennettuSuunnitelma').its('response.statusCode').should('eq', 200)
+    kentat.forEach(({ label, value }) => tekstikentta(label).should('have.value', value))
   })
 })

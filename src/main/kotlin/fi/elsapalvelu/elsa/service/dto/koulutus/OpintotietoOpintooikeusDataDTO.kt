@@ -15,7 +15,7 @@ data class OpintotietoOpintooikeusDataDTO(
 
     var asetus: String? = null,
 
-    var erikoisalaTunnisteList: List<String>? = listOf(),
+    var erikoisalaTunnisteList: List<String>? = emptyList(),
 
     var tila: OpintooikeudenTila? = null,
 

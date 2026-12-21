@@ -30,7 +30,7 @@ class OpintosuoritusServiceImpl(
                 opintooikeus?.erikoistuvaLaakari?.id.required(),
                 YEK_ERIKOISALA_ID
                 ).filter { it.tyyppi?.nimi == OpintosuoritusTyyppiEnum.YEK_PATEVYYS }
-            else listOf()
+            else emptyList()
         val filteredSuoritukset = opintosuoritusRepository.findAllByOpintooikeusId(opintooikeusId)
             .filter { if (yekOikeus) yekTyypit.contains(it.tyyppi?.nimi) else !yekTyypit.contains(it.tyyppi?.nimi) }
         val opintosuorituksetList =

@@ -34,7 +34,7 @@ class PoissaolonSyyServiceImpl(
             return poissaolonSyyRepository.findAllByValid(
                 it.osaamisenArvioinninOppaanPvm ?: LocalDate.now(clock)
             ).map(poissaolonSyyMapper::toDto)
-        } ?: listOf()
+        } ?: emptyList()
     }
 
     @Transactional(readOnly = true)

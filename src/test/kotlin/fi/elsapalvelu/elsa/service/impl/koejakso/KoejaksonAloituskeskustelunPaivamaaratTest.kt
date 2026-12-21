@@ -5,7 +5,6 @@ import fi.elsapalvelu.elsa.domain.kayttaja.Kayttaja
 import fi.elsapalvelu.elsa.domain.kayttaja.Opintooikeus
 import fi.elsapalvelu.elsa.domain.kayttaja.User
 import fi.elsapalvelu.elsa.domain.koejakso.KoejaksonAloituskeskustelu
-import fi.elsapalvelu.elsa.repository.kayttaja.ErikoistuvaLaakariRepository
 import fi.elsapalvelu.elsa.repository.kayttaja.OpintooikeusRepository
 import fi.elsapalvelu.elsa.repository.kayttaja.KayttajaRepository
 import fi.elsapalvelu.elsa.repository.koejakso.KoejaksonAloituskeskusteluRepository
@@ -20,6 +19,7 @@ import java.time.ZoneId
 import java.util.Optional
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.provider.MethodSource
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
@@ -38,11 +38,21 @@ class KoejaksonAloituskeskustelunPaivamaaratTest {
     private val lahiesimies = Kayttaja(id = 3L, user = User(id = "lahiesimies"))
     private val erikoistuja = Kayttaja(id = 4L, user = User(id = "erikoistuja"))
     private val aiempiPaiva: LocalDate = LocalDate.of(2019, 1, 1)
-    private val erikoistujat = mock<ErikoistuvaLaakariRepository>()
     private val opintooikeudet = mock<OpintooikeusRepository>()
     private val valtuutukset = mock<KouluttajavaltuutusService>()
     private val lomake = KoejaksonAloituskeskusteluDTO(id = 1L)
     private val muutokset = KoejaksonAloituskeskustelu()
+
+    @Test
+    fun `erikoistuvan muokkaus ei kuittaa aloituskeskustelua kouluttajana`() {
+        val tallennettu = valmisteleAloituskeskustelu().apply { lahikouluttaja = erikoistuja }
+        muutokset.lahikouluttaja = erikoistuja
+
+        luoPalvelu(paivamaaratapaukset().first()).update(lomake, "erikoistuja", erikoistuvanMuokkaus = true)
+
+        assertThat(tallennettu.lahikouluttajaHyvaksynyt).isFalse()
+        assertThat(tallennettu.lahikouluttajanKuittausaika).isNull()
+    }
 
     @ParameterizedTest
     @MethodSource("paivamaaratapaukset")
@@ -51,7 +61,7 @@ class KoejaksonAloituskeskustelunPaivamaaratTest {
             lahikouluttajanKuittausaika = aiempiPaiva
         }
 
-        luoPalvelu(aika).update(lomake, "lahikouluttaja")
+        luoPalvelu(aika).update(lomake, "lahikouluttaja", erikoistuvanMuokkaus = false)
 
         assertThat(aloituskeskustelu.lahikouluttajanKuittausaika).isEqualTo(aika.odotettu)
         assertThat(aloituskeskustelu.lahikouluttajaHyvaksynyt).isTrue()
@@ -69,7 +79,7 @@ class KoejaksonAloituskeskustelunPaivamaaratTest {
         }
         muutokset.korjausehdotus = tapaus.korjausehdotus
 
-        luoPalvelu(tapaus.aika).update(lomake, "lahiesimies")
+        luoPalvelu(tapaus.aika).update(lomake, "lahiesimies", erikoistuvanMuokkaus = false)
 
         assertThat(aloituskeskustelu.lahiesimiehenKuittausaika).isEqualTo(tapaus.aika.odotettu)
         assertThat(aloituskeskustelu.lahiesimiesHyvaksynyt).isTrue()
@@ -87,7 +97,7 @@ class KoejaksonAloituskeskustelunPaivamaaratTest {
         }
         muutokset.korjausehdotus = "Tarkenna tavoitteet"
 
-        luoPalvelu(aika).update(lomake, "lahiesimies")
+        luoPalvelu(aika).update(lomake, "lahiesimies", erikoistuvanMuokkaus = false)
 
         assertThat(aloituskeskustelu.lahikouluttajanKuittausaika).isNull()
         assertThat(aloituskeskustelu.lahikouluttajaHyvaksynyt).isFalse()
@@ -104,7 +114,7 @@ class KoejaksonAloituskeskustelunPaivamaaratTest {
     fun `sama lahikouluttaja ja lahiesimies kuittaa molemmat roolit kellon paivalla`(aika: Paivamaaratapaus) {
         val aloituskeskustelu = valmisteleAloituskeskustelu().apply { lahiesimies = lahikouluttaja }
 
-        luoPalvelu(aika).update(lomake, "lahikouluttaja")
+        luoPalvelu(aika).update(lomake, "lahikouluttaja", erikoistuvanMuokkaus = false)
 
         assertThat(aloituskeskustelu.lahikouluttajanKuittausaika).isEqualTo(aika.odotettu)
         assertThat(aloituskeskustelu.lahiesimiehenKuittausaika).isEqualTo(aika.odotettu)
@@ -123,7 +133,7 @@ class KoejaksonAloituskeskustelunPaivamaaratTest {
             lahiesimiehenKuittausaika = aiempiPaiva
         }
 
-        luoPalvelu(aika).update(lomake, "lahikouluttaja")
+        luoPalvelu(aika).update(lomake, "lahikouluttaja", erikoistuvanMuokkaus = false)
 
         assertThat(aloituskeskustelu.lahikouluttajanKuittausaika).isEqualTo(aiempiPaiva)
         assertThat(aloituskeskustelu.lahiesimiehenKuittausaika).isEqualTo(aiempiPaiva)
@@ -154,7 +164,7 @@ class KoejaksonAloituskeskustelunPaivamaaratTest {
         muutokset.lahetetty = true
         muutokset.koejaksonAlkamispaiva = aiempiPaiva
 
-        luoPalvelu(aika).update(lomake, "erikoistuja")
+        luoPalvelu(aika).update(lomake, "erikoistuja", erikoistuvanMuokkaus = true)
 
         assertThat(aloituskeskustelu.erikoistuvanKuittausaika).isEqualTo(aika.odotettu)
         assertThat(aloituskeskustelu.korjausehdotus).isNull()
@@ -168,7 +178,7 @@ class KoejaksonAloituskeskustelunPaivamaaratTest {
         val aloituskeskustelu = valmisteleAloituskeskustelu().apply { korjausehdotus = "Korjaa tiedot" }
         muutokset.lahetetty = false
 
-        luoPalvelu(aika).update(lomake, "erikoistuja")
+        luoPalvelu(aika).update(lomake, "erikoistuja", erikoistuvanMuokkaus = true)
 
         assertThat(aloituskeskustelu.erikoistuvanKuittausaika).isEqualTo(aiempiPaiva)
         assertThat(aloituskeskustelu.korjausehdotus).isEqualTo("Korjaa tiedot")
@@ -182,7 +192,7 @@ class KoejaksonAloituskeskustelunPaivamaaratTest {
         val aloituskeskustelu = valmisteleAloituskeskustelu().apply { lahetetty = true }
         muutokset.korjausehdotus = "Korjaa tiedot"
 
-        luoPalvelu(aika).update(lomake, "lahikouluttaja")
+        luoPalvelu(aika).update(lomake, "lahikouluttaja", erikoistuvanMuokkaus = false)
 
         assertThat(aloituskeskustelu.erikoistuvanKuittausaika).isNull()
         assertThat(aloituskeskustelu.lahikouluttajanKuittausaika).isNull()
@@ -204,7 +214,6 @@ class KoejaksonAloituskeskustelunPaivamaaratTest {
         whenever(aloituskeskusteluMapper.toEntity(lomake)).thenReturn(muutokset)
         whenever(aloituskeskusteluMapper.toDto(any<KoejaksonAloituskeskustelu>())).thenReturn(lomake)
         whenever(opintooikeudet.findById(11L)).thenReturn(Optional.of(aloituskeskustelu.opintooikeus!!))
-        whenever(erikoistujat.findOneByKayttajaUserId("erikoistuja")).thenReturn(aloituskeskustelu.opintooikeus!!.erikoistuvaLaakari)
         muutokset.id = 1L
         muutokset.lahikouluttaja = lahikouluttaja
         muutokset.lahiesimies = lahiesimies
@@ -220,7 +229,6 @@ class KoejaksonAloituskeskustelunPaivamaaratTest {
         mailService = ilmoitukset,
         kayttajaRepository = kayttajat,
         opintooikeusRepository = opintooikeudet,
-        erikoistuvaLaakariRepository = erikoistujat,
         userRepository = mock(),
         kouluttajavaltuutusService = valtuutukset,
         opintooikeusService = mock(),

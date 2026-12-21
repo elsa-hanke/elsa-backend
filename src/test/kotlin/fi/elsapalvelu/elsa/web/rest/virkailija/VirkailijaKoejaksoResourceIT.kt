@@ -240,11 +240,10 @@ class VirkailijaKoejaksoResourceIT {
     }
 
     fun initTest(virkailijaYliopisto: Yliopisto? = null) {
-        user = KayttajaResourceWithMockUserIT.createEntity()
+        user = KayttajaResourceWithMockUserIT.createEntity(authority = Authority(OPINTOHALLINNON_VIRKAILIJA))
         em.persist(user)
         em.flush()
-        val userDetails = mapOf<String, List<Any>>(
-        )
+        val userDetails = emptyMap<String, List<Any>>()
         val authorities = listOf(SimpleGrantedAuthority(OPINTOHALLINNON_VIRKAILIJA))
         val authentication = Saml2Authentication(
             testSamlPrincipal(user.id, userDetails),

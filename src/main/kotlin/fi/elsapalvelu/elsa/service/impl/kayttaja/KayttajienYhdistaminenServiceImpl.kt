@@ -2,10 +2,12 @@ package fi.elsapalvelu.elsa.service.impl.kayttaja
 
 import fi.elsapalvelu.elsa.required
 
+import fi.elsapalvelu.elsa.audit.AuditLoggingWrapper
 import fi.elsapalvelu.elsa.domain.kayttaja.Authority
 import fi.elsapalvelu.elsa.domain.kayttaja.Kayttaja
 import fi.elsapalvelu.elsa.domain.kayttaja.KayttajaYliopistoErikoisala
 import fi.elsapalvelu.elsa.domain.kayttaja.User
+import fi.elsapalvelu.elsa.extensions.runAfterCommit
 import fi.elsapalvelu.elsa.repository.*
 import fi.elsapalvelu.elsa.repository.koejakso.*
 import fi.elsapalvelu.elsa.repository.tyoskentely.*
@@ -17,14 +19,19 @@ import fi.elsapalvelu.elsa.repository.valmistuminen.*
 import fi.elsapalvelu.elsa.repository.kayttaja.*
 import fi.elsapalvelu.elsa.repository.perustiedot.*
 import fi.elsapalvelu.elsa.security.ERIKOISTUVA_LAAKARI
+import fi.elsapalvelu.elsa.security.HENKILOKUNNAN_ROOLIT
 import fi.elsapalvelu.elsa.security.KOULUTTAJA
+import fi.elsapalvelu.elsa.security.OPINTOHALLINNON_VIRKAILIJA
+import fi.elsapalvelu.elsa.security.TEKNINEN_PAAKAYTTAJA
 import fi.elsapalvelu.elsa.security.YEK_KOULUTETTAVA
 import fi.elsapalvelu.elsa.service.kayttaja.KayttajienYhdistaminenService
+import fi.elsapalvelu.elsa.service.dto.kayttaja.UserDTO
 import fi.elsapalvelu.elsa.service.dto.kayttajahallinta.KayttajienYhdistaminenDTO
 import fi.elsapalvelu.elsa.service.dto.kayttajahallinta.KayttajienYhdistaminenResult
 import fi.elsapalvelu.elsa.web.rest.errors.BadRequestAlertException
 import jakarta.persistence.EntityManager
 import org.slf4j.LoggerFactory
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
@@ -45,71 +52,116 @@ class KayttajienYhdistaminenServiceImpl(
     private val suoritusarvioinninKommenttiRepository: SuoritusarvioinninKommenttiRepository,
     private val arviointityokaluRepository: ArviointityokaluRepository,
     private val seurantajaksoRepository: SeurantajaksoRepository,
+    private val kayttajaQueryService: KayttajaQueryService,
     private val entityManager: EntityManager
 ) : KayttajienYhdistaminenService {
 
     private val log = LoggerFactory.getLogger(javaClass)
 
     @Transactional(rollbackFor = [Exception::class])
-    override fun yhdistaKayttajatilit(kayttajienYhdistaminenDTo: KayttajienYhdistaminenDTO): List<KayttajienYhdistaminenResult> {
+    override fun yhdistaKayttajatilit(
+        kayttajienYhdistaminenDto: KayttajienYhdistaminenDTO,
+        yhdistaja: UserDTO
+    ): List<KayttajienYhdistaminenResult> {
+        val yhdistajaId = yhdistaja.id.required()
+        val yhdistajanRooli = tarkistaYhdistajanRooli(yhdistajaId, yhdistaja.authorities.orEmpty())
+        val ensimmainenId = kayttajienYhdistaminenDto.ensimmainenKayttajaId.required()
+        val toinenId = kayttajienYhdistaminenDto.toinenKayttajaId.required()
+        val ensimmainenKayttaja = kayttajaRepository.findById(ensimmainenId)
+            .orElseThrow { yhdistaminenEstetty() }
+        val toinenKayttaja = kayttajaRepository.findById(toinenId)
+            .orElseThrow { yhdistaminenEstetty() }
+
+        if (yhdistajanRooli == OPINTOHALLINNON_VIRKAILIJA) {
+            tarkistaVirkailijanKohteet(yhdistajaId, ensimmainenId, toinenKayttaja)
+        }
+
+        val sailytettavaTili = ensimmainenKayttaja.user.required()
+        val poistettavaTili = toinenKayttaja.user.required()
+        tarkistaKohteidenRoolit(sailytettavaTili, poistettavaTili)
+        val sahkoposti = kayttajienYhdistaminenDto.yhteinenSahkoposti
+        tarkistaSahkopostinYksilollisyys(sahkoposti, sailytettavaTili.id.required(), poistettavaTili.id.required())
+
         val tilanne: ArrayList<KayttajienYhdistaminenResult> = arrayListOf()
-        val ensimmainenKayttaja = kayttajaRepository.findById(kayttajienYhdistaminenDTo.ensimmainenKayttajaId.required())
-        val toinenKayttaja = kayttajaRepository.findById(kayttajienYhdistaminenDTo.toinenKayttajaId.required())
+        kasitteleKouluttajavaltuutukset(tilanne, ensimmainenKayttaja, toinenKayttaja)
+        kasitteleKayttajaYliopistoErikoisalat(tilanne, ensimmainenKayttaja, toinenKayttaja)
+        kasitteleKoejaksonAloituskeskustelut(tilanne, ensimmainenKayttaja, toinenKayttaja)
+        kasitteleKoejaksonValiarvioinnit(tilanne, ensimmainenKayttaja, toinenKayttaja)
+        kasitteleKoejaksonLoppukeskustelut(tilanne, ensimmainenKayttaja, toinenKayttaja)
+        kasitteleKoejaksonKehittamistoimenpiteet(tilanne, ensimmainenKayttaja, toinenKayttaja)
+        kasitteleSeurantajaksot(tilanne, ensimmainenKayttaja, toinenKayttaja)
+        kasitteleKoulutussopimukset(tilanne, ensimmainenKayttaja, toinenKayttaja)
+        kasitteleSuoritusarvioinnit(tilanne, ensimmainenKayttaja, toinenKayttaja)
+        kasitteleArvioinninKommentit(tilanne, ensimmainenKayttaja, toinenKayttaja)
+        kasitteleArviointityokalut(tilanne, ensimmainenKayttaja, toinenKayttaja)
+        poistaVerificationToken(tilanne, toinenKayttaja)
+        poistaToinenKayttaja(tilanne, toinenKayttaja)
+        lisaaKayttajalleRooli(tilanne, sailytettavaTili, Authority(KOULUTTAJA))
+        sailytettavaTili.email = sahkoposti
+        userRepository.save(sailytettavaTili)
+        tilanne.add(KayttajienYhdistaminenResult("YhteinenSahkoposti", true))
 
-        val ensimmainenAuthority: Authority? = ensimmainenKayttaja.get().user?.activeAuthority
-        val toinenAuthority: Authority? = toinenKayttaja.get().user?.activeAuthority
+        runAfterCommit {
+            AuditLoggingWrapper.info(
+                "Käyttäjätilit yhdistetty: yhdistäjä $yhdistajaId, säilytetty $ensimmainenId, poistettu $toinenId"
+            )
+        }
+        return tilanne
+    }
 
-        if ((ensimmainenAuthority == Authority(ERIKOISTUVA_LAAKARI) || ensimmainenAuthority == Authority(YEK_KOULUTETTAVA))
-            && toinenAuthority == Authority(KOULUTTAJA)
+    private fun tarkistaYhdistajanRooli(yhdistajaId: String, istunnonRoolit: Set<String>): String {
+        val user = userRepository.findByIdWithAuthorities(yhdistajaId).orElseThrow { yhdistaminenEstetty() }
+        val rooli = user.activeAuthority?.name
+        if (rooli !in yhdistajanRoolit || rooli !in istunnonRoolit || user.activeAuthority !in user.authorities) {
+            throw yhdistaminenEstetty()
+        }
+        return rooli.required()
+    }
+
+    private fun tarkistaVirkailijanKohteet(yhdistajaId: String, ensimmainenId: Long, toinenKayttaja: Kayttaja) {
+        val yliopistoId = kayttajaRepository.findOneByUserId(yhdistajaId).orElseThrow { yhdistaminenEstetty() }
+            .yliopistot.firstOrNull()?.id ?: throw yhdistaminenEstetty()
+        val kouluttajanYliopistot = toinenKayttaja.yliopistot.map { it.id } +
+            toinenKayttaja.yliopistotAndErikoisalat.map { it.yliopisto?.id }
+        if (!kayttajaQueryService.kuuluukoKayttajaYhdistamisenYliopistorajaukseen(
+                ensimmainenId, yliopistoId, salliKouluttajaIlmanErikoistujatilia = false
+            ) ||
+            !kayttajaQueryService.kuuluukoKayttajaYhdistamisenYliopistorajaukseen(
+                toinenKayttaja.id.required(), yliopistoId, salliKouluttajaIlmanErikoistujatilia = true
+            ) ||
+            (kouluttajanYliopistot.isNotEmpty() && yliopistoId !in kouluttajanYliopistot)
         ) {
-            log.info(
-                "Käyttäjätilien yhdistäminen kutsuttu erikoistuvalle id {} ja kouluttajalle id {}",
-                ensimmainenKayttaja.get().id, toinenKayttaja.get().id
-            )
+            throw yhdistaminenEstetty()
+        }
+    }
 
-            kasitteleKouluttajavaltuutukset(tilanne, ensimmainenKayttaja.get(), toinenKayttaja.get())
-            kasitteleKayttajaYliopistoErikoisalat(tilanne, ensimmainenKayttaja.get(), toinenKayttaja.get())
-
-            kasitteleKoejaksonAloituskeskustelut(tilanne, ensimmainenKayttaja.get(), toinenKayttaja.get())
-            kasitteleKoejaksonValiarvioinnit(tilanne, ensimmainenKayttaja.get(), toinenKayttaja.get())
-            kasitteleKoejaksonLoppukeskustelut(tilanne, ensimmainenKayttaja.get(), toinenKayttaja.get())
-            kasitteleKoejaksonKehittamistoimenpiteet(tilanne, ensimmainenKayttaja.get(), toinenKayttaja.get())
-
-            kasitteleSeurantajaksot(tilanne, ensimmainenKayttaja.get(), toinenKayttaja.get())
-            kasitteleKoulutussopimukset(tilanne, ensimmainenKayttaja.get(), toinenKayttaja.get())
-            kasitteleSuoritusarvioinnit(tilanne, ensimmainenKayttaja.get(), toinenKayttaja.get())
-            kasitteleArvioinninKommentit(tilanne, ensimmainenKayttaja.get(), toinenKayttaja.get())
-            kasitteleArviointityokalut(tilanne, ensimmainenKayttaja.get(), toinenKayttaja.get())
-            poistaVerificationToken(tilanne, toinenKayttaja.get())
-            poistaToinenKayttaja(tilanne, toinenKayttaja.get())
-            lisaaKayttajalleRooli(tilanne, ensimmainenKayttaja.get().user.required(), Authority(KOULUTTAJA))
-
-            try {
-                val ensimmainenUser = ensimmainenKayttaja.get().user.required()
-                ensimmainenUser.required().email = kayttajienYhdistaminenDTo.yhteinenSahkoposti
-                userRepository.save(ensimmainenUser)
-                log.info(
-                    "YhteinenSahkoposti vaihdettu sähköpostiosoite käyttäjälle id:llä {}",
-                    ensimmainenKayttaja.get().id
-                )
-                tilanne.add(KayttajienYhdistaminenResult("YhteinenSahkoposti", true))
-            } catch (e: Exception) {
-                log.error("YhteinenSahkoposti sähköpostin vaihto virhe", e)
-                throw e
-            }
-
-            log.info(
-                "Käyttäjätilien yhdistämisen muutokset valmisteltu erikoistuvalle id {} ja kouluttajalle id {}",
-                ensimmainenKayttaja.get().id, toinenKayttaja.get().id
-            )
-        } else {
+    private fun tarkistaKohteidenRoolit(ensimmainen: User, toinen: User) {
+        val ensimmainenRooli = ensimmainen.activeAuthority?.name
+        if (ensimmainenRooli !in erikoistujanRoolit || toinen.activeAuthority?.name != KOULUTTAJA ||
+            (ensimmainen.authorities + toinen.authorities).any { it.name in suojatutRoolit }
+        ) {
             throw BadRequestAlertException(
                 "Valituilla käyttäjillä on roolit joiden yhdistystä ei tällä hetkellä tueta",
                 "user", "invalidauthorities"
             )
         }
+    }
 
-        return tilanne
+    private fun tarkistaSahkopostinYksilollisyys(sahkoposti: String, ensimmainenId: String, toinenId: String) {
+        if (userRepository.existsByEmailIgnoreCaseAndIdNotIn(sahkoposti, listOf(ensimmainenId, toinenId))) {
+            throw BadRequestAlertException(
+                "Samalla sähköpostilla löytyy jo toinen käyttäjä.",
+                "user", "dataillegal.samalla-sahkopostilla-loytyy-jo-toinen-kayttaja"
+            )
+        }
+    }
+
+    private fun yhdistaminenEstetty() = AccessDeniedException("Käyttäjätilejä ei voi yhdistää näillä käyttöoikeuksilla")
+
+    private companion object {
+        val yhdistajanRoolit = setOf(TEKNINEN_PAAKAYTTAJA, OPINTOHALLINNON_VIRKAILIJA)
+        val erikoistujanRoolit = setOf(ERIKOISTUVA_LAAKARI, YEK_KOULUTETTAVA)
+        val suojatutRoolit = HENKILOKUNNAN_ROOLIT - KOULUTTAJA
     }
 
     // perustuu oletukseen että ensimmäinen on erikoistuja (jää) ja toinen kouluttaja (poistetaan)

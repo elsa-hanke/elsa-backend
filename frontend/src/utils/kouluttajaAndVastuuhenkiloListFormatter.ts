@@ -1,10 +1,11 @@
 import Vue from 'vue'
 
-import { Kayttaja } from '@/types'
-
-export function formatList(vue: Vue, kouluttajatAndVastuuhenkilot?: Kayttaja[]): Kayttaja[] {
+export function formatList<T extends { nimi: string; sahkoposti?: string | null }>(
+  vue: Vue,
+  kouluttajatAndVastuuhenkilot?: T[]
+): T[] {
   return kouluttajatAndVastuuhenkilot
-    ? kouluttajatAndVastuuhenkilot?.map((kayttaja: Kayttaja) => {
+    ? kouluttajatAndVastuuhenkilot.map((kayttaja) => {
         if (kayttaja.sahkoposti) {
           const formattedKayttaja = Object.assign({}, kayttaja)
           formattedKayttaja.nimi = `${kayttaja.nimi} (${kayttaja.sahkoposti})`

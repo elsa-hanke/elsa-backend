@@ -67,7 +67,7 @@ class ErikoistuvaLaakariMuutToiminnotResourceIT {
         val erikoistuvaUser = KayttajaResourceWithMockUserIT.createEntity()
         em.persist(erikoistuvaUser)
         em.flush()
-        val userDetails = mapOf<String, List<Any>>()
+        val userDetails = emptyMap<String, List<Any>>()
         val authorities = listOf(SimpleGrantedAuthority(ERIKOISTUVA_LAAKARI))
         val authentication = Saml2Authentication(
             testSamlPrincipal(erikoistuvaUser.id, userDetails),

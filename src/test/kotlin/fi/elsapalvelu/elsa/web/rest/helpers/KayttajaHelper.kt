@@ -13,6 +13,15 @@ object KayttajaHelper {
     private const val UPDATED_NIMI = "BBBBBBBBBB"
     const val DEFAULT_NIMIKE = "DEFAULT_NIMIKE"
 
+    fun valintalistanKentat(kayttaja: Kayttaja) = mapOf(
+        "id" to kayttaja.id,
+        "nimi" to kayttaja.getNimi(),
+        "etunimi" to kayttaja.user?.firstName,
+        "sukunimi" to kayttaja.user?.lastName,
+        "sahkoposti" to kayttaja.user?.email,
+        "nimike" to kayttaja.nimike
+    )
+
     fun createEntity(em: EntityManager, user: User? = null): Kayttaja {
         val kayttaja = Kayttaja(
             nimike = DEFAULT_NIMIKE,

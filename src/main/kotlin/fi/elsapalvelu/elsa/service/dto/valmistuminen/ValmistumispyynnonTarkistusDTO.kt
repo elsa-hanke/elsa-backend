@@ -58,7 +58,7 @@ data class ValmistumispyynnonTarkistusDTO(
 
     var johtamiskoulutusVaadittu: Double? = null,
 
-    var kuulustelut: List<OpintosuoritusDTO>? = listOf(),
+    var kuulustelut: List<OpintosuoritusDTO>? = emptyList(),
 
     var koejaksoHyvaksyttyPvm: LocalDate? = null,
 

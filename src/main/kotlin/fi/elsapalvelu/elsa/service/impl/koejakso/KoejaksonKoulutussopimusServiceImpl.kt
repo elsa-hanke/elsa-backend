@@ -15,7 +15,6 @@ import fi.elsapalvelu.elsa.domain.seuranta.*
 import fi.elsapalvelu.elsa.domain.valmistuminen.*
 import fi.elsapalvelu.elsa.domain.kayttaja.*
 import fi.elsapalvelu.elsa.domain.perustiedot.*
-import fi.elsapalvelu.elsa.domain.perustiedot.VastuuhenkilonTehtavatyyppiEnum
 import fi.elsapalvelu.elsa.domain.perustiedot.VastuuhenkilonTehtavatyyppiEnum.*
 import fi.elsapalvelu.elsa.repository.*
 import fi.elsapalvelu.elsa.repository.koejakso.*
@@ -46,6 +45,7 @@ import fi.elsapalvelu.elsa.service.mapper.koejakso.KoejaksonKoulutussopimusMappe
 import fi.elsapalvelu.elsa.web.rest.errors.BadRequestAlertException
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.http.MediaType
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.thymeleaf.context.Context
@@ -62,7 +62,6 @@ private const val ENTITY_KOEJAKSON_SOPIMUS = "koejakson_koulutussopimus"
 @Service
 @Transactional
 class KoejaksonKoulutussopimusServiceImpl(
-    private val erikoistuvaLaakariRepository: ErikoistuvaLaakariRepository,
     private val koejaksonKoulutussopimusMapper: KoejaksonKoulutussopimusMapper,
     private val koejaksonKoulutussopimusRepository: KoejaksonKoulutussopimusRepository,
     private val mailService: TransactionalMailService,
@@ -135,27 +134,26 @@ class KoejaksonKoulutussopimusServiceImpl(
     }
 
     @Transactional(rollbackFor = [Exception::class])
-    override fun update(koulutussopimusDTO: KoejaksonKoulutussopimusDTO, userId: String): KoejaksonKoulutussopimusDTO {
+    override fun update(
+        koulutussopimusDTO: KoejaksonKoulutussopimusDTO,
+        kayttajaId: String,
+        rooli: KoejaksonKasittelurooli
+    ): KoejaksonKoulutussopimusDTO {
         var koulutussopimus = loadForUpdate(koulutussopimusDTO.id.required())
-        val kirjautunutErikoistuvaLaakari = erikoistuvaLaakariRepository.findOneByKayttajaUserId(userId)
-        val updatedKoulutussopimus = koejaksonKoulutussopimusMapper.toEntity(koulutussopimusDTO)
-        val onSopimuksenErikoistuja = kirjautunutErikoistuvaLaakari != null && kirjautunutErikoistuvaLaakari == koulutussopimus.opintooikeus?.erikoistuvaLaakari
+        val onSopimuksenErikoistuja = rooli == KoejaksonKasittelurooli.ERIKOISTUVA &&
+            koulutussopimus.opintooikeus?.erikoistuvaLaakari?.kayttaja?.user?.id == kayttajaId
+        val kouluttajat = if (rooli == KoejaksonKasittelurooli.KOULUTTAJA) {
+            koulutussopimus.kouluttajat.orEmpty().filter { it.kouluttaja?.user?.id == kayttajaId }
+        } else emptyList()
+        val vastuuhenkilo = if (rooli == KoejaksonKasittelurooli.VASTUUHENKILO) {
+            haeSopimuksenVastuuhenkilo(koulutussopimus)?.takeIf { it.user?.id == kayttajaId }
+        } else null
+        if (!onSopimuksenErikoistuja && kouluttajat.isEmpty() && vastuuhenkilo == null) {
+            throw AccessDeniedException("Ei oikeutta muokata koulutussopimusta.")
+        }
 
-        // Validate every field this caller can persist before changing data or sending notifications.
-        val vastuuhenkilo = kayttajaRepository.findOneByAuthoritiesYliopistoErikoisalaAndVastuuhenkilonTehtavatyyppi(listOf(VASTUUHENKILO),
-            koulutussopimus.opintooikeus?.yliopisto?.id, koulutussopimus.opintooikeus?.erikoisala?.id, KOEJAKSOSOPIMUSTEN_JA_KOEJAKSOJEN_HYVAKSYMINEN)
-        if (onSopimuksenErikoistuja) {
-            koulutussopimusPdfTextValidator.validateErikoistujanKentat(koulutussopimusDTO)
-        }
-        koulutussopimus.kouluttajat?.filter { it.kouluttaja?.user?.id == userId }?.forEach {
-            koulutussopimusPdfTextValidator.validateKouluttajanKentat(koulutussopimusDTO, it.id, userId)
-        }
-        if (vastuuhenkilo?.user?.id == userId) {
-            if (arkistointiService.isAsyncEnabled(koulutussopimus.opintooikeus?.yliopisto?.nimi.required(), CaseType.SOPIMUS)) {
-                validatePreviousApprovals(koulutussopimus)
-            }
-            koulutussopimusPdfTextValidator.validateVastuuhenkilonKentat(koulutussopimusDTO)
-        }
+        validoiSopimuksenPaivitys(koulutussopimus, koulutussopimusDTO, onSopimuksenErikoistuja, kouluttajat, vastuuhenkilo != null, kayttajaId)
+        val updatedKoulutussopimus = koejaksonKoulutussopimusMapper.toEntity(koulutussopimusDTO)
 
         if (onSopimuksenErikoistuja) {
             koulutussopimus = handleErikoistuva(koulutussopimus, updatedKoulutussopimus)
@@ -166,33 +164,70 @@ class KoejaksonKoulutussopimusServiceImpl(
             }
         }
 
-        koulutussopimus.kouluttajat?.toTypedArray()?.forEach {
-            if (it.kouluttaja?.user?.id == userId) {
-                koulutussopimus = handleKouluttaja(koulutussopimus, it, updatedKoulutussopimus)
-                updateKouluttajaContact(it, koulutussopimusDTO, userId)
-            }
+        kouluttajat.forEach {
+            koulutussopimus = handleKouluttaja(koulutussopimus, it, updatedKoulutussopimus)
+            updateKouluttajaContact(it, koulutussopimusDTO, kayttajaId)
         }
 
-        if (vastuuhenkilo?.user?.id == userId) {
+        if (vastuuhenkilo != null) {
             koulutussopimus = handleVastuuhenkilo(
-                koulutussopimus, updatedKoulutussopimus, vastuuhenkilo, koulutussopimusDTO, userId
+                koulutussopimus, updatedKoulutussopimus, vastuuhenkilo, koulutussopimusDTO, kayttajaId
             )
         }
 
         koulutussopimus = koejaksonKoulutussopimusRepository.save(koulutussopimus)
-        logger.info("Kasitelty kouluttaja paivitys kantaan KoejaksonKoulutussopimus id: ${koulutussopimus.id}, userId: $userId")
+        logger.info("Kasitelty kouluttaja paivitys kantaan KoejaksonKoulutussopimus id: ${koulutussopimus.id}, userId: $kayttajaId")
 
         val dto = koejaksonKoulutussopimusMapper.toDto(koulutussopimus)
-        if (dto.vastuuhenkilo?.sopimusHyvaksytty == true) {
-            logger.info("Kasitellaan sopimus hyvaksytty KoejaksonKoulutussopimus id: ${koulutussopimus.id}, userId: $userId")
+        if (vastuuhenkilo != null && dto.vastuuhenkilo?.sopimusHyvaksytty == true) {
+            logger.info("Kasitellaan sopimus hyvaksytty KoejaksonKoulutussopimus id: ${koulutussopimus.id}, userId: $kayttajaId")
             val asiakirja = luoPdf(dto, koulutussopimus)
             logger.info("Luotu koulutussopimuksesta pdf [asiakirjaId={}]", asiakirja.id)
             arkistointiService.archive(koulutussopimus, asiakirja)
         }
-        if (vastuuhenkilo?.user?.id == userId) {
+        if (vastuuhenkilo != null) {
             ilmoitaVastuuhenkilonKasittelysta(koulutussopimus)
         }
         return dto
+    }
+
+    private fun validoiSopimuksenPaivitys(
+        koulutussopimus: KoejaksonKoulutussopimus,
+        lomake: KoejaksonKoulutussopimusDTO,
+        onSopimuksenErikoistuja: Boolean,
+        kouluttajat: List<KoulutussopimuksenKouluttaja>,
+        onSopimuksenVastuuhenkilo: Boolean,
+        kayttajaId: String
+    ) {
+        if (koulutussopimus.vastuuhenkiloHyvaksynyt && (!onSopimuksenVastuuhenkilo || !lomake.korjausehdotus.isNullOrBlank())) {
+            throw BadRequestAlertException(
+                "Hyväksyttyä sopimusta ei saa muokata.", ENTITY_KOEJAKSON_SOPIMUS,
+                "dataillegal.hyvaksyttya-sopimusta-ei-saa-muokata"
+            )
+        }
+        if (onSopimuksenErikoistuja) {
+            tarkistaSopimuksenRivienTunnisteet(koulutussopimus, lomake)
+            koulutussopimusPdfTextValidator.validateErikoistujanKentat(lomake)
+        }
+        kouluttajat.forEach {
+            koulutussopimusPdfTextValidator.validateKouluttajanKentat(lomake, it.id, kayttajaId)
+        }
+        if (onSopimuksenVastuuhenkilo) {
+            if (arkistointiService.isAsyncEnabled(koulutussopimus.opintooikeus?.yliopisto?.nimi.required(), CaseType.SOPIMUS)) {
+                validatePreviousApprovals(koulutussopimus)
+            }
+            koulutussopimusPdfTextValidator.validateVastuuhenkilonKentat(lomake)
+        }
+    }
+
+    private fun tarkistaSopimuksenRivienTunnisteet(sopimus: KoejaksonKoulutussopimus, lomake: KoejaksonKoulutussopimusDTO) {
+        val kouluttajienTunnisteet = sopimus.kouluttajat.orEmpty().mapNotNull { it.id }.toSet()
+        val koulutuspaikkojenTunnisteet = sopimus.koulutuspaikat.orEmpty().mapNotNull { it.id }.toSet()
+        if (lomake.kouluttajat.orEmpty().mapNotNull { it.id }.any { it !in kouluttajienTunnisteet } ||
+            lomake.koulutuspaikat.orEmpty().mapNotNull { it.id }.any { it !in koulutuspaikkojenTunnisteet }
+        ) {
+            throw AccessDeniedException("Kouluttaja tai koulutuspaikka ei kuulu koulutussopimukseen.")
+        }
     }
 
     private fun loadForUpdate(id: Long): KoejaksonKoulutussopimus {
@@ -316,9 +351,7 @@ class KoejaksonKoulutussopimusServiceImpl(
 
         // Sähköposti vastuuhenkilölle hyväksytystä sopimuksesta
         if (result.kouluttajat?.all { it.sopimusHyvaksytty } == true) {
-            val vastuuhenkilo = kayttajaRepository.findOneByAuthoritiesYliopistoErikoisalaAndVastuuhenkilonTehtavatyyppi(listOf(VASTUUHENKILO),
-                    koulutussopimus.opintooikeus?.yliopisto?.id, koulutussopimus.opintooikeus?.erikoisala?.id,
-                    VastuuhenkilonTehtavatyyppiEnum.KOEJAKSOSOPIMUSTEN_JA_KOEJAKSOJEN_HYVAKSYMINEN)
+            val vastuuhenkilo = haeSopimuksenVastuuhenkilo(koulutussopimus)
             vastuuhenkilo?.user?.let {
                 mailService.sendEmailFromTemplate(it, templateName = "koulutussopimusVastuuhenkilolle.html", titleKey = "email.koulutussopimusvastuuhenkilolle.title",
                     properties = mapOf(Pair(MailProperty.ID, result.id.required().toString())))
@@ -453,6 +486,7 @@ class KoejaksonKoulutussopimusServiceImpl(
                 userId
             )
 
+        if (koulutussopimus.isEmpty) return Optional.empty()
         val koulutussopimusDTO = koulutussopimus.map(koejaksonKoulutussopimusMapper::toDto)
         val currentKayttaja = kayttajaRepository.findOneByUserId(userId).get()
         val currentKoulutussopimuksenKouluttaja = if (koulutussopimusDTO.isPresent)
@@ -472,18 +506,19 @@ class KoejaksonKoulutussopimusServiceImpl(
     ): Optional<KoejaksonKoulutussopimusDTO> {
         val koulutussopimus = koejaksonKoulutussopimusRepository.findById(id).orElse(null)
             ?: return Optional.empty()
-        val vastuuhenkilo =
-            kayttajaRepository.findOneByAuthoritiesYliopistoErikoisalaAndVastuuhenkilonTehtavatyyppi(
-                listOf(VASTUUHENKILO),
-                koulutussopimus.opintooikeus?.yliopisto?.id,
-                koulutussopimus.opintooikeus?.erikoisala?.id,
-                KOEJAKSOSOPIMUSTEN_JA_KOEJAKSOJEN_HYVAKSYMINEN
-            )
-        if (vastuuhenkilo?.user?.id == userId) {
+        if (haeSopimuksenVastuuhenkilo(koulutussopimus)?.user?.id == userId) {
             return Optional.of(koulutussopimus).map(koejaksonKoulutussopimusMapper::toDto)
         }
         return Optional.empty()
     }
+
+    private fun haeSopimuksenVastuuhenkilo(koulutussopimus: KoejaksonKoulutussopimus): Kayttaja? =
+        kayttajaRepository.findOneByAuthoritiesYliopistoErikoisalaAndVastuuhenkilonTehtavatyyppi(
+            listOf(VASTUUHENKILO),
+            koulutussopimus.opintooikeus?.yliopisto?.id,
+            koulutussopimus.opintooikeus?.erikoisala?.id,
+            KOEJAKSOSOPIMUSTEN_JA_KOEJAKSOJEN_HYVAKSYMINEN
+        )
 
     override fun delete(id: Long, userId: String) {
         val opintooikeusId =

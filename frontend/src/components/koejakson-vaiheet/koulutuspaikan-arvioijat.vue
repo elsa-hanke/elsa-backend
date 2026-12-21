@@ -6,7 +6,14 @@
         {{ $t('valitse-arvioijat-help') }}
         <b-link :to="{ name: 'profiili' }">{{ $t('profiilissasi') }}</b-link>
       </p>
-      <div v-if="!loading">
+      <div v-if="arvioijienLataus" class="text-center">
+        <b-spinner variant="primary" :label="$t('ladataan')" />
+      </div>
+      <b-alert v-else-if="arvioijienHakuEpaonnistui" variant="warning" show>
+        {{ $t('arvioijien-hakeminen-epaonnistui') }}
+        <b-button variant="link" @click="haeArvioijat">{{ $t('yrita-uudelleen') }}</b-button>
+      </b-alert>
+      <div v-else>
         <elsa-form-group
           :label="$t('lahikouluttaja')"
           :add-new-enabled="true"
@@ -67,9 +74,6 @@
           </template>
         </elsa-form-group>
       </div>
-      <div v-else class="text-center">
-        <b-spinner variant="primary" :label="$t('ladataan')" />
-      </div>
     </b-col>
     <b-col v-else lg="10">
       <h3>{{ $t('koulutuspaikan-arvioijat') }}</h3>
@@ -92,27 +96,28 @@
 <script lang="ts">
   import { AxiosError } from 'axios'
   import { BModal } from 'bootstrap-vue'
-  import { Component, Prop, Mixins, Watch } from 'vue-property-decorator'
+  import { Component, Prop, Watch } from 'vue-property-decorator'
   import { validationMixin } from 'vuelidate'
   import { required } from 'vuelidate/lib/validators'
 
-  import { postLahikouluttaja } from '@/api/erikoistuva'
   import ElsaFormGroup from '@/components/form-group/form-group.vue'
   import ElsaFormMultiselect from '@/components/multiselect/multiselect.vue'
   import KouluttajaForm from '@/forms/kouluttaja-form.vue'
+  import ArvioijalistaMixin from '@/mixins/arvioijalista'
   import store from '@/store'
-  import { Kayttaja, KoejaksonVaiheHyvaksyja, ElsaError, Kouluttaja } from '@/types'
+  import { Kayttaja, KayttajaValinta, KoejaksonVaiheHyvaksyja, ElsaError } from '@/types'
   import { formatList } from '@/utils/kouluttajaAndVastuuhenkiloListFormatter'
   import { toastFail, toastSuccess } from '@/utils/toast'
 
   @Component({
+    mixins: [validationMixin],
     components: {
       ElsaFormGroup,
       ElsaFormMultiselect,
       KouluttajaForm
     }
   })
-  export default class KoulutuspaikanArvioijat extends Mixins(validationMixin) {
+  export default class KoulutuspaikanArvioijat extends ArvioijalistaMixin {
     validations() {
       return {
         form: {
@@ -142,18 +147,13 @@
     @Prop({ required: false, default: false })
     allowDuplicates!: boolean
 
-    @Prop({ required: false, default: () => [] })
-    kouluttajat!: Kouluttaja[]
-
     form = {
       lahikouluttaja: null,
       lahiesimies: null
     } as any
 
-    loading = true
-
     get lahikouluttajatList() {
-      const lahikouluttajat = this.kouluttajat?.map((k: any) => {
+      const lahikouluttajat = this.kouluttajat.map((k) => {
         if (this.lahiesimies?.id === k.id && !this.allowDuplicates) {
           return {
             ...k,
@@ -166,7 +166,7 @@
     }
 
     get lahiesimiesList() {
-      const lahiesimiehet = this.kouluttajat?.map((k: any) => {
+      const lahiesimiehet = this.kouluttajat.map((k) => {
         if (this.lahikouluttaja?.id === k.id && !this.allowDuplicates) {
           return {
             ...k,
@@ -202,7 +202,7 @@
 
     private async onKouluttajaSubmit(value: Kayttaja, modal: BModal, isLahiesimies: boolean) {
       try {
-        const kouluttaja = (await postLahikouluttaja(value)).data
+        const kouluttaja: Kayttaja = await store.dispatch('erikoistuva/postLahikouluttaja', value)
         const koejaksonVaiheHyvaksyja = {
           id: kouluttaja.id,
           kayttajaUserId: kouluttaja.userId,
@@ -210,12 +210,12 @@
         } as KoejaksonVaiheHyvaksyja
         modal.hide('confirm')
         toastSuccess(this, this.$t('uusi-kouluttaja-lisatty'))
-        await store.dispatch('erikoistuva/getKouluttajatJaVastuuhenkilot')
         if (isLahiesimies) {
           this.onLahiesimiesSelect(koejaksonVaiheHyvaksyja)
         } else {
           this.onLahikouluttajaSelect(koejaksonVaiheHyvaksyja)
         }
+        await this.haeArvioijat()
       } catch (err) {
         const axiosError = err as AxiosError<ElsaError>
         const message = axiosError?.response?.data?.message
@@ -228,7 +228,7 @@
       }
     }
 
-    optionDisplayName(option: any) {
+    optionDisplayName(option: KayttajaValinta) {
       return option.nimike ? option.nimi + ', ' + option.nimike : option.nimi
     }
 
@@ -252,8 +252,9 @@
       this.form.lahiesimies = value?.id ? value : null
     }
 
-    mounted() {
-      this.loading = false
+    @Watch('isReadonly', { immediate: true })
+    onReadonlyChanged(isReadonly: boolean) {
+      if (!isReadonly) void this.haeArvioijat()
     }
   }
 </script>

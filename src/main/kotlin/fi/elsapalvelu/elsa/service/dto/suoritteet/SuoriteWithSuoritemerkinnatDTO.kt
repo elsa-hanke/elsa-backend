@@ -20,7 +20,7 @@ data class SuoriteWithSuoritemerkinnatDTO(
 
     var vaadittulkm: Int? = null,
 
-    var suoritemerkinnat: List<SuoritemerkintaDTO>? = listOf()
+    var suoritemerkinnat: List<SuoritemerkintaDTO>? = emptyList()
 
 ) : Serializable {
     companion object {

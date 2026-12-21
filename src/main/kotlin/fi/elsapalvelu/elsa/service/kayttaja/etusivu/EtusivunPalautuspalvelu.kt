@@ -112,7 +112,7 @@ class EtusivunPalautuspalvelu(
         valmistumispyyntoRepository.findByOpintooikeusId(opintooikeusId)?.let {
             if (it.vastuuhenkiloOsaamisenArvioijaPalautusaika != null || it.virkailijanPalautusaika != null || it.vastuuhenkiloHyvaksyjaPalautusaika != null) {
                 avoimetAsiat.add(AvoinAsiaDTO(it.id, tyyppi = AvoinAsiaTyyppiEnum.VALMISTUMISPYYNTO, asia = messageSource.getMessage("avoimetasiat.valmistumispyynto",
-                            arrayOf(), kielialue), pvm = it.vastuuhenkiloOsaamisenArvioijaPalautusaika
+                            emptyArray(), kielialue), pvm = it.vastuuhenkiloOsaamisenArvioijaPalautusaika
                     ?: it.virkailijanPalautusaika ?: it.vastuuhenkiloHyvaksyjaPalautusaika
                 ))
             }

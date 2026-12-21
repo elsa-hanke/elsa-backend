@@ -102,8 +102,7 @@ class ErikoistuvaLaakariKoulutusjaksoResourceIT {
         user = KayttajaResourceWithMockUserIT.createEntity()
         em.persist(user)
         em.flush()
-        val userDetails = mapOf<String, List<Any>>(
-        )
+        val userDetails = emptyMap<String, List<Any>>()
         val authorities = listOf(SimpleGrantedAuthority(ERIKOISTUVA_LAAKARI))
         val authentication = Saml2Authentication(
             testSamlPrincipal(user.id, userDetails),
@@ -460,8 +459,7 @@ class ErikoistuvaLaakariKoulutusjaksoResourceIT {
         user = KayttajaResourceWithMockUserIT.createEntity()
         em.persist(user)
         em.flush()
-        val userDetails = mapOf<String, List<Any>>(
-        )
+        val userDetails = emptyMap<String, List<Any>>()
         val authorities = listOf(SimpleGrantedAuthority(ERIKOISTUVA_LAAKARI))
         val authentication = Saml2Authentication(
             testSamlPrincipal(user.id, userDetails),
@@ -520,7 +518,7 @@ class ErikoistuvaLaakariKoulutusjaksoResourceIT {
                     em.persist(koulutussuunnitelma)
                     em.flush()
                 } else {
-                    koulutussuunnitelma = em.findAll(Koulutussuunnitelma::class).get(0)
+                    koulutussuunnitelma = em.findAll(Koulutussuunnitelma::class)[0]
                 }
                 koulutusjakso.koulutussuunnitelma = koulutussuunnitelma
             }
@@ -544,7 +542,7 @@ class ErikoistuvaLaakariKoulutusjaksoResourceIT {
                 em.persist(koulutussuunnitelma)
                 em.flush()
             } else {
-                koulutussuunnitelma = em.findAll(Koulutussuunnitelma::class).get(0)
+                koulutussuunnitelma = em.findAll(Koulutussuunnitelma::class)[0]
             }
             koulutusjakso.koulutussuunnitelma = koulutussuunnitelma
 

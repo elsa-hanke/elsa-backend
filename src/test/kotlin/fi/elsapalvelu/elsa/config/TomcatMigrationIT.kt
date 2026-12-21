@@ -100,10 +100,22 @@ class TomcatMigrationIT {
         val boundary = "elsa-test-boundary"
         val body = ByteArrayOutputStream()
         repeat(fieldsCount) { index ->
-            body.write("--$boundary\r\nContent-Disposition: form-data; name=\"field-$index\"\r\n\r\n{}\r\n".toByteArray())
+            val field = listOf(
+                "--$boundary",
+                """Content-Disposition: form-data; name="field-$index"""",
+                "",
+                "{}"
+            ).joinToString("\r\n", postfix = "\r\n")
+            body.write(field.toByteArray())
         }
         files.forEach { (name, content) ->
-            body.write("--$boundary\r\nContent-Disposition: form-data; name=\"files\"; filename=\"$name\"\r\nContent-Type: application/pdf\r\n\r\n".toByteArray())
+            val headers = listOf(
+                "--$boundary",
+                """Content-Disposition: form-data; name="files"; filename="$name"""",
+                "Content-Type: application/pdf",
+                ""
+            ).joinToString("\r\n", postfix = "\r\n")
+            body.write(headers.toByteArray())
             body.write(content)
             body.write("\r\n".toByteArray())
         }

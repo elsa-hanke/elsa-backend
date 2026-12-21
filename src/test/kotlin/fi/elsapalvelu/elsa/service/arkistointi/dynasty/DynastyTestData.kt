@@ -118,6 +118,6 @@ internal enum class DynastyTosFixture(
 }
 
 fun ObjectMapper.dynastyMultipartJson(body: String, part: String): JsonNode = readTree(
-    Regex("name=\"$part\"\\r\\n(?:[A-Za-z-]+: [^\\r\\n]*\\r\\n)*\\r\\n(.*?)\\r\\n--", RegexOption.DOT_MATCHES_ALL)
+    Regex("""name="$part"\r\n(?:[A-Za-z-]+: [^\r\n]*\r\n)*\r\n(.*?)\r\n--""", RegexOption.DOT_MATCHES_ALL)
         .find(body)!!.groupValues[1]
 )

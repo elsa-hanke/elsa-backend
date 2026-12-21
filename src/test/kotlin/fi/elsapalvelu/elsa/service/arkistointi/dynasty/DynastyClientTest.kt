@@ -47,6 +47,12 @@ class DynastyClientTest {
 
     private fun token() = MockResponse().setBody("""{"access_token":"test-token","expires_in":900}""")
 
+    private val invalidSchemaBody = """
+        {
+          "errors": {"schemaId": ["Invalid schema ä"]}
+        }
+    """.trimIndent()
+
     @ParameterizedTest
     @CsvSource(
         "oauth_token, 400, auth_failed",
@@ -94,7 +100,7 @@ class DynastyClientTest {
                 val body = when (operation) {
                     "tos_document_types" -> """{"fullCasegroupCode":"$tosClass","taskRowId":"$phaseId","thsDocuments":[]}"""
                     "tos_phases" -> "{"
-                    else -> "{\n  \"errors\": {\"schemaId\": [\"Invalid schema ä\"]}\n}"
+                    else -> invalidSchemaBody
                 }
                 server.enqueue(MockResponse().setResponseCode(status).setBody(body)
                     .addHeader("X-Request-ID", "untrusted header")

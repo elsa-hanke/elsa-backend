@@ -4,7 +4,7 @@ import java.io.Serializable
 
 data class ErikoistujienSeurantaDTO(
 
-    var kayttajaYliopistoErikoisalat: List<KayttajaErikoisalatPerYliopistoDTO>? = listOf(),
+    var kayttajaYliopistoErikoisalat: List<KayttajaErikoisalatPerYliopistoDTO>? = emptyList(),
 
     var erikoisalat: MutableSet<String>? = mutableSetOf(),
 

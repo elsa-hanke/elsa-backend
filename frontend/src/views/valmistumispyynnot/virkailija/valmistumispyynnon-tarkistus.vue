@@ -804,11 +804,17 @@
                 >
                   {{ $t('peruuta') }}
                 </elsa-button>
-                <elsa-button v-b-modal.return-to-sender variant="outline-primary" class="ml-6">
+                <elsa-button
+                  v-b-modal.return-to-sender
+                  :disabled="sending"
+                  variant="outline-primary"
+                  class="ml-6"
+                >
                   {{ $t('palauta-erikoistujalle') }}
                 </elsa-button>
                 <elsa-button
                   v-b-modal.confirm-save
+                  :disabled="sending"
                   style="min-width: 14rem"
                   variant="outline-primary"
                   class="ml-2"
@@ -835,7 +841,7 @@
       :title="$t('vahvista-lomakkeen-lahetys')"
       :text="$t('lahetyksen-jalkeen-vastuuhenkilo-hyvaksynta')"
       :submit-text="$t('hyvaksy-laheta')"
-      @submit="onSend"
+      @submit="onSend(false)"
     >
       <template #modal-content>
         <elsa-form-group :label="$t('lisatiedot-vastuuhenkilolle')">
@@ -975,7 +981,6 @@
       koejaksoEiVaadittu: false,
       kommentitVirkailijoille: null,
       lisatiedotVastuuhenkilolle: null,
-      keskenerainen: false,
       laillistamispaiva: null,
       laillistamistodistus: null,
       virkailijanYhteenveto: null
@@ -1012,8 +1017,7 @@
             this.form = {
               ...this.valmistumispyynnonTarkistus,
               laillistamispaiva: null,
-              laillistamistodistus: null,
-              keskenerainen: false
+              laillistamistodistus: null
             }
             if (response.data.valmistumispyynto) {
               this.valmistumispyynto = response.data.valmistumispyynto
@@ -1117,13 +1121,14 @@
     }
 
     saveAndExit() {
-      this.form.keskenerainen = true
-      this.onSend()
+      return this.onSend(true)
     }
 
-    async onSend() {
+    async onSend(keskenerainen: boolean) {
+      if (this.sending) return
+
+      this.sending = true
       try {
-        this.sending = true
         if (this.valmistumispyynto?.id) {
           this.form.id = this.valmistumispyynto.id
         }
@@ -1146,7 +1151,7 @@
           kommentitVirkailijoille: this.form.kommentitVirkailijoille,
           koejaksoEiVaadittu: this.form.koejaksoEiVaadittu,
           lisatiedotVastuuhenkilolle: this.form.lisatiedotVastuuhenkilolle || null,
-          keskenerainen: this.form.keskenerainen,
+          keskenerainen,
           laillistamispaiva: this.laillistaminenMuokattavissa ? this.form.laillistamispaiva : null,
           laillistamistodistus: this.laillistaminenMuokattavissa
             ? this.form.laillistamistodistus
@@ -1155,22 +1160,24 @@
         }
         this.response = (await putValmistumispyynto(form)).data
         this.$emit('skipRouteExitConfirm', true)
-        if (this.form.keskenerainen) {
+        if (keskenerainen) {
           toastSuccess(this, this.$t('virkailijan-tarkistus-tallennettu-keskeneraisena'))
         } else {
           toastSuccess(this, this.$t('virkailijan-tarkistus-lahetetty-onnistuneesti'))
         }
-        this.$router.replace({ name: 'valmistumispyynnot' })
+        return this.returnToRequestsAfterSave()
       } catch (err) {
+        this.sending = false
         toastFail(
           this,
           formatPdfTextSaveError(this, err, this.$t('virkailijan-tarkistus-lahetys-epaonnistui'))
         )
       }
-      this.sending = false
     }
 
     async onReturnToSender(korjausehdotus: string) {
+      if (this.sending) return
+
       if (this.valmistumispyynto?.id) {
         this.form.id = this.valmistumispyynto.id
       }
@@ -1200,19 +1207,27 @@
           ? this.form.laillistamistodistus
           : null
       }
+      this.sending = true
       try {
-        this.sending = true
         this.response = (await putValmistumispyynto(form)).data
         this.$emit('skipRouteExitConfirm', true)
         toastSuccess(this, this.$t('virkailijan-tarkistus-palautettu-onnistuneesti'))
-        this.$router.replace({ name: 'valmistumispyynnot' })
+        return this.returnToRequestsAfterSave()
       } catch (err) {
+        this.sending = false
         toastFail(
           this,
           formatPdfTextSaveError(this, err, this.$t('virkailijan-tarkistus-palautus-epaonnistui'))
         )
       }
-      this.sending = false
+    }
+
+    private async returnToRequestsAfterSave() {
+      try {
+        await this.$router.replace({ name: 'valmistumispyynnot' })
+      } finally {
+        this.sending = false
+      }
     }
 
     muokkaaLaillistamista() {

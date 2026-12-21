@@ -73,8 +73,8 @@ class KayttajaQueryService(
         langkey: String?,
         authorities: List<String>,
         nullAuthority: Boolean?,
-        traineeYliopistoId: Long? = null,
-        allowTrainerWithoutTraineeAccount: Boolean = false
+        erikoistujanYliopistoId: Long? = null,
+        salliKouluttajaIlmanErikoistujatilia: Boolean = false
     ): Page<KayttajahallintaErikoistujaJaKouluttajaListItemDTO> {
 
         val specification = if (nullAuthority == true) {
@@ -87,16 +87,29 @@ class KayttajaQueryService(
                     .and(hasErikoisala(criteria?.erikoisalaId))
             }
 
-        val scopedSpecification = if (traineeYliopistoId != null) {
-            specification.and(hasTraineeYliopisto(traineeYliopistoId, allowTrainerWithoutTraineeAccount))
+        val scopedSpecification = if (erikoistujanYliopistoId != null) {
+            specification.and(erikoistujanYliopistorajaus(erikoistujanYliopistoId, salliKouluttajaIlmanErikoistujatilia))
         } else specification
 
         return kayttajaRepository.findAll(scopedSpecification, pageable).map { mapKayttajaErikoistujaKouluttaja(it) }
     }
 
-    private fun hasTraineeYliopisto(
+    fun kuuluukoKayttajaYhdistamisenYliopistorajaukseen(
+        kayttajaId: Long,
         yliopistoId: Long,
-        allowTrainerWithoutTraineeAccount: Boolean
+        salliKouluttajaIlmanErikoistujatilia: Boolean
+    ): Boolean {
+        val kayttajaIdRajaus = Specification<Kayttaja> { root, _, cb ->
+            cb.equal(root.get(Kayttaja_.id), kayttajaId)
+        }
+        return kayttajaRepository.exists(
+            kayttajaIdRajaus.and(erikoistujanYliopistorajaus(yliopistoId, salliKouluttajaIlmanErikoistujatilia))
+        )
+    }
+
+    private fun erikoistujanYliopistorajaus(
+        yliopistoId: Long,
+        salliKouluttajaIlmanErikoistujatilia: Boolean
     ): Specification<Kayttaja> = Specification { root, query, cb ->
         val opintooikeusSubquery = query.required().subquery(Long::class.java)
         val opintooikeusRoot = opintooikeusSubquery.from(Opintooikeus::class.java)
@@ -105,11 +118,11 @@ class KayttajaQueryService(
             cb.equal(erikoistuvaLaakariJoin.get(ErikoistuvaLaakari_.kayttaja).get(Kayttaja_.id), root.get(Kayttaja_.id)),
             cb.equal(opintooikeusRoot.get(Opintooikeus_.yliopisto).get(Yliopisto_.id), yliopistoId)
         )
-        val hasStudyRight = cb.exists(opintooikeusSubquery)
-        if (!allowTrainerWithoutTraineeAccount) {
-            hasStudyRight
+        val onOpintooikeus = cb.exists(opintooikeusSubquery)
+        if (!salliKouluttajaIlmanErikoistujatilia) {
+            onOpintooikeus
         } else {
-            // A trainer who is also a trainee must satisfy the same university restriction.
+            // Yliopistorajaus koskee myös kouluttajaa, jolla on erikoistujatili.
             val erikoistujaSubquery = query.subquery(Long::class.java)
             val erikoistuvaLaakariRoot = erikoistujaSubquery.from(ErikoistuvaLaakari::class.java)
             erikoistujaSubquery.select(erikoistuvaLaakariRoot.get(ErikoistuvaLaakari_.id)).where(
@@ -122,7 +135,7 @@ class KayttajaQueryService(
                 cb.equal(account.get(Kayttaja_.id), root.get(Kayttaja_.id)),
                 role.get(Authority_.name).`in`(listOf(ERIKOISTUVA_LAAKARI, YEK_KOULUTETTAVA))
             )
-            cb.or(hasStudyRight, cb.and(cb.not(cb.exists(erikoistujaSubquery)), cb.not(cb.exists(erikoistujanRoolitSubquery))))
+            cb.or(onOpintooikeus, cb.and(cb.not(cb.exists(erikoistujaSubquery)), cb.not(cb.exists(erikoistujanRoolitSubquery))))
         }
     }
 

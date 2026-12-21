@@ -35,7 +35,7 @@ class PeppiCommonOpintotietodataFetchingServiceImpl(
         hetu: String,
         yliopistoEnum: YliopistoEnum
     ): OpintotietodataDTO? {
-        val postBody = "{\"hetu\": \"$hetu\"}"
+        val postBody = """{"hetu": "$hetu"}"""
         val request = Request.Builder().url(endpointUrl).post(postBody.toRequestBody()).build()
 
         try {

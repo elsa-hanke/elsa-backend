@@ -52,7 +52,6 @@
             :lahikouluttaja="valiarviointiLomake.lahikouluttaja"
             :lahiesimies="valiarviointiLomake.lahiesimies"
             :allow-duplicates="true"
-            :kouluttajat="kouluttajat"
             @lahikouluttajaSelect="onLahikouluttajaSelect"
             @lahiesimiesSelect="onLahiesimiesSelect"
           />
@@ -232,36 +231,7 @@
 
     koejaksonVaihe = this.$t('valiarviointi')
 
-    valiarviointiLomake: Partial<ValiarviointiLomake> = {
-      edistyminenTavoitteidenMukaista: null,
-      erikoistuvanErikoisala: this.account.erikoistuvaLaakari.erikoisalaNimi,
-      erikoistuvanNimi: `${this.account.firstName} ${this.account.lastName}`,
-      erikoistuvanOpiskelijatunnus: this.account.erikoistuvaLaakari.opiskelijatunnus,
-      erikoistuvanYliopisto: this.account.erikoistuvaLaakari.yliopisto,
-      id: null,
-      kehittamistoimenpideKategoriat: [],
-      kehittamistoimenpiteet: '',
-      korjausehdotus: '',
-      lahiesimies: {
-        id: null,
-        kayttajaUserId: null,
-        kuittausaika: '',
-        nimi: '',
-        nimike: null,
-        sopimusHyvaksytty: false
-      },
-      lahikouluttaja: {
-        id: 0,
-        kayttajaUserId: null,
-        kuittausaika: '',
-        nimi: '',
-        nimike: null,
-        sopimusHyvaksytty: false
-      },
-      muokkauspaiva: '',
-      muuKategoria: '',
-      vahvuudet: ''
-    }
+    valiarviointiLomake: Partial<ValiarviointiLomake> = {}
 
     kategoriaOrder = [
       KehittamistoimenpideKategoria.TYOSSASUORIUTUMINEN,
@@ -278,10 +248,6 @@
 
     get account() {
       return store.getters['auth/account']
-    }
-
-    get kouluttajat() {
-      return store.getters['erikoistuva/kouluttajatJaVastuuhenkilot'] || []
     }
 
     get editable() {
@@ -307,10 +273,30 @@
       return store.getters['erikoistuva/koejakso']
     }
 
-    setKoejaksoData() {
-      if (this.koejaksoData.valiarviointi) {
-        this.valiarviointiLomake = this.koejaksoData.valiarviointi
+    private luoValiarviointiLomake({
+      lahikouluttaja,
+      lahiesimies
+    }: Partial<ValiarviointiLomake> = {}): Partial<ValiarviointiLomake> {
+      return {
+        edistyminenTavoitteidenMukaista: null,
+        erikoistuvanErikoisala: this.account.erikoistuvaLaakari.erikoisalaNimi,
+        erikoistuvanNimi: `${this.account.firstName} ${this.account.lastName}`,
+        erikoistuvanOpiskelijatunnus: this.account.erikoistuvaLaakari.opiskelijatunnus,
+        erikoistuvanYliopisto: this.account.erikoistuvaLaakari.yliopisto,
+        id: null,
+        kehittamistoimenpideKategoriat: [],
+        kehittamistoimenpiteet: '',
+        korjausehdotus: '',
+        lahiesimies: hyvaksynnatHelper.luoArvioijaIlmanKuittausta(lahiesimies),
+        lahikouluttaja: hyvaksynnatHelper.luoArvioijaIlmanKuittausta(lahikouluttaja, 0),
+        muokkauspaiva: '',
+        muuKategoria: '',
+        vahvuudet: ''
       }
+    }
+
+    setKoejaksoData() {
+      this.valiarviointiLomake = this.koejaksoData.valiarviointi ?? this.luoValiarviointiLomake()
     }
 
     naytaKehittamistoimenpideKategoria(kategoria: string) {
@@ -389,11 +375,12 @@
       try {
         this.buttonStates.primaryButtonLoading = true
         await store.dispatch('erikoistuva/deleteValiarviointi', this.valiarviointiLomake)
-        this.buttonStates.primaryButtonLoading = false
+        this.valiarviointiLomake = this.luoValiarviointiLomake(this.valiarviointiLomake)
         toastSuccess(this, this.$t('lomake-tyhjennetty-onnistuneesti'))
-        this.valiarviointiLomake.id = null
       } catch {
         toastFail(this, this.$t('lomakkeen-tyhjennys-epaonnistui'))
+      } finally {
+        this.buttonStates.primaryButtonLoading = false
       }
     }
 
@@ -402,7 +389,6 @@
       if (!this.koejaksoData) {
         await store.dispatch('erikoistuva/getKoejakso')
       }
-      await store.dispatch('erikoistuva/getKouluttajatJaVastuuhenkilot')
       this.setKoejaksoData()
       this.loading = false
     }

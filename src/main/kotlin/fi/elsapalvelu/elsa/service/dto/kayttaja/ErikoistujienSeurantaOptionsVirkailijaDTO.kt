@@ -6,9 +6,9 @@ import fi.elsapalvelu.elsa.service.dto.perustiedot.AsetusDTO
 import fi.elsapalvelu.elsa.service.dto.perustiedot.ErikoisalaDTO
 class ErikoistujienSeurantaOptionsVirkailijaDTO(
 
-    var erikoisalat: Set<ErikoisalaDTO>? = setOf(),
+    var erikoisalat: Set<ErikoisalaDTO>? = emptySet(),
 
-    var asetukset: Set<AsetusDTO>? = setOf()
+    var asetukset: Set<AsetusDTO>? = emptySet()
 
 ): Serializable {
     override fun toString(): String {

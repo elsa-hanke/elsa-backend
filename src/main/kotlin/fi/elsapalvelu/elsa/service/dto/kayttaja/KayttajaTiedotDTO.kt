@@ -12,9 +12,9 @@ data class KayttajaTiedotDTO(
 
     var kayttajanYliopistotJaErikoisalat: MutableSet<KayttajaYliopistoErikoisalatDTO>? = mutableSetOf(),
 
-    var yliopistot: List<YliopistoDTO> = listOf(),
+    var yliopistot: List<YliopistoDTO> = emptyList(),
 
-    var erikoisalat: List<ErikoisalaDTO> = listOf()
+    var erikoisalat: List<ErikoisalaDTO> = emptyList()
 
 ) : Serializable {
     companion object {

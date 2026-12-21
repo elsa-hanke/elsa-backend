@@ -336,7 +336,7 @@ class OpintotietodataPersistenceServiceIT {
     @EnumSource(YliopistoEnum::class)
     @Transactional
     fun shouldNotPersistOpintotietodataWithMissingErikoisalaTunniste(yliopisto: YliopistoEnum) {
-        val opintotietodataDTO = OpintotietodataDTO(syntymaaika, opintooikeudet = listOf(createOpintooikeusData(yliopisto).apply { erikoisalaTunnisteList = listOf() }))
+        val opintotietodataDTO = OpintotietodataDTO(syntymaaika, opintooikeudet = listOf(createOpintooikeusData(yliopisto).apply { erikoisalaTunnisteList = emptyList() }))
 
         opintotietodataPersistenceService.create(cipher, originalKey, hetu, etunimi, sukunimi, listOf(opintotietodataDTO))
 
@@ -770,7 +770,7 @@ class OpintotietodataPersistenceServiceIT {
     private fun assertOpintooikeusDataNotUpdated(opintooikeus: Opintooikeus) {
         assertThat(opintooikeus.opintooikeudenMyontamispaiva).isEqualTo(defaultOpintooikeudenMyontamispaiva)
         assertThat(opintooikeus.opintooikeudenPaattymispaiva).isEqualTo(defaultOpintooikeudenPaattymispaiva)
-        assertThat(opintooikeus.asetus?.nimi).isEqualTo(em.findAll(Asetus::class).get(0).nimi)
+        assertThat(opintooikeus.asetus?.nimi).isEqualTo(em.findAll(Asetus::class)[0].nimi)
         assertThat(opintooikeus.opintoopas?.voimassaoloAlkaa).isEqualTo(defaultOpintopasVoimassaoloAlkaa)
         assertThat(opintooikeus.opintoopas?.voimassaoloPaattyy).isEqualTo(defaultOpintopasVoimassaoloPaattyy)
         assertThat(opintooikeus.osaamisenArvioinninOppaanPvm).isEqualTo(defaultOpintopasVoimassaoloAlkaa)

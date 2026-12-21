@@ -35,7 +35,7 @@ data class TerveyskeskuskoulutusjaksonHyvaksyntaDTO(
 
     var asetus: String? = null,
 
-    var tyoskentelyjaksot: List<TyoskentelyjaksoDTO>? = listOf(),
+    var tyoskentelyjaksot: List<TyoskentelyjaksoDTO>? = emptyList(),
 
     var yleislaaketieteenVastuuhenkilonNimi: String? = null,
 

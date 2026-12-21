@@ -14,7 +14,8 @@ interface KoejaksonVastuuhenkilonArvioService {
 
     fun update(
         koejaksonVastuuhenkilonArvioDTO: KoejaksonVastuuhenkilonArvioDTO,
-        userId: String,
+        kayttajaId: String,
+        rooli: KoejaksonKasittelurooli,
         asiakirjat: Set<AsiakirjaDTO>? = null,
         deletedAsiakirjaIds: Set<Int>? = null
     ): KoejaksonVastuuhenkilonArvioDTO
@@ -29,6 +30,8 @@ interface KoejaksonVastuuhenkilonArvioService {
         id: Long,
         userId: String
     ): Optional<KoejaksonVastuuhenkilonArvioDTO>
+
+    fun findTyoskentelyjaksoLiiteForVastuuhenkilo(arvioId: Long, asiakirjaId: Long, userId: String): AsiakirjaDTO?
 
     fun existsByIdAndVastuuhenkiloUserId(
         id: Long,

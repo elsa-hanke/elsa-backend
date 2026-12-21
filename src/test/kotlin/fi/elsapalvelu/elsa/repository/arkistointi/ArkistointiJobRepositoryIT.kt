@@ -191,7 +191,7 @@ class ArkistointiJobRepositoryIT {
     private fun uusiJob(key: String) = ArkistointiJob(
         university = YliopistoEnum.TURUN_YLIOPISTO,
         caseType = CaseType.VALMISTUMINEN,
-        payload = "{\"asia\":\"valmistuminen\"}",
+        payload = """{"asia":"valmistuminen"}""",
         expectedDocumentCount = 1,
         key = key
     )

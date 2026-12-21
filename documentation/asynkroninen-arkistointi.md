@@ -249,11 +249,11 @@ Testikannan siivous rajataan testitapauksen opinto-oikeuksiin. Se poistaa omassa
 
 ### Paikalliset ja ulkoiset testiajot
 
-Paikalliset yksikkö- ja integraatiotestit voi suorittaa projektin juuresta. Tietokantaa käyttävät integraatiotestit käynnistävät PostgreSQL-kontin. Ulkoiset testit käyttävät erillistä `external-integration`-profiilia ilman paikallista tietokantaa. Jälkimmäiset komennot luovat aineistoa valitun yliopiston testiarkistoon.
+Paikalliset yksikkö- ja integraatiotestit voi suorittaa projektin juuresta. Tietokantaa käyttävät integraatiotestit käynnistävät PostgreSQL-kontin. Ulkoiset testit käyttävät erillistä `external-integration`-profiilia ilman paikallista tietokantaa. Jälkimmäiset komennot luovat aineistoa valitun yliopiston testiarkistoon. Helsingin Siilo-testi on merkitty `@NightlyTest`-annotaatiolla, joten CI ajaa sen vain yöllisessä `nightlyTests`-ajossa eikä jokaisen commitin yhteydessä.
 
 ```sh
 ./gradlew test integrationTest
-./gradlew externalIntegrationTests --tests '*HelsinkiArkistointiExternalIntegrationTests'
+./gradlew nightlyTests --tests '*HelsinkiArkistointiExternalIntegrationTests'
 ./gradlew externalIntegrationTests --tests '*TampereArkistointiExternalIntegrationTests'
 ./gradlew externalIntegrationTests --tests '*TurkuArkistointiExternalIntegrationTests'
 ./gradlew externalIntegrationTests --tests '*UefArkistointiExternalIntegrationTests'

@@ -7,6 +7,20 @@ import {
   Vastuuhenkilo
 } from '@/types'
 
+export function luoArvioijaIlmanKuittausta(
+  arvioija?: KoejaksonVaiheHyvaksyja,
+  tyhjaId: number | null = null
+): KoejaksonVaiheHyvaksyja {
+  return {
+    id: arvioija?.id ?? tyhjaId,
+    kayttajaUserId: arvioija?.kayttajaUserId ?? null,
+    kuittausaika: '',
+    nimi: arvioija?.nimi ?? '',
+    nimike: arvioija?.nimike ?? null,
+    sopimusHyvaksytty: false
+  }
+}
+
 export function mapHyvaksyntaErikoistuva(
   vue: Vue,
   erikoistuvanNimi?: string | null,

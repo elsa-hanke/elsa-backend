@@ -131,7 +131,7 @@ class UefDynastyArkistointiAdapterTest {
     private fun assertParallelDocuments(requests: List<RecordedRequest>, phaseId: UUID) {
         val documents = requests.mapIndexed { index, request ->
             val body = request.body.readUtf8()
-            assertThat(body).contains("name=\"File\"; filename=\"file$index.pdf\"")
+            assertThat(body).contains("""name="File"; filename="file$index.pdf"""")
             val options = mapper.dynastyMultipartJson(body, "CaseAttachmentOptions")
             assertThat(options.at("/CaseSelector/Id").longValue()).isEqualTo(415)
             assertThat(options.at("/PhaseSelector/smartAttachOptions/pathSelector/0/Id").asText()).isEqualTo(phaseId.toString())

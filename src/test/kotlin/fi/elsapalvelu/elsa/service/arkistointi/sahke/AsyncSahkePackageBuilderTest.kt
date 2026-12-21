@@ -109,7 +109,7 @@ class AsyncSahkePackageBuilderTest {
     @Test
     fun `university mismatch is rejected before writing files`() {
         val submission = arkistointiSubmission(UUID.randomUUID(), ArkistointiTestData.tamperePackageScenarios.first().yliopisto,
-            CaseType.VALMISTUMINEN, "{\"university\":\"HELSINGIN_YLIOPISTO\"}", emptyList())
+            CaseType.VALMISTUMINEN, """{"university":"HELSINGIN_YLIOPISTO"}""", emptyList())
         assertThatThrownBy { builder.build(submission, directory.resolve("invalid.zip")) }
             .isInstanceOf(IllegalArgumentException::class.java)
         assertThat(directory.resolve("invalid.zip")).doesNotExist()

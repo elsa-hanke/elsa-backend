@@ -26,6 +26,19 @@ interface ValmistumispyyntoRepository : JpaRepository<Valmistumispyynto, Long>,
         yliopistoId: Long
     ): Valmistumispyynto?
 
+    // Keep the university filter in a subquery so the lock applies only to the graduation request.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        select v from Valmistumispyynto v
+        where v.id = :id and v.opintooikeus.id in (
+            select o.id from Opintooikeus o where o.yliopisto.id = :yliopistoId
+        )
+    """)
+    fun findByIdForVirkailijanTarkistus(
+        @Param("id") id: Long,
+        @Param("yliopistoId") yliopistoId: Long
+    ): Valmistumispyynto?
+
     fun existsByOpintooikeusId(opintooikeusId: Long): Boolean
 
     /**

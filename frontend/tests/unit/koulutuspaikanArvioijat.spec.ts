@@ -6,8 +6,8 @@ import Vuelidate from 'vuelidate'
 
 import KoulutuspaikanArvioijat from '@/components/koejakson-vaiheet/koulutuspaikan-arvioijat.vue'
 import ElsaFormMultiselect from '@/components/multiselect/multiselect.vue'
+import store from '@/store'
 
-jest.mock('@/api/erikoistuva', () => ({ postLahikouluttaja: jest.fn() }))
 jest.mock('@/store', () => ({ dispatch: jest.fn() }))
 
 const localVue = createLocalVue()
@@ -17,13 +17,16 @@ localVue.use(Vuelidate)
 const trainer = { id: 101, nimi: 'Test Trainer', kayttajaUserId: 'trainer' }
 const supervisor = { id: 102, nimi: 'Test Supervisor', kayttajaUserId: 'supervisor' }
 
-const renderSelectors = (initialTrainer: typeof trainer | null = null) =>
-  mount(KoulutuspaikanArvioijat, {
+const renderSelectors = (
+  initialTrainer: typeof trainer | null = null,
+  options = [trainer, supervisor]
+) => {
+  Object.assign(store, { getters: { 'erikoistuva/kouluttajatJaVastuuhenkilot': options } })
+  return mount(KoulutuspaikanArvioijat, {
     localVue,
     propsData: {
       lahikouluttaja: initialTrainer,
       lahiesimies: null,
-      kouluttajat: [trainer, supervisor],
       allowDuplicates: true
     },
     mocks: { $t: (key: string) => key },
@@ -34,8 +37,20 @@ const renderSelectors = (initialTrainer: typeof trainer | null = null) =>
       'font-awesome-layers': true
     }
   })
+}
 
 describe('Saved trial-period assessors', () => {
+  it('displays selected assessors while the list of options is empty', async () => {
+    const wrapper = renderSelectors(trainer, [])
+    await wrapper.setProps({ lahiesimies: supervisor })
+
+    expect(wrapper.findAll('.multiselect__single').wrappers.map((w) => w.text())).toEqual([
+      trainer.nimi,
+      supervisor.nimi
+    ])
+    wrapper.destroy()
+  })
+
   it.each<[string, typeof trainer]>([
     ['different people', supervisor],
     ['the same person in both roles', trainer]

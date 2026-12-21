@@ -77,10 +77,12 @@ class KayttajienYhdistaminenWorkflowIT {
         source = createAccount(KOULUTTAJA)
         otherTrainer = createAccount(KOULUTTAJA)
         recordOwner = ErikoistuvaLaakariHelper.createEntity(em)
-        val admin = KayttajaResourceWithMockUserIT.createEntity(authority = Authority(TEKNINEN_PAAKAYTTAJA))
-        em.persist(admin)
+        val paakayttaja = KayttajaResourceWithMockUserIT.createEntity(authority = Authority(TEKNINEN_PAAKAYTTAJA)).apply {
+            activeAuthority = Authority(TEKNINEN_PAAKAYTTAJA)
+        }
+        em.persist(paakayttaja)
         TestSecurityContextHolder.getContext().authentication = Saml2Authentication(
-            testSamlPrincipal(admin.id, emptyMap()),
+            testSamlPrincipal(paakayttaja.id, emptyMap()),
             "test",
             listOf(SimpleGrantedAuthority(TEKNINEN_PAAKAYTTAJA))
         )

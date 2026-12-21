@@ -102,7 +102,7 @@ class HelsinkiSiiloServiceTest {
         val contentStart = body.indexOf("\r\n\r\n".encodeUtf8()) + 4
         assertThat(body.substring(0, contentStart).utf8())
             .startsWith("--$boundary\r\n")
-            .contains("name=\"file\"; filename=\"${file.fileName}\"", "Content-Type: application/zip\r\n")
+            .contains("""name="file"; filename="${file.fileName}"""", "Content-Type: application/zip\r\n")
         assertThat(body.substring(contentStart, contentStart + bytes.size).toByteArray()).isEqualTo(bytes)
         assertThat(body.substring(contentStart + bytes.size).utf8()).isEqualTo("\r\n--$boundary--\r\n")
         assertThat(Files.exists(file)).isEqualTo(async)

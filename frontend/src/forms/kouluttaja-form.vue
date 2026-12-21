@@ -105,7 +105,7 @@
 
   import ElsaButton from '@/components/button/button.vue'
   import ElsaFormGroup from '@/components/form-group/form-group.vue'
-  import { Kouluttaja, UusiKouluttaja } from '@/types'
+  import { KayttajaValinta, UusiKouluttaja } from '@/types'
 
   @Component({
     components: {
@@ -134,7 +134,7 @@
     }
 
     @Prop({ required: true })
-    kouluttajat!: Kouluttaja[]
+    kouluttajat!: (Pick<KayttajaValinta, 'nimi' | 'sahkoposti'> & { id?: number | null })[]
 
     validateState(name: string) {
       const { $dirty, $error } = this.$v.form[name] as Validation

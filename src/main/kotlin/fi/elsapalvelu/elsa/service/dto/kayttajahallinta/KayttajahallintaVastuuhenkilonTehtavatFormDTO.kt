@@ -6,9 +6,9 @@ import java.io.Serializable
 
 class KayttajahallintaVastuuhenkilonTehtavatFormDTO(
 
-    var erikoisalat: Set<ErikoisalaWithTehtavatyypitDTO> = setOf(),
+    var erikoisalat: Set<ErikoisalaWithTehtavatyypitDTO> = emptySet(),
 
-    var vastuuhenkilot: Set<KayttajahallintaFormVastuuhenkiloDTO> = setOf()
+    var vastuuhenkilot: Set<KayttajahallintaFormVastuuhenkiloDTO> = emptySet()
 
 ): Serializable {
     override fun toString() = "KayttajahallintaVastuuhenkilonTehtavatFormDTO"

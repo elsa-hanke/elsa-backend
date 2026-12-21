@@ -323,11 +323,12 @@ class KayttajahallintaResourceIT {
         .resultList
 
     fun initTest(userId: String? = null) {
-        user = KayttajaResourceWithMockUserIT.createEntity()
+        user = KayttajaResourceWithMockUserIT.createEntity(authority = Authority(TEKNINEN_PAAKAYTTAJA)).apply {
+            activeAuthority = Authority(TEKNINEN_PAAKAYTTAJA)
+        }
         em.persist(user)
         em.flush()
-        val userDetails = mapOf<String, List<Any>>(
-        )
+        val userDetails = emptyMap<String, List<Any>>()
         val authorities = listOf(SimpleGrantedAuthority(TEKNINEN_PAAKAYTTAJA))
         val authentication = Saml2Authentication(
             testSamlPrincipal(userId ?: user.id, userDetails),

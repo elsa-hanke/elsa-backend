@@ -93,13 +93,11 @@ class ValmistumispyyntoNotificationTest {
         whenever(osapuoliService.haeKayttaja("officer")).thenReturn(officer)
         whenever(osapuoliService.haeHyvaksyja(1L, pyynto.opintooikeus!!.erikoisala!!.id!!))
             .thenReturn(approver)
+        whenever(repository.findByIdForVirkailijanTarkistus(1L, 1L)).thenReturn(pyynto)
         whenever(tarkistusMapper.toDto(tarkistus)).thenReturn(expected)
         if (existingCheck) {
-            whenever(tarkistusRepository
-                .findByValmistumispyyntoIdAndValmistumispyyntoOpintooikeusYliopistoId(1L, 1L))
-                .thenReturn(tarkistus)
+            whenever(tarkistusRepository.findByValmistumispyyntoId(1L)).thenReturn(tarkistus)
         } else {
-            whenever(repository.findByIdAndOpintooikeusYliopistoId(1L, 1L)).thenReturn(pyynto)
             whenever(updateMapper.toEntity(form)).thenReturn(tarkistus)
         }
 
@@ -134,12 +132,12 @@ class ValmistumispyyntoNotificationTest {
         ilmoitusService.lahetaIlmoitusPalautuksesta(pyynto, ilmoitaYliopistolle = true)
 
         verify(mailService).sendEmailFromTemplate(
-            user, listOf(), "valmistumispyyntoPalautettuErikoistuja.html",
+            user, emptyList(), "valmistumispyyntoPalautettuErikoistuja.html",
             "email.valmistumispyyntoPalautettuErikoistuja.title", emptyArray(), emptyMap()
         )
         val name = user.getName()
         verify(mailService).sendEmailFromTemplate(
-            "opintohallinto@example.test", listOf(),
+            "opintohallinto@example.test", emptyList(),
             if (yek) "valmistumispyyntoPalautettuMuutYek.html" else "valmistumispyyntoPalautettuMuut.html",
             "email.valmistumispyyntoPalautettuMuut.title", arrayOf(name), mapOf(MailProperty.NAME to name)
         )
@@ -148,6 +146,8 @@ class ValmistumispyyntoNotificationTest {
 
     private fun request(yek: Boolean) = Valmistumispyynto(
         id = 1L,
+        erikoistujanKuittausaika = LocalDate.now(clock),
+        vastuuhenkiloOsaamisenArvioijaKuittausaika = LocalDate.now(clock).takeUnless { yek },
         opintooikeus = Opintooikeus(
             id = 1L,
             yliopisto = Yliopisto(id = 1L, nimi = YliopistoEnum.TURUN_YLIOPISTO),

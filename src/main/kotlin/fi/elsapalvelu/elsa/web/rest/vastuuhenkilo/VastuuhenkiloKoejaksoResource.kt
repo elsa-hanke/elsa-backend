@@ -28,7 +28,9 @@ import fi.elsapalvelu.elsa.service.dto.perustiedot.*
 import fi.elsapalvelu.elsa.web.rest.ENTITY_KOEJAKSON_SOPIMUS
 import fi.elsapalvelu.elsa.web.rest.errors.BadRequestAlertException
 import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.web.bind.annotation.*
 import tech.jhipster.web.util.ResponseUtil
 
@@ -134,10 +136,11 @@ class VastuuhenkiloKoejaksoResource(
 
         val user = userService.getAuthenticatedUser(principal)
 
-        val existingKoulutussopimusDTO =
-            koejaksonKoulutussopimusService.findOne(koulutussopimusDTO.id.required())
+        val koulutussopimus = koejaksonKoulutussopimusService
+            .findOneByIdAndVastuuhenkiloKayttajaUserId(koulutussopimusDTO.id.required(), user.id.required())
+            .orElseThrow { AccessDeniedException("Ei oikeutta muokata koulutussopimusta.") }
 
-        if (existingKoulutussopimusDTO.get().lahetetty != true) {
+        if (koulutussopimus.lahetetty != true) {
             throw BadRequestAlertException(
                 "Vastuuhenkilö ei saa muokata sopimusta, jos erikoistuva ei ole lähettänyt sitä",
                 ENTITY_KOEJAKSON_SOPIMUS,
@@ -145,7 +148,7 @@ class VastuuhenkiloKoejaksoResource(
             )
         }
 
-        if (existingKoulutussopimusDTO.get().kouluttajat?.any { it.sopimusHyvaksytty == false } == true) {
+        if (koulutussopimus.kouluttajat?.any { it.sopimusHyvaksytty == false } == true) {
             throw BadRequestAlertException(
                 "Vastuuhenkilö ei saa muokata sopimusta, jos kouluttajat eivät ole hyväksyneet sitä",
                 ENTITY_KOEJAKSON_SOPIMUS,
@@ -154,7 +157,7 @@ class VastuuhenkiloKoejaksoResource(
         }
 
         val result =
-            koejaksonKoulutussopimusService.update(koulutussopimusDTO, user.id.required())
+            koejaksonKoulutussopimusService.update(koulutussopimusDTO, user.id.required(), KoejaksonKasittelurooli.VASTUUHENKILO)
         return ResponseEntity.ok(result)
     }
 
@@ -176,15 +179,13 @@ class VastuuhenkiloKoejaksoResource(
         principal: Principal?
     ): ResponseEntity<ByteArray> {
         val user = userService.getAuthenticatedUser(principal)
-        if (koejaksonVastuuhenkilonArvioService.findOneByIdAndVastuuhenkiloUserId(id, user.id.required()).isPresent) {
-            val asiakirja = asiakirjaService.findByIdAndLiitettykoejaksoon(asiakirjaId)
+        val asiakirja = koejaksonVastuuhenkilonArvioService.findTyoskentelyjaksoLiiteForVastuuhenkilo(
+            id, asiakirjaId, user.id.required()
+        ) ?: return ResponseEntity.status(HttpStatus.FORBIDDEN).build()
 
-            asiakirja?.asiakirjaData?.fileInputStream
-                ?.toFileDownloadResponse(asiakirja.nimi.orEmpty(), asiakirja.tyyppi.orEmpty())
-                ?.let { return it }
-        }
-
-        return ResponseEntity.notFound().build()
+        return asiakirja.asiakirjaData?.fileInputStream
+            ?.toFileDownloadResponse(asiakirja.nimi.orEmpty(), asiakirja.tyyppi.orEmpty())
+            ?: ResponseEntity.notFound().build()
     }
 
     @GetMapping("/koejakso/vastuuhenkilonarvio/{id}/liite/{asiakirjaId}")
@@ -242,7 +243,7 @@ class VastuuhenkiloKoejaksoResource(
             )
         }
 
-        val result = koejaksonVastuuhenkilonArvioService.update(vastuuhenkilonArvioDTO, user.id.required())
+        val result = koejaksonVastuuhenkilonArvioService.update(vastuuhenkilonArvioDTO, user.id.required(), KoejaksonKasittelurooli.VASTUUHENKILO)
         return ResponseEntity.ok(result)
     }
 }

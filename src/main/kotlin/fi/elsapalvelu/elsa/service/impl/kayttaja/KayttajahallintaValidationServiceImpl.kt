@@ -88,7 +88,7 @@ class KayttajahallintaValidationServiceImpl(
         val newErikoisalat =
             givenYliopistotAndErikoisalat.filter { removedKayttajaYliopistoErikoisalaDTO ->
                 removedKayttajaYliopistoErikoisalaDTO.id !in (existingKayttajaDTO.yliopistotAndErikoisalat?.map { it.id }
-                    ?: setOf())
+                    ?: emptySet())
             }.toSet()
 
         val removedErikoisalat =

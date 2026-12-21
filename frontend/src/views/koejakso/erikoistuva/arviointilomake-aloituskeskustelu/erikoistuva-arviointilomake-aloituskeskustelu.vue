@@ -67,8 +67,6 @@
           v-if="editable"
           :account="account"
           :data="koejaksoData.aloituskeskustelu"
-          :kouluttajat="kouluttajat"
-          :henkilot="kouluttajat"
           @saveAndExit="onSaveDraftAndExit"
           @submit="onSubmit"
           @skipRouteExitConfirm="skipRouteExitConfirm"
@@ -185,10 +183,6 @@
       return this.koejaksoData.aloituskeskustelunTila === LomakeTilat.HYVAKSYTTY
     }
 
-    get kouluttajat() {
-      return store.getters['erikoistuva/kouluttajatJaVastuuhenkilot'] || []
-    }
-
     get koejaksoData(): Koejakso {
       return store.getters['erikoistuva/koejakso']
     }
@@ -303,7 +297,6 @@
       if (!this.koejaksoData) {
         await store.dispatch('erikoistuva/getKoejakso')
       }
-      await store.dispatch('erikoistuva/getKouluttajatJaVastuuhenkilot')
       this.setKoejaksoData()
       this.loading = false
       if (!this.editable) {

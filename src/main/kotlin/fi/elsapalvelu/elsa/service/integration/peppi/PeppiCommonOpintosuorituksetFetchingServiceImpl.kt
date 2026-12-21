@@ -39,7 +39,7 @@ class PeppiCommonOpintosuorituksetFetchingServiceImpl(
         hetu: String,
         yliopistoEnum: YliopistoEnum
     ): OpintosuorituksetPersistenceDTO? {
-        val postBody = "{\"hetu\": \"$hetu\"}"
+        val postBody = """{"hetu": "$hetu"}"""
         val request = Request.Builder().url(endpointUrl).post(postBody.toRequestBody()).build()
 
         try {

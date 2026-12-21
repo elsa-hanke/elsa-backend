@@ -29,6 +29,7 @@ import fi.elsapalvelu.elsa.web.rest.common.KoejaksoResourceSupport
 import fi.elsapalvelu.elsa.web.rest.errors.BadRequestAlertException
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.web.bind.annotation.*
 import tech.jhipster.web.util.ResponseUtil
 
@@ -79,10 +80,11 @@ class KouluttajaKoejaksoResource(
 
         val user = userService.getAuthenticatedUser(principal)
 
-        val existingKoulutussopimusDTO =
-            koejaksonKoulutussopimusService.findOne(koulutussopimusDTO.id.required())
+        val koulutussopimus = koejaksonKoulutussopimusService
+            .findOneByIdAndKouluttajaKayttajaUserId(koulutussopimusDTO.id.required(), user.id.required())
+            .orElseThrow { AccessDeniedException("Ei oikeutta muokata koulutussopimusta.") }
 
-        if (existingKoulutussopimusDTO.get().lahetetty != true) {
+        if (koulutussopimus.lahetetty != true) {
             throw BadRequestAlertException(
                 "Koulutussopimusta ei saa muokata, jos erikoistuva ei ole hyväksynyt sitä",
                 ENTITY_KOEJAKSON_SOPIMUS,
@@ -90,7 +92,7 @@ class KouluttajaKoejaksoResource(
             )
         }
 
-        val result = koejaksonKoulutussopimusService.update(koulutussopimusDTO, user.id.required())
+        val result = koejaksonKoulutussopimusService.update(koulutussopimusDTO, user.id.required(), KoejaksonKasittelurooli.KOULUTTAJA)
         return ResponseEntity.ok(result)
     }
 

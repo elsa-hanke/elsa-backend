@@ -48,6 +48,9 @@ application:
   alert:
     sns-topic-arn:
   security:
+    suomifi:
+      # Comma-separated jhi_user IDs for accounts prepared for the Suomi.fi test IdP.
+      replica-test-user-ids: ${REPLICA_SUOMIFI_TEST_USER_IDS:}
     haka:
       enabled: false
   arkistointi:

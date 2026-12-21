@@ -37,6 +37,28 @@ class DynastyDeliveryTest {
         }
     }
 
+    @Test
+    fun `rejected document keeps HTTP status and response summary for alerts`() {
+        MockWebServer().use { server ->
+            server.start()
+            val mapper = jacksonObjectMapper().registerModule(JavaTimeModule())
+            val submission = dynastySubmission(mapper)
+            val adapter = adapter(server, mapper, resumableLedger(submission.execution))
+            server.enqueue(MockResponse().setBody(DYNASTY_TEST_TOKEN_RESPONSE))
+            with(DynastyTosFixture.GRADUATION) { server.enqueueLookup() }
+            server.enqueue(MockResponse().setBody("415"))
+            server.enqueue(MockResponse().setResponseCode(413)
+                .setBody("<html><body>The page was not displayed because\r\nthe request entity is too large.</body></html>"))
+
+            val result = adapter.arkistoi(submission) as ArkistointiResult.PermanentFailure
+            assertThat(result.error.code).isEqualTo("DYNASTY_HTTP_REJECTED")
+            assertThat(result.error.description).isEqualTo(
+                "Dynasty-arkistoinnin tila tai asetukset on tarkistettava [status=413] " +
+                    "The page was not displayed because the request entity is too large."
+            )
+        }
+    }
+
     @ParameterizedTest(name = "attachment title only under summary = {0}")
     @ValueSource(booleans = [false, true])
     fun `required TOS document titles must match exactly at the top level`(nestedAttachment: Boolean) {
@@ -128,7 +150,7 @@ class DynastyDeliveryTest {
         assertThat(requests.map { it.path }).noneMatch { it?.endsWith("/tasks") == true }
         val bodies = requests.filter { it.path == "/api/v1/documents" }.map { it.body.readUtf8() }
         assertThat(bodies).hasSize(4)
-        assertThat(bodies[0]).contains("name=\"file\"; filename=\"file0.pdf\"", "UTUvalmistumispaiva", "Confirmed regulation")
+        assertThat(bodies[0]).contains("""name="file"; filename="file0.pdf"""", "UTUvalmistumispaiva", "Confirmed regulation")
         val summaryMetadata = mapper.dynastyMultipartJson(bodies[0], "metaData")
         bodies.drop(1).forEach { body ->
             val options = mapper.dynastyMultipartJson(body, "caseAttachmentOptions")

@@ -10,7 +10,7 @@ data class KayttajahallintaYliopistoErikoisalaDTO(
 
     var erikoisala: String? = null,
 
-    var vastuuhenkilonTehtavat: Set<VastuuhenkilonTehtavatyyppiDTO>? = setOf()
+    var vastuuhenkilonTehtavat: Set<VastuuhenkilonTehtavatyyppiDTO>? = emptySet()
 
 ) : Serializable {
     override fun toString() = "YliopistoErikoisalaDTO"

@@ -256,7 +256,7 @@ class DynastyValmistuminenFaultMatrixIT {
     }
 
     companion object {
-        val DOCUMENT_FILE = Regex("filename=\"file(\\d+)\\.pdf\"")
+        val DOCUMENT_FILE = Regex("""filename="file(\d+)\.pdf"""")
         val STEPS = listOf("CASE", "DOCUMENT:0", "DOCUMENT:1", "DOCUMENT:2", "ARCHIVE_CASE")
         val ops = DynastyOpsDatabase().start()
 

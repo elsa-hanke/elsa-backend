@@ -32,11 +32,11 @@ data class KoejaksoDTO(
 
     var vastuuhenkilonArvionTila: KoejaksoTila? = null,
 
-    var kunnat: List<KuntaDTO> = listOf(),
+    var kunnat: List<KuntaDTO> = emptyList(),
 
-    var erikoisalat: List<ErikoisalaDTO> = listOf(),
+    var erikoisalat: List<ErikoisalaDTO> = emptyList(),
 
-    var tyoskentelyjaksot: List<TyoskentelyjaksoDTO> = listOf()
+    var tyoskentelyjaksot: List<TyoskentelyjaksoDTO> = emptyList()
 
 ) : Serializable {
     companion object {

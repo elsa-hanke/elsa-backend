@@ -8,13 +8,13 @@ import fi.elsapalvelu.elsa.service.dto.perustiedot.KuntaDTO
 import fi.elsapalvelu.elsa.service.dto.tyoskentely.TyoskentelyjaksoDTO
 class SuoritemerkintaFormDTO(
 
-    var tyoskentelyjaksot: Set<TyoskentelyjaksoDTO> = setOf(),
+    var tyoskentelyjaksot: Set<TyoskentelyjaksoDTO> = emptySet(),
 
-    var kunnat: Set<KuntaDTO> = setOf(),
+    var kunnat: Set<KuntaDTO> = emptySet(),
 
-    var erikoisalat: Set<ErikoisalaDTO> = setOf(),
+    var erikoisalat: Set<ErikoisalaDTO> = emptySet(),
 
-    var suoritteenKategoriat: Set<SuoritteenKategoriaDTO> = setOf(),
+    var suoritteenKategoriat: Set<SuoritteenKategoriaDTO> = emptySet(),
 
     var arviointiasteikko: ArviointiasteikkoDTO? = null
 

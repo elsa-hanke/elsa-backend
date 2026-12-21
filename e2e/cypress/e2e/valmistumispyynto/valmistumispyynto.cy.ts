@@ -64,6 +64,8 @@ describe('Valmistumispyyntö', () => {
   // ── Käyttötapaus 13a: Erikoistuja tekee valmistumispyynnön ──────────────────
 
   it('Käyttötapaus 13: Valmistumispyyntö hyväksytään', () => {
+    const selvitys = 'E2E: Aiempi työskentelyjakso vastaa koulutuksen tavoitteita.'
+
     // Varmistetaan esiehto tietokannassa: loppukeskustelu hyväksytty
     cy.task('db:ensureLoppukeskusteluHyvaksytty', {
       erikoistuvaEmail: E2E_ERIKOISTUVA_EMAIL,
@@ -74,6 +76,7 @@ describe('Valmistumispyyntö', () => {
     cy.task<{ tyoskentelyjaksoId: number } | null>('db:seedTyoskentelyjakso', {
       email: E2E_ERIKOISTUVA_EMAIL,
     }).should('not.be.null')
+    cy.task('db:seedVanhentunutTyoskentelyjakso', { email: E2E_ERIKOISTUVA_EMAIL })
 
     const today = new Date()
     const dd = String(today.getDate()).padStart(2, '0')
@@ -89,7 +92,10 @@ describe('Valmistumispyyntö', () => {
     cy.visit('/valmistumispyynto')
     cy.wait('@getValmistumispyynto').its('response.statusCode').should('eq', 200)
     cy.get('[role="status"]', { timeout: 10000 }).should('not.exist')
-    cy.wait('@getSuoritustenTila').its('response.statusCode').should('eq', 200)
+    cy.wait('@getSuoritustenTila').then(({ response }) => {
+      expect(response?.statusCode).to.eq(200)
+      expect(response?.body?.vanhojaTyoskentelyjaksojaOrSuorituksiaExists).to.eq(true)
+    })
 
     // 2. Erikoistuja vahvistaa esitietovaatimukset ja avaa lomakkeen
     cy.get('input[type="checkbox"]').each(($checkbox) => {
@@ -131,11 +137,11 @@ describe('Valmistumispyyntö', () => {
       }
     })
 
-    cy.get('body').then(($body) => {
-      if ($body.find('textarea').length > 0) {
-        cy.get('textarea').first().clear().type('E2E-selvitys vanhentuneista suorituksista.')
-      }
-    })
+    cy.contains('label', 'Selvitys vanhentuneiden suoritusten hyväksymisen perusteista')
+      .parent()
+      .find('textarea')
+      .should('be.visible')
+      .type(selvitys)
 
     // 4. Lähetetään valmistumispyyntö
     cy.contains('button', 'Lähetä pyyntö').click()
@@ -144,6 +150,7 @@ describe('Valmistumispyyntö', () => {
     cy.wait('@postValmistumispyynto').then(({ response }) => {
       expect(response?.statusCode).to.eq(201)
       expect(response?.body?.id).to.be.a('number')
+      expect(response?.body?.selvitysVanhentuneistaSuorituksista).to.eq(selvitys)
       Cypress.expose('valmistumispyyntoId', response?.body?.id)
     })
 
@@ -178,7 +185,10 @@ describe('Valmistumispyyntö', () => {
       cy.apiRequest({
         method: 'GET',
         url: `/api/virkailija/valmistumispyynnon-tarkistus/${valmistumispyyntoId}`,
-      }).its('status').should('eq', 200)
+      }).then(({ status, body }) => {
+        expect(status).to.eq(200)
+        expect(body.valmistumispyynto.selvitysVanhentuneistaSuorituksista).to.eq(selvitys)
+      })
       cy.apiRequest({
         method: 'PUT',
         url: `/api/virkailija/valmistumispyynnon-tarkistus/${valmistumispyyntoId}`,

@@ -3,6 +3,7 @@ package fi.elsapalvelu.elsa.service.kayttaja
 import fi.elsapalvelu.elsa.domain.perustiedot.VastuuhenkilonTehtavatyyppiEnum
 import fi.elsapalvelu.elsa.service.criteria.KayttajahallintaCriteria
 import fi.elsapalvelu.elsa.service.dto.kayttaja.KayttajaDTO
+import fi.elsapalvelu.elsa.service.dto.kayttaja.KayttajaValintaDTO
 import fi.elsapalvelu.elsa.service.dto.kayttaja.KayttajaYliopistoErikoisalatDTO
 import fi.elsapalvelu.elsa.service.dto.kayttaja.UserDTO
 import fi.elsapalvelu.elsa.service.dto.kayttajahallinta.KayttajahallintaErikoistujaJaKouluttajaListItemDTO
@@ -43,7 +44,7 @@ interface KayttajaService {
 
     fun findTeknisetPaakayttajat(): List<KayttajaDTO>
 
-    fun findKouluttajatAndVastuuhenkilotFromSameYliopisto(userId: String): List<KayttajaDTO>
+    fun findKouluttajatAndVastuuhenkilotFromSameYliopisto(userId: String): List<KayttajaValintaDTO>
 
     fun delete(id: Long)
 

@@ -21,7 +21,7 @@ class SisuTreRawTrafficLoggingInterceptorTest {
         val client = OkHttpClient.Builder()
             .addInterceptor(SisuTreRawTrafficLoggingInterceptor(output::add))
             .build()
-        val requestBody = "{\"id\": \"081159-999F\"}"
+        val requestBody = """{"id": "081159-999F"}"""
         val request = Request.Builder()
             .url(server.url("/study-rights"))
             .header("Authorization", "Bearer secret-token")
@@ -34,7 +34,11 @@ class SisuTreRawTrafficLoggingInterceptorTest {
 
             assertThat(output).containsExactly(
                 "SISU TRE RAW REQUEST\nPOST ${server.url("/study-rights")}\n$requestBody",
-                "SISU TRE RAW RESPONSE\nHTTP 200 OK\n{\"studyrights\":[]}"
+                """
+                SISU TRE RAW RESPONSE
+                HTTP 200 OK
+                {"studyrights":[]}
+                """.trimIndent()
             )
             assertThat(output.joinToString()).doesNotContain("secret-token", "secret-subscription-key")
         } finally {

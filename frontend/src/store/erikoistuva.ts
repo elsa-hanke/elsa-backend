@@ -1,16 +1,23 @@
 import { Module } from 'vuex'
 
 import * as api from '@/api/erikoistuva'
+import { Kayttaja, KayttajaValinta, UserAccount } from '@/types'
 import { sortByAsc } from '@/utils/sort'
+
+function arvioijalistanAvain(account: UserAccount | null | undefined) {
+  return `${account?.id ?? ''}:${account?.erikoistuvaLaakari?.opintooikeusKaytossaId ?? ''}`
+}
+
+const arvioijalistanPyynnot = new WeakMap<object, { avain: string; pyynto: Promise<void> }>()
 
 const erikoistuva: Module<any, any> = {
   namespaced: true,
-  state: {
+  state: () => ({
     status: '',
     koejakso: null,
     kouluttajat: null,
-    kouluttajatJaVastuuhenkilot: null
-  },
+    arvioijalista: null
+  }),
   mutations: {
     koejaksoRequest(state) {
       state.status = 'loading'
@@ -41,15 +48,8 @@ const erikoistuva: Module<any, any> = {
     kouluttajatError(state) {
       state.status = 'error'
     },
-    kouluttajatJaVastuuhenkilotRequest(state) {
-      state.status = 'loading'
-    },
-    kouluttajatJaVastuuhenkilotSuccess(state, kouluttajatJaVastuuhenkilot) {
-      state.status = 'success'
-      state.kouluttajatJaVastuuhenkilot = kouluttajatJaVastuuhenkilot
-    },
-    kouluttajatJaVastuuhenkilotError(state) {
-      state.status = 'error'
+    setArvioijalista(state, lista: { avain: string; arvioijat: KayttajaValinta[] } | null) {
+      state.arvioijalista = lista
     }
   },
   actions: {
@@ -266,25 +266,52 @@ const erikoistuva: Module<any, any> = {
         throw err
       }
     },
-    async getKouluttajatJaVastuuhenkilot({ commit }) {
-      commit('kouluttajatJaVastuuhenkilotRequest')
+    async getKouluttajatJaVastuuhenkilot({ state, getters, rootGetters, commit }) {
+      if (getters.kouluttajatJaVastuuhenkilot != null) return
+
+      const avain = arvioijalistanAvain(rootGetters['auth/account'])
+      const keskenerainen = arvioijalistanPyynnot.get(state)
+      if (keskenerainen?.avain === avain) return keskenerainen.pyynto
+
+      const pyynto: Promise<void> = api.getKouluttajatJaVastuuhenkilot().then(({ data }) => {
+        if (
+          arvioijalistanPyynnot.get(state)?.pyynto === pyynto &&
+          arvioijalistanAvain(rootGetters['auth/account']) === avain
+        ) {
+          commit('setArvioijalista', { avain, arvioijat: data })
+        }
+      })
+      arvioijalistanPyynnot.set(state, { avain, pyynto })
       try {
-        const { data } = await api.getKouluttajatJaVastuuhenkilot()
-        commit(
-          'kouluttajatJaVastuuhenkilotSuccess',
-          data.sort((a, b) => sortByAsc(a.sukunimi, b.sukunimi))
-        )
-      } catch (err) {
-        commit('kouluttajatJaVastuuhenkilotError')
-        throw err
+        await pyynto
+      } finally {
+        if (arvioijalistanPyynnot.get(state)?.pyynto === pyynto) {
+          arvioijalistanPyynnot.delete(state)
+        }
       }
+    },
+    async postLahikouluttaja({ state, rootGetters, commit }, form: Kayttaja) {
+      const avain = arvioijalistanAvain(rootGetters['auth/account'])
+      const { data } = await api.postLahikouluttaja(form)
+      if (arvioijalistanPyynnot.get(state)?.avain === avain) {
+        arvioijalistanPyynnot.delete(state)
+      }
+      if (state.arvioijalista?.avain === avain) {
+        commit('setArvioijalista', null)
+      }
+      return data
     }
   },
   getters: {
     status: (state) => state.status,
     koejakso: (state) => state.koejakso,
     kouluttajat: (state) => state.kouluttajat,
-    kouluttajatJaVastuuhenkilot: (state) => state.kouluttajatJaVastuuhenkilot
+    kouluttajatJaVastuuhenkilot: (state, _getters, _rootState, rootGetters) => {
+      const lista = state.arvioijalista
+      return lista?.avain === arvioijalistanAvain(rootGetters['auth/account'])
+        ? lista.arvioijat
+        : null
+    }
   }
 }
 

@@ -76,7 +76,7 @@ class ScheduledTerveyskeskuskoulutusjaksoSuoritusmerkinta(
                                 .get().user.required(),
                             templateName = "tkkjaksonSuoritusmerkintaHaettavissa.html",
                             titleKey = "email.tkkjaksonsuoritusmerkintahaettavissa.title",
-                            properties = mapOf()
+                            properties = emptyMap()
                         )
                     }
                 }

@@ -33,6 +33,7 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
@@ -193,23 +194,27 @@ class ValmistumispyynnonPaivamaaratTest {
 
     @ParameterizedTest
     @MethodSource("paivamaaratapaukset")
-    fun `keskeneraisen tarkistuksen tallennus ei muuta kuittaus tai palautuspaivia`(aika: Paivamaaratapaus) {
-        val pyynto = luoPyynto().apply { virkailijanKuittausaika = aiempiPaiva; virkailijanPalautusaika = aiempiPaiva }
+    fun `keskeneraisen tarkistuksen tallennus sailyttaa aiemman palautuspaivan ja jattaa pyynnon avoimeksi`(aika: Paivamaaratapaus) {
+        val pyynto = luoPyynto().apply { virkailijanPalautusaika = aiempiPaiva }
         valmisteleKasittely(pyynto)
 
         luoPalvelu(aika.kello()).updateTarkistusByVirkailijaUserId(
             1L, "kasittelija", ValmistumispyynnonTarkistusUpdateDTO(keskenerainen = true), null
         )
 
-        assertThat(pyynto.virkailijanKuittausaika).isEqualTo(aiempiPaiva)
+        assertThat(pyynto.virkailijanKuittausaika).isNull()
         assertThat(pyynto.virkailijanPalautusaika).isEqualTo(aiempiPaiva)
         assertThat(pyynto.erikoistujanKuittausaika).isEqualTo(aiempiPaiva)
+        assertThat(pyynto.vastuuhenkiloOsaamisenArvioijaKuittausaika).isEqualTo(aiempiPaiva)
+        verify(tarkistukset).save(pyynto.valmistumispyynnonTarkistus!!)
+        verify(pyynnot, never()).save(any<Valmistumispyynto>())
         verifyNoInteractions(ilmoitukset)
     }
 
     private fun luoPyynto(yek: Boolean = false) = Valmistumispyynto(
         id = 1L,
         erikoistujanKuittausaika = aiempiPaiva,
+        vastuuhenkiloOsaamisenArvioijaKuittausaika = aiempiPaiva,
         opintooikeus = Opintooikeus(
             id = 11L, yliopisto = yliopisto, erikoisala = Erikoisala(id = if (yek) YEK_ERIKOISALA_ID else 2L),
             erikoistuvaLaakari = ErikoistuvaLaakari(kayttaja = Kayttaja(user = User(id = "erikoistuja")))
@@ -224,8 +229,8 @@ class ValmistumispyynnonPaivamaaratTest {
         whenever(osapuolet.haeValmistumispyynto(eq(1L), eq(kasittelija), eq(7L), any())).thenReturn(pyynto)
         whenever(osapuolet.onkoLopullinenHyvaksyntaAvoin(pyynto)).thenReturn(true)
         whenever(pyynnot.findByIdForHyvaksynta(1L)).thenReturn(pyynto)
+        whenever(pyynnot.findByIdForVirkailijanTarkistus(1L, 7L)).thenReturn(pyynto)
         whenever(tarkistukset.findByValmistumispyyntoId(1L)).thenReturn(tarkistus)
-        whenever(tarkistukset.findByValmistumispyyntoIdAndValmistumispyyntoOpintooikeusYliopistoId(1L, 7L)).thenReturn(tarkistus)
         whenever(tarkistusMapper.toDto(tarkistus)).thenReturn(ValmistumispyynnonTarkistusDTO(valmistumispyynto = ValmistumispyyntoDTO()))
     }
 

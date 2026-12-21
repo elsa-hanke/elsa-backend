@@ -1,5 +1,6 @@
 package fi.elsapalvelu.elsa.externalintegration.arkistointi.helsinki
 
+import fi.elsapalvelu.elsa.NightlyTest
 import fi.elsapalvelu.elsa.config.Aikakonfiguraatio
 import fi.elsapalvelu.elsa.config.ApplicationProperties
 import fi.elsapalvelu.elsa.externalintegration.ExternalIntegrationTestSupport
@@ -38,6 +39,7 @@ import java.util.stream.Stream
  * Sends a real SÄHKE2 package to every Helsinki Siilo test collection used by ELSA:
  * valmistuminen (15), sopimus (16), and koejakso (17).
  */
+@NightlyTest
 @SpringBootTest(classes = [HelsinkiArkistointiExternalIntegrationTestApplication::class])
 @ActiveProfiles("external-integration")
 class HelsinkiArkistointiExternalIntegrationTests : ExternalIntegrationTestSupport() {

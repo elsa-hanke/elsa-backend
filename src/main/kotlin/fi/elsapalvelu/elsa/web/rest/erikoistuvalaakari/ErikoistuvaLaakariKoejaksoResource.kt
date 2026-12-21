@@ -32,6 +32,7 @@ import fi.elsapalvelu.elsa.service.dto.kayttaja.*
 import fi.elsapalvelu.elsa.service.dto.perustiedot.*
 import fi.elsapalvelu.elsa.service.dto.enumeration.KoejaksoTila
 import fi.elsapalvelu.elsa.web.rest.ENTITY_KOEJAKSON_SOPIMUS
+import fi.elsapalvelu.elsa.web.rest.common.tarkistaKoejaksonVaiheenTunniste
 import fi.elsapalvelu.elsa.web.rest.errors.BadRequestAlertException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -202,17 +203,16 @@ class ErikoistuvaLaakariKoejaksoResource(
         val opintooikeusId =
             opintooikeusService.findOneIdByKaytossaAndErikoistuvaLaakariKayttajaUserId(user.id.required())
         val koulutussopimus =
-            koejaksonKoulutussopimusService.findByOpintooikeusId(opintooikeusId)
+            koejaksonKoulutussopimusService.findByOpintooikeusId(opintooikeusId).orElseThrow {
+                BadRequestAlertException(
+                    "Koulutussopimusta ei löydy.",
+                    ENTITY_KOEJAKSON_SOPIMUS,
+                    "dataillegal.koulutussopimusta-ei-loydy"
+                )
+            }
+        tarkistaKoejaksonVaiheenTunniste(koulutussopimusDTO.id, koulutussopimus.id)
 
-        if (!koulutussopimus.isPresent) {
-            throw BadRequestAlertException(
-                "Koulutussopimusta ei löydy.",
-                ENTITY_KOEJAKSON_SOPIMUS,
-                "dataillegal.koulutussopimusta-ei-loydy"
-            )
-        }
-
-        if (koulutussopimus.get().lahetetty == true) {
+        if (koulutussopimus.lahetetty == true) {
             throw BadRequestAlertException(
                 "Lähetettyä koulutussopimusta ei saa muokata.",
                 ENTITY_KOEJAKSON_SOPIMUS,
@@ -220,7 +220,7 @@ class ErikoistuvaLaakariKoejaksoResource(
             )
         }
 
-        val result = koejaksonKoulutussopimusService.update(koulutussopimusDTO, user.id.required())
+        val result = koejaksonKoulutussopimusService.update(koulutussopimusDTO, user.id.required(), KoejaksonKasittelurooli.ERIKOISTUVA)
         return ResponseEntity.ok(result)
     }
 
@@ -280,17 +280,16 @@ class ErikoistuvaLaakariKoejaksoResource(
             opintooikeusService.findOneIdByKaytossaAndErikoistuvaLaakariKayttajaUserId(user.id.required())
 
         val aloituskeskustelu =
-            koejaksonAloituskeskusteluService.findByOpintooikeusId(opintooikeusId)
+            koejaksonAloituskeskusteluService.findByOpintooikeusId(opintooikeusId).orElseThrow {
+                BadRequestAlertException(
+                    "Koejakson aloituskeskustelua ei löydy.",
+                    ENTITY_KOEJAKSON_ALOITUSKESKUSTELU,
+                    "dataillegal.koejakson-aloituskeskustelua-ei-loydy"
+                )
+            }
+        tarkistaKoejaksonVaiheenTunniste(aloituskeskusteluDTO.id, aloituskeskustelu.id)
 
-        if (!aloituskeskustelu.isPresent) {
-            throw BadRequestAlertException(
-                "Koejakson aloituskeskustelua ei löydy.",
-                ENTITY_KOEJAKSON_ALOITUSKESKUSTELU,
-                "dataillegal.koejakson-aloituskeskustelua-ei-loydy"
-            )
-        }
-
-        if (aloituskeskustelu.get().lahetetty == true) {
+        if (aloituskeskustelu.lahetetty == true) {
             throw BadRequestAlertException(
                 "Lähetettyä arviointia ei saa muokata.",
                 ENTITY_KOEJAKSON_ALOITUSKESKUSTELU,
@@ -319,7 +318,7 @@ class ErikoistuvaLaakariKoejaksoResource(
             )
         }
 
-        val result = koejaksonAloituskeskusteluService.update(aloituskeskusteluDTO, user.id.required())
+        val result = koejaksonAloituskeskusteluService.update(aloituskeskusteluDTO, user.id.required(), erikoistuvanMuokkaus = true)
         return ResponseEntity.ok(result)
     }
 
@@ -620,15 +619,13 @@ class ErikoistuvaLaakariKoejaksoResource(
             opintooikeusService.findOneIdByKaytossaAndErikoistuvaLaakariKayttajaUserId(user.id.required())
 
         val vastuuhenkilonArvio =
-            koejaksonVastuuhenkilonArvioService.findByOpintooikeusId(opintooikeusId)
-
-        if (!vastuuhenkilonArvio.isPresent) {
-            throw BadRequestAlertException(
-                "Koejakson vastuuhenkilön arviota ei löydy.",
-                ENTITY_KOEJAKSON_VASTUUHENKILON_ARVIO,
-                "dataillegal.koejakson-vastuuhenkilon-arviota-ei-loydy"
-            )
-        }
+            koejaksonVastuuhenkilonArvioService.findByOpintooikeusId(opintooikeusId).orElseThrow {
+                BadRequestAlertException(
+                    "Koejakson vastuuhenkilön arviota ei löydy.",
+                    ENTITY_KOEJAKSON_VASTUUHENKILON_ARVIO,
+                    "dataillegal.koejakson-vastuuhenkilon-arviota-ei-loydy"
+                )
+            }
 
         return vastuuhenkilonArvioJson.let {
             objectMapper.readValue(it, KoejaksonVastuuhenkilonArvioDTO::class.java)
@@ -637,7 +634,9 @@ class ErikoistuvaLaakariKoejaksoResource(
                 throw BadRequestAlertException("Virheellinen id", ENTITY_KOEJAKSON_VASTUUHENKILON_ARVIO, "idnull")
             }
 
-            if (vastuuhenkilonArvio.get().virkailija?.sopimusHyvaksytty == true) {
+            tarkistaKoejaksonVaiheenTunniste(vastuuhenkilonArvioDTO.id, vastuuhenkilonArvio.id)
+
+            if (vastuuhenkilonArvio.virkailija?.sopimusHyvaksytty == true || vastuuhenkilonArvio.vastuuhenkilo?.sopimusHyvaksytty == true) {
                 throw BadRequestAlertException(
                     "Hyväksyttyä sopimusta ei voi muokata",
                     ENTITY_KOEJAKSON_VASTUUHENKILON_ARVIO,
@@ -653,6 +652,7 @@ class ErikoistuvaLaakariKoejaksoResource(
             val result = koejaksonVastuuhenkilonArvioService.update(
                 vastuuhenkilonArvioDTO,
                 user.id.required(),
+                KoejaksonKasittelurooli.ERIKOISTUVA,
                 asiakirjat,
                 deletedAsiakirjaIds
             )

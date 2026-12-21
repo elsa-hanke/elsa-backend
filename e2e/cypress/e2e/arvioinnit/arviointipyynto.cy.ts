@@ -1,4 +1,4 @@
-import {E2E_ERIKOISTUVA_EMAIL} from "../../support/commands";
+import { E2E_ERIKOISTUVA_EMAIL, KOULUTTAJA_EMAIL } from '../../support/commands/credentials'
 
 export {}
 
@@ -36,19 +36,24 @@ export {}
 // 4. Kouluttaja valitsee arviointityökalun ja kirjaa arviointinsa lomakkeelle
 // 5. Kouluttaja lähettää arvioinnin
 
-const KOULUTTAJA_EMAIL    = 'test-kouluttaja@test.elsa'
-const KOULUTTAJA_ETUNIMI  = 'Testi'
-const KOULUTTAJA_SUKUNIMI = 'Kouluttaja'
+// Kutsun nimen on vastattava kouluttajan Suomi.fi-testihenkilön nimeä.
+const KOULUTTAJA_ETUNIMI = 'Lassekalevi'
+const KOULUTTAJA_SUKUNIMI = 'Hummaamistes'
+const KOULUTTAJA_TOKEN = 'arviointipyyntoKouluttajaToken'
 
 describe('Arviointipyyntö', () => {
   // Esialustetaan tietokanta koko testisarjaa varten
   before(() => {
     cy.resetErikoistuvaE2eState()
-    cy.seedKouluttajaUser({
-      email: KOULUTTAJA_EMAIL,
-      etunimi: KOULUTTAJA_ETUNIMI,
-      sukunimi: KOULUTTAJA_SUKUNIMI,
-    })
+    cy.task('db:cleanupKouluttaja', { email: KOULUTTAJA_EMAIL })
+    cy.seedKouluttajaUser(
+      {
+        email: KOULUTTAJA_EMAIL,
+        etunimi: KOULUTTAJA_ETUNIMI,
+        sukunimi: KOULUTTAJA_SUKUNIMI,
+      },
+      KOULUTTAJA_TOKEN
+    )
     // Kirjautuminen luo erikoistuvan ja opinto-oikeuden tietokantaan (createWithoutOpintotietodata)
     cy.loginAsErikoistuva()
     // Luodaan työskentelyjakso opinto-oikeuden luomisen jälkeen, jotta arviointipyyntö-lomakkeen
@@ -56,8 +61,11 @@ describe('Arviointipyyntö', () => {
     cy.task('db:seedTyoskentelyjakso', { email: E2E_ERIKOISTUVA_EMAIL })
   })
 
-  // Käyttötapaus 2 – Erikoistuja
-  it('Käyttötapaus 2: Arviointipyynnön tekeminen ja itsearviointi (erikoistuja)', () => {
+  beforeEach(() => {
+    cy.loginAsErikoistuva()
+  })
+
+  const lahetaArviointipyynto = (tapahtuma: string) => {
     // 1. Erikoistuja siirtyy sivulle Osaaminen: Arvioinnit
     cy.visit('/arvioinnit')
     cy.contains('h1', 'Arvioinnit').should('be.visible')
@@ -107,7 +115,7 @@ describe('Arviointipyyntö', () => {
       .parent()
       .find('input[type="text"]')
       .clear()
-      .type('E2E Testitapahtuma')
+      .type(tapahtuma)
 
     // Tapahtuman ajankohta – päivämäärä työskentelyjakson aikavälillä (2020-01-01 – avoin)
     cy.contains('label', 'Tapahtuman ajankohta')
@@ -118,11 +126,24 @@ describe('Arviointipyyntö', () => {
       .blur()
 
     // 4. Erikoistuja lähettää arviointipyynnön
+    cy.intercept('POST', '**/erikoistuva-laakari/suoritusarvioinnit/arviointipyynto').as(
+      'luoArviointipyynto'
+    )
     cy.contains('button', 'Lähetä').click()
 
     // 5. Erikoistuja saa tiedon, että arviointipyyntö on lähetetty
     cy.url().should('include', 'arviointipyynto-lahetetty')
     cy.contains('Arviointipyyntö lähetetty').should('be.visible')
+    return cy.wait('@luoArviointipyynto').then(({ response }) => {
+      expect(response?.statusCode).to.eq(201)
+      expect(response?.body?.id).to.be.a('number')
+      return response?.body?.id as number
+    })
+  }
+
+  // Käyttötapaus 2 – Erikoistuja
+  it('Käyttötapaus 2: Arviointipyynnön tekeminen ja itsearviointi (erikoistuja)', () => {
+    lahetaArviointipyynto('E2E Testitapahtuma')
 
     // 6. Erikoistuja siirtyy tekemään itsearviointia
     cy.visit('/arvioinnit')
@@ -183,5 +204,49 @@ describe('Arviointipyyntö', () => {
     cy.visit('/arvioinnit')
     cy.contains('h1', 'Arvioinnit').should('be.visible')
     cy.contains('E2E Testitapahtuma').should('be.visible')
+  })
+
+  it('kouluttajan sanallinen arviointi säilyy luonnoksessa ja näkyy erikoistujalle lähetyksen jälkeen', () => {
+    const luonnos = 'E2E: Erikoistuja arvioi potilaan tilanteen rauhallisesti.'
+    const arvio = 'E2E: Erikoistuja arvioi tilanteen ja perustelee hoitosuunnitelman.'
+    const sanallinenArviointi = () =>
+      cy.contains('label', 'Sanallinen kokonaisarviointi').parent().find('textarea')
+
+    lahetaArviointipyynto('E2E Kouluttajan arviointitapahtuma').then((arviointiId) => {
+      const arviointiUrl = `/arvioinnit/${arviointiId}`
+      cy.task<string>('tokens:get', KOULUTTAJA_TOKEN, { log: false }).then((token) => {
+        cy.loginAsKouluttaja(token)
+      })
+      cy.intercept('PUT', '**/kouluttaja/suoritusarvioinnit').as('tallennaKouluttajanArvio')
+      cy.visit(`${arviointiUrl}/muokkaa`)
+      cy.request('/api/kayttaja').its('body.email').should('eq', KOULUTTAJA_EMAIL)
+      cy.contains('h1', 'Tee arviointi').should('be.visible')
+      sanallinenArviointi().type(luonnos)
+
+      cy.contains('button', 'Tallenna keskeneräisenä').click()
+      cy.get('#confirm-save').contains('button', 'Tallenna keskeneräisenä').click()
+      cy.wait('@tallennaKouluttajanArvio').then(({ response }) => {
+        expect(response?.statusCode).to.eq(200)
+        expect(response?.body).to.include({ sanallinenArviointi: luonnos, keskenerainen: true })
+      })
+      cy.location('pathname').should('eq', arviointiUrl)
+
+      cy.visit(`${arviointiUrl}/muokkaa`)
+      sanallinenArviointi().should('have.value', luonnos).clear().type(arvio)
+      cy.selectFirstMultiselectOption(
+        cy.contains('label', /Etappi|Suoriutumisen taso/).parent()
+      )
+      cy.get('.arviointi form').contains('button[type="submit"]', 'Lähetä').click()
+      cy.wait('@tallennaKouluttajanArvio').then(({ response }) => {
+        expect(response?.statusCode).to.eq(200)
+        expect(response?.body).to.include({ sanallinenArviointi: arvio, keskenerainen: false })
+        expect(response?.body?.arviointiAika).to.be.a('string')
+      })
+      cy.location('pathname').should('eq', arviointiUrl)
+
+      cy.loginAsErikoistuva()
+      cy.visit(arviointiUrl)
+      cy.contains('p', arvio).should('be.visible')
+    })
   })
 })

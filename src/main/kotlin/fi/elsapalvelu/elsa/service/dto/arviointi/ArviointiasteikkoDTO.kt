@@ -11,7 +11,7 @@ data class ArviointiasteikkoDTO(
     @get: NotNull
     var nimi: ArviointiasteikkoTyyppi? = null,
 
-    var tasot: Set<ArviointiasteikonTasoDTO>? = setOf()
+    var tasot: Set<ArviointiasteikonTasoDTO>? = emptySet()
 
 ) : Serializable {
 

@@ -12,7 +12,8 @@ interface KoejaksonAloituskeskusteluService {
 
     fun update(
         koejaksonAloituskeskusteluDTO: KoejaksonAloituskeskusteluDTO,
-        userId: String
+        kayttajaId: String,
+        erikoistuvanMuokkaus: Boolean
     ): KoejaksonAloituskeskusteluDTO
 
     fun findOne(id: Long): Optional<KoejaksonAloituskeskusteluDTO>

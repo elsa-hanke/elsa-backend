@@ -83,7 +83,13 @@ interface AsiakirjaRepository : JpaRepository<Asiakirja, Long> {
         yliopistoIds: List<Long>
     ): Asiakirja?
 
-    fun findOneByIdAndTyoskentelyjaksoLiitettyKoejaksoonTrue(id: Long): Asiakirja?
+    @Query(
+        """
+        select a from Asiakirja a join a.tyoskentelyjakso t
+        where a.id = :id and t.liitettyKoejaksoon = true and t.opintooikeus.id = :opintooikeusId
+        """
+    )
+    fun findOneByIdAndLiitettyKoejaksoonByOpintooikeus(id: Long, opintooikeusId: Long): Asiakirja?
 
     @Query(
         """

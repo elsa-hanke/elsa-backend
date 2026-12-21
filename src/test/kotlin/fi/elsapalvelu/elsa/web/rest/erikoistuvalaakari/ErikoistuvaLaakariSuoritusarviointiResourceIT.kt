@@ -131,7 +131,9 @@ class ErikoistuvaLaakariSuoritusarviointiResourceIT {
 
         val databaseSizeBeforeCreate = suoritusarviointiRepository.findAll().size
 
-        val suoritusarviointiDTO = suoritusarviointiMapper.toDto(suoritusarviointi)
+        val suoritusarviointiDTO = suoritusarviointiMapper.toDto(suoritusarviointi).apply {
+            arvioinninAntaja = null
+        }
         restSuoritusarviointiMockMvc.perform(
             post("/api/erikoistuva-laakari/suoritusarvioinnit/arviointipyynto")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -142,6 +144,7 @@ class ErikoistuvaLaakariSuoritusarviointiResourceIT {
         val suoritusarviointiList = suoritusarviointiRepository.findAll()
         assertThat(suoritusarviointiList).hasSize(databaseSizeBeforeCreate + 1)
         val testSuoritusarviointi = suoritusarviointiList[suoritusarviointiList.size - 1]
+        assertThat(testSuoritusarviointi.arvioinninAntaja?.id).isEqualTo(suoritusarviointiDTO.arvioinninAntajaId)
         assertThat(testSuoritusarviointi.tapahtumanAjankohta).isEqualTo(DEFAULT_TAPAHTUMAN_AJANKOHTA)
         assertThat(testSuoritusarviointi.arvioitavaTapahtuma).isEqualTo(DEFAULT_ARVIOITAVA_TAPAHTUMA)
         assertThat(testSuoritusarviointi.lisatiedot).isEqualTo(DEFAULT_LISATIEDOT)
@@ -185,7 +188,7 @@ class ErikoistuvaLaakariSuoritusarviointiResourceIT {
                 .with(csrf())
         ).andExpect(status().isOk)
 
-        val opintooikeus = em.findAll(Opintooikeus::class).get(0)
+        val opintooikeus = em.findAll(Opintooikeus::class)[0]
         val suoritusarviointiList = suoritusarviointiRepository.findAll()
         assertThat(suoritusarviointiList).hasSize(databaseSizeBeforeUpdate)
         val testSuoritusarviointi = suoritusarviointiList[suoritusarviointiList.size - 1]
@@ -247,7 +250,7 @@ class ErikoistuvaLaakariSuoritusarviointiResourceIT {
         val id = suoritusarviointi.id
         assertNotNull(id)
 
-        val opintooikeus = em.findAll(Opintooikeus::class).get(0)
+        val opintooikeus = em.findAll(Opintooikeus::class)[0]
 
         restSuoritusarviointiMockMvc.perform(
             get(
@@ -347,8 +350,7 @@ class ErikoistuvaLaakariSuoritusarviointiResourceIT {
         user = KayttajaResourceWithMockUserIT.createEntity()
         em.persist(user)
         em.flush()
-        val userDetails = mapOf<String, List<Any>>(
-        )
+        val userDetails = emptyMap<String, List<Any>>()
         val authorities = listOf(SimpleGrantedAuthority(ERIKOISTUVA_LAAKARI))
         val authentication = Saml2Authentication(
             testSamlPrincipal(user.id, userDetails),
@@ -366,7 +368,7 @@ class ErikoistuvaLaakariSuoritusarviointiResourceIT {
             em.persist(tyoskentelyjakso)
             em.flush()
         } else {
-            tyoskentelyjakso = em.findAll(Tyoskentelyjakso::class).get(0)
+            tyoskentelyjakso = em.findAll(Tyoskentelyjakso::class)[0]
         }
         suoritusarviointi.tyoskentelyjakso = tyoskentelyjakso
         suoritusarviointi.arviointiasteikko =
@@ -403,7 +405,7 @@ class ErikoistuvaLaakariSuoritusarviointiResourceIT {
                 em.persist(kayttaja)
                 em.flush()
             } else {
-                kayttaja = em.findAll(Kayttaja::class).get(0)
+                kayttaja = em.findAll(Kayttaja::class)[0]
             }
             suoritusarviointi.arvioinninAntaja = kayttaja
 
@@ -414,7 +416,7 @@ class ErikoistuvaLaakariSuoritusarviointiResourceIT {
                 em.persist(arvioitavaKokonaisuus)
                 em.flush()
             } else {
-                arvioitavaKokonaisuus = em.findAll(ArvioitavaKokonaisuus::class).get(0)
+                arvioitavaKokonaisuus = em.findAll(ArvioitavaKokonaisuus::class)[0]
             }
             val suoritusarvioinninArvioitavaKokonaisuus =
                 SuoritusarvioinninArvioitavaKokonaisuus(arvioitavaKokonaisuus = arvioitavaKokonaisuus, suoritusarviointi = suoritusarviointi)
@@ -439,7 +441,7 @@ class ErikoistuvaLaakariSuoritusarviointiResourceIT {
                 em.persist(kayttaja)
                 em.flush()
             } else {
-                kayttaja = em.findAll(Kayttaja::class).get(0)
+                kayttaja = em.findAll(Kayttaja::class)[0]
             }
             suoritusarviointi.arvioinninAntaja = kayttaja
 
@@ -450,7 +452,7 @@ class ErikoistuvaLaakariSuoritusarviointiResourceIT {
                 em.persist(arvioitavaKokonaisuus)
                 em.flush()
             } else {
-                arvioitavaKokonaisuus = em.findAll(ArvioitavaKokonaisuus::class).get(0)
+                arvioitavaKokonaisuus = em.findAll(ArvioitavaKokonaisuus::class)[0]
             }
             val suoritusarvioinninArvioitavaKokonaisuus =
                 SuoritusarvioinninArvioitavaKokonaisuus(arvioitavaKokonaisuus = arvioitavaKokonaisuus, suoritusarviointi = suoritusarviointi)
