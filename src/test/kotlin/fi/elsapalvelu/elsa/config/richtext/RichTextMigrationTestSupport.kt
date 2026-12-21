@@ -1,4 +1,4 @@
-package fi.elsapalvelu.elsa.config
+package fi.elsapalvelu.elsa.config.richtext
 
 import org.springframework.core.io.ClassPathResource
 import org.springframework.jdbc.core.ConnectionCallback

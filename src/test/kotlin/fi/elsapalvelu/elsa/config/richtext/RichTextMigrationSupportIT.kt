@@ -1,4 +1,4 @@
-package fi.elsapalvelu.elsa.config
+package fi.elsapalvelu.elsa.config.richtext
 
 import fi.elsapalvelu.elsa.service.PdfHtmlText
 import fi.elsapalvelu.elsa.service.PdfTextSanitizer

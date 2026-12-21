@@ -1,4 +1,4 @@
-package fi.elsapalvelu.elsa.config
+package fi.elsapalvelu.elsa.config.richtext
 
 import java.util.Properties
 import java.util.UUID

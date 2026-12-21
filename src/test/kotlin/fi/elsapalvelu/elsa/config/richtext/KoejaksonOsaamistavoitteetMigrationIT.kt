@@ -1,4 +1,4 @@
-package fi.elsapalvelu.elsa.config
+package fi.elsapalvelu.elsa.config.richtext
 
 import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import java.util.Properties
