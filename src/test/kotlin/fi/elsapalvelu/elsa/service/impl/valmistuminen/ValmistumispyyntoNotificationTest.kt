@@ -113,7 +113,7 @@ class ValmistumispyyntoNotificationTest {
         verify(repository).save(pyynto)
         verify(tarkistusRepository).save(tarkistus)
         verify(mailService).sendEmailFromTemplate(
-            approver.user!!, listOf(),
+            approver.user!!, emptyList(),
             if (yek) "valmistumispyyntoTarkastettavissaYek.html"
             else "valmistumispyyntoTarkastettavissaVastuuhenkilo.html",
             if (yek) "email.yekValmistumispyyntoTarkastettavissa.title"
