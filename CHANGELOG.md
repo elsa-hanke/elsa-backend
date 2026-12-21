@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.3...HEAD)
+## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.4...HEAD)
 
 - fixed concurrent valmistumispyyntö review submissions [`#868`](https://github.com/elsa-hanke/elsa-backend/pull/868)(18 December 2026)
 - add dynasty http response summaries to alerts [`#867`](https://github.com/elsa-hanke/elsa-backend/pull/867)(18 December 2026)
@@ -17,6 +17,8 @@
 - detekt version bump [`#844`](https://github.com/elsa-hanke/elsa-backend/pull/844)(1 December 2026)
 - ELSAINSI-60 Käyttäjätilien yhdistämisen puutteellinen valtuutustarkastus mahdollistaa mielivaltaisen käyttäjätilin poistamisen [`#845`](https://github.com/elsa-hanke/elsa-backend/pull/845)(1 December 2026)
 - ELSA-1279 Erikoistujan tili ei näy [`#820`](https://github.com/elsa-hanke/elsa-backend/pull/820)(12 November 2026)
+
+## [v2.6.4](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.3...v2.6.4) - 21 December 2026
 
 ## [v2.6.3](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.2...v2.6.3) - 17 December 2026
 
