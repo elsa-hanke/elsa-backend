@@ -2,6 +2,7 @@
 
 ## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.4...HEAD)
 
+- Release v2.6.4 merge [`#869`](https://github.com/elsa-hanke/elsa-backend/pull/869)(21 December 2026)
 - fixed concurrent valmistumispyyntö review submissions [`#868`](https://github.com/elsa-hanke/elsa-backend/pull/868)(18 December 2026)
 - add dynasty http response summaries to alerts [`#867`](https://github.com/elsa-hanke/elsa-backend/pull/867)(18 December 2026)
 - add nightly external test workflow [`#865`](https://github.com/elsa-hanke/elsa-backend/pull/865)(16 December 2026)
