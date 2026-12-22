@@ -91,8 +91,12 @@ describe('Koulutussuunnitelma', () => {
   })
 
   it('tallentaa henkilökohtaisen koulutussuunnitelman kaikki tekstikentät', () => {
+    const motivaatiokirje = {
+      label: 'Motivaatiokirje',
+      key: 'motivaatiokirje',
+      value: 'Haluan kehittyä lääkärinä.',
+    }
     const muotoiltavatKentat = [
-      { label: 'Motivaatiokirje', key: 'motivaatiokirje', value: 'Haluan kehittyä lääkärinä.' },
       { label: 'Opiskelu- ja työhistoria', key: 'opiskeluJaTyohistoria', value: 'Työskentelin vastaanotolla.' },
       { label: 'Vahvuudet', key: 'vahvuudet', value: 'Kuuntelen potilasta huolellisesti.' },
       {
@@ -111,6 +115,38 @@ describe('Koulutussuunnitelma', () => {
     const lomake = '.muokkaa-koulutussuunnitelma'
     const muotoiltavaKentta = (label: string) =>
       cy.get(lomake).contains('label', label).closest('.form-group')
+    const otsikko = 'Oppiminen & palaute'
+    const ohjeenOsoite = 'https://example.org/ohje'
+    const motivaatiokirjeHtml = `
+      <h2>Oppiminen &amp; palaute</h2>
+      <p><strong>${motivaatiokirje.value}</strong></p>
+      <p>Tavoite &lt; 10 tapausta<br>Seuranta &gt; 2 viikkoa</p>
+      <ul><li>Vastaanotto</li><li>Konsultaatio</li></ul>
+      <ol><li>Pyydä palautetta</li><li>Palaa tavoitteeseen</li></ol>
+      <table>
+        <thead><tr><th>Tavoite</th><th>Seuranta</th></tr></thead>
+        <tbody><tr><td>Hoidon jatkuvuus</td><td>Palaute kuukauden kuluttua</td></tr></tbody>
+      </table>
+      <p><a href="${ohjeenOsoite}">Koulutusohje</a></p>`
+    const tarkistaMotivaatiokirje = (sisalto: JQuery<HTMLElement>) => {
+      const tekstit = (valitsin: string) =>
+        sisalto.find(valitsin).toArray().map((elementti) => elementti.textContent)
+
+      expect(tekstit('h2')).to.deep.eq([otsikko])
+      expect(tekstit('strong')).to.deep.eq([motivaatiokirje.value])
+      expect(tekstit('ul > li')).to.deep.eq(['Vastaanotto', 'Konsultaatio'])
+      expect(tekstit('ol > li')).to.deep.eq(['Pyydä palautetta', 'Palaa tavoitteeseen'])
+      expect(tekstit('table thead th')).to.deep.eq(['Tavoite', 'Seuranta'])
+      expect(tekstit('table tbody td')).to.deep.eq(['Hoidon jatkuvuus', 'Palaute kuukauden kuluttua'])
+      const tavoite = sisalto.find('p').filter((_, kappale) =>
+        kappale.textContent?.startsWith('Tavoite < 10 tapausta') === true
+      )
+      expect(tavoite.children('br')).to.have.length(1)
+      expect(tavoite.text()).to.contain('Seuranta > 2 viikkoa')
+      const linkki = sisalto.find('a')
+      expect(linkki.text()).to.eq('Koulutusohje')
+      expect(linkki.attr('href')).to.eq(ohjeenOsoite)
+    }
 
     cy.intercept('PUT', suunnitelmaApi).as('tallennaSuunnitelma')
     cy.visit('/koulutussuunnitelma/muokkaus')
@@ -123,14 +159,36 @@ describe('Koulutussuunnitelma', () => {
       })
     })
 
+    muotoiltavaKentta(motivaatiokirje.label).within(() => {
+      editorBody('').should('be.visible')
+      cy.get('.tox-toolbar__primary button[aria-label="Source code"]').click()
+    })
+    cy.get('.tox-dialog textarea')
+      .clear()
+      .type(motivaatiokirjeHtml, { parseSpecialCharSequences: false })
+    cy.get('.tox-dialog').contains('button', 'Save').click()
+    muotoiltavaKentta(motivaatiokirje.label).within(() => {
+      editorBody(otsikko).should(tarkistaMotivaatiokirje)
+    })
+
     cy.get(lomake).contains('button[type="submit"]', 'Tallenna').click()
     cy.wait('@tallennaSuunnitelma').then(({ response }) => {
       expect(response?.statusCode).to.eq(200)
       muotoiltavatKentat.forEach(({ key, value }) => {
         expect(response?.body?.[key]).to.contain(`<strong>${value}</strong>`)
       })
+      const { body } = new DOMParser().parseFromString(
+        response?.body?.[motivaatiokirje.key] ?? '',
+        'text/html'
+      )
+      tarkistaMotivaatiokirje(Cypress.$(body))
     })
     cy.location('pathname').should('eq', '/koulutussuunnitelma')
+    cy.get('.koulutussuunnitelma')
+      .contains('h2', otsikko)
+      .should('be.visible')
+      .parent()
+      .should(tarkistaMotivaatiokirje)
 
     cy.intercept('GET', suunnitelmaApi).as('haeTallennettuSuunnitelma')
     cy.visit('/koulutussuunnitelma/muokkaus')
@@ -139,6 +197,9 @@ describe('Koulutussuunnitelma', () => {
       muotoiltavaKentta(label).within(() => {
         editorBody(value).contains('strong', value).should('be.visible')
       })
+    })
+    muotoiltavaKentta(motivaatiokirje.label).within(() => {
+      editorBody(otsikko).should(tarkistaMotivaatiokirje)
     })
   })
 })
