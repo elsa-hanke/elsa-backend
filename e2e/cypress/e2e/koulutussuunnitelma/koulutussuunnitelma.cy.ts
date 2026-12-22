@@ -128,7 +128,18 @@ describe('Koulutussuunnitelma', () => {
         <tbody><tr><td>Hoidon jatkuvuus</td><td>Palaute kuukauden kuluttua</td></tr></tbody>
       </table>
       <p><a href="${ohjeenOsoite}">Koulutusohje</a></p>`
-    const tarkistaMotivaatiokirje = (sisalto: JQuery<HTMLElement>) => {
+    const kappaleenRivit = (kappale: HTMLElement) => {
+      const rivit = ['']
+      kappale.childNodes.forEach((solmu) => {
+        if (solmu.nodeName === 'BR') {
+          rivit.push('')
+        } else {
+          rivit[rivit.length - 1] += solmu.textContent ?? ''
+        }
+      })
+      return rivit.map((rivi) => rivi.replace(/\s+/g, ' ').trim())
+    }
+    const tarkistaMotivaatiokirje = (sisalto: JQuery<HTMLElement>, vaihe: string) => {
       const tekstit = (valitsin: string) =>
         sisalto.find(valitsin).toArray().map((elementti) => elementti.textContent)
 
@@ -138,11 +149,10 @@ describe('Koulutussuunnitelma', () => {
       expect(tekstit('ol > li')).to.deep.eq(['Pyydä palautetta', 'Palaa tavoitteeseen'])
       expect(tekstit('table thead th')).to.deep.eq(['Tavoite', 'Seuranta'])
       expect(tekstit('table tbody td')).to.deep.eq(['Hoidon jatkuvuus', 'Palaute kuukauden kuluttua'])
-      const tavoite = sisalto.find('p').filter((_, kappale) =>
-        kappale.textContent?.startsWith('Tavoite < 10 tapausta') === true
-      )
-      expect(tavoite.children('br')).to.have.length(1)
-      expect(tavoite.text()).to.contain('Seuranta > 2 viikkoa')
+      expect(
+        sisalto.find('p').toArray().map(kappaleenRivit),
+        `Motivaatiokirjeen rivinvaihto: ${vaihe}`
+      ).to.deep.include(['Tavoite < 10 tapausta', 'Seuranta > 2 viikkoa'])
       const linkki = sisalto.find('a')
       expect(linkki.text()).to.eq('Koulutusohje')
       expect(linkki.attr('href')).to.eq(ohjeenOsoite)
@@ -168,7 +178,9 @@ describe('Koulutussuunnitelma', () => {
       .type(motivaatiokirjeHtml, { parseSpecialCharSequences: false })
     cy.get('.tox-dialog').contains('button', 'Save').click()
     muotoiltavaKentta(motivaatiokirje.label).within(() => {
-      editorBody(otsikko).should(tarkistaMotivaatiokirje)
+      editorBody(otsikko).should((sisalto) =>
+        tarkistaMotivaatiokirje(sisalto, 'editori ennen tallennusta')
+      )
     })
 
     cy.get(lomake).contains('button[type="submit"]', 'Tallenna').click()
@@ -181,14 +193,14 @@ describe('Koulutussuunnitelma', () => {
         response?.body?.[motivaatiokirje.key] ?? '',
         'text/html'
       )
-      tarkistaMotivaatiokirje(Cypress.$(body))
+      tarkistaMotivaatiokirje(Cypress.$(body), 'PUT-vastaus')
     })
     cy.location('pathname').should('eq', '/koulutussuunnitelma')
     cy.get('.koulutussuunnitelma')
       .contains('h2', otsikko)
       .should('be.visible')
       .parent()
-      .should(tarkistaMotivaatiokirje)
+      .should((sisalto) => tarkistaMotivaatiokirje(sisalto, 'katselunäkymä'))
 
     cy.intercept('GET', suunnitelmaApi).as('haeTallennettuSuunnitelma')
     cy.visit('/koulutussuunnitelma/muokkaus')
@@ -199,7 +211,9 @@ describe('Koulutussuunnitelma', () => {
       })
     })
     muotoiltavaKentta(motivaatiokirje.label).within(() => {
-      editorBody(otsikko).should(tarkistaMotivaatiokirje)
+      editorBody(otsikko).should((sisalto) =>
+        tarkistaMotivaatiokirje(sisalto, 'editori uudelleen avattuna')
+      )
     })
   })
 })
