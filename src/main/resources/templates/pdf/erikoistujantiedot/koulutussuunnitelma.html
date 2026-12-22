@@ -43,6 +43,17 @@
             padding: 0 0.5rem 1rem 3rem;
         }
 
+        .koulutussuunnitelma-rich-text table {
+            border-collapse: collapse;
+            max-width: 100%;
+        }
+
+        .koulutussuunnitelma-rich-text th,
+        .koulutussuunnitelma-rich-text td {
+            border: 1px solid #dee2e6;
+            padding: 0.25rem 0.5rem;
+        }
+
         .text-muted {
             color: #808080
         }
@@ -148,7 +159,7 @@
                     </tbody>
                 </table>
             </div>
-            <div th:utext="${motivaatiokirjeHtml}"></div>
+            <div class="koulutussuunnitelma-rich-text" th:utext="${motivaatiokirjeHtml}"></div>
         </div>
     </div>
     <div class="koulutussuunnitelma-item">
@@ -158,7 +169,7 @@
             <span th:if="${koulutussuunnitelma.opiskeluJaTyohistoriaYksityinen}" th:text="'(' + #{erikoistujantiedot.yksityinen} + ')'"></span>
         </header>
         <div class="koulutussuunnitelma-content">
-            <div th:utext="${opiskeluJaTyohistoriaHtml}"></div>
+            <div class="koulutussuunnitelma-rich-text" th:utext="${opiskeluJaTyohistoriaHtml}"></div>
         </div>
     </div>
     <div class="koulutussuunnitelma-item">
@@ -168,7 +179,7 @@
             <span th:if="${koulutussuunnitelma.vahvuudetYksityinen}" th:text="'(' + #{erikoistujantiedot.yksityinen} + ')'"></span>
         </header>
         <div class="koulutussuunnitelma-content">
-            <div th:utext="${vahvuudetHtml}"></div>
+            <div class="koulutussuunnitelma-rich-text" th:utext="${vahvuudetHtml}"></div>
         </div>
     </div>
     <div class="koulutussuunnitelma-item">
@@ -178,7 +189,7 @@
             <span th:if="${koulutussuunnitelma.tulevaisuudenVisiointiYksityinen}" th:text="'(' + #{erikoistujantiedot.yksityinen} + ')'"></span>
         </header>
         <div class="koulutussuunnitelma-content">
-            <div th:utext="${tulevaisuudenVisiointiHtml}"></div>
+            <div class="koulutussuunnitelma-rich-text" th:utext="${tulevaisuudenVisiointiHtml}"></div>
         </div>
     </div>
     <div class="koulutussuunnitelma-item">
@@ -188,7 +199,7 @@
             <span th:if="${koulutussuunnitelma.osaamisenKartuttaminenYksityinen}" th:text="'(' + #{erikoistujantiedot.yksityinen} + ')'"></span>
         </header>
         <div class="koulutussuunnitelma-content">
-            <div th:utext="${osaamisenKartuttaminenHtml}"></div>
+            <div class="koulutussuunnitelma-rich-text" th:utext="${osaamisenKartuttaminenHtml}"></div>
         </div>
     </div>
     <div class="koulutussuunnitelma-item">
@@ -198,7 +209,7 @@
             <span th:if="${koulutussuunnitelma.elamankenttaYksityinen}" th:text="'(' + #{erikoistujantiedot.yksityinen} + ')'"></span>
         </header>
         <div class="koulutussuunnitelma-content">
-            <div th:utext="${elamankenttaHtml}"></div>
+            <div class="koulutussuunnitelma-rich-text" th:utext="${elamankenttaHtml}"></div>
         </div>
     </div>
     <hr/>

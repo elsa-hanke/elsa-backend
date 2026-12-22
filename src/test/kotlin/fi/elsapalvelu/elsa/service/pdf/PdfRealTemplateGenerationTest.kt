@@ -9,6 +9,7 @@ import fi.elsapalvelu.elsa.web.rest.errors.UnsupportedPdfCharactersException
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
+import org.apache.pdfbox.text.TextPosition
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -273,7 +274,13 @@ class PdfRealTemplateGenerationTest {
         service.luoPdf(template, context, output)
 
         Loader.loadPDF(output.toByteArray()).use { document ->
-            val extracted = PDFTextStripper().getText(document)
+            val positions = mutableListOf<TextPosition>()
+            val extracted = object : PDFTextStripper() {
+                override fun processTextPosition(text: TextPosition) {
+                    positions.add(text)
+                    super.processTextPosition(text)
+                }
+            }.getText(document)
             val lines = extracted.lines().map(String::trim)
             assertThat(lines).containsSubsequence("Työ &#39;123&#39;", "Opinnot jatkuvat")
             assertThat(lines).containsSubsequence("Vahva kuuntelija", "Tieto-osaaminen")
@@ -283,6 +290,13 @@ class PdfRealTemplateGenerationTest {
             assertThat(lines).containsSubsequence("Motivaatio", "Haluan oppia lisää")
             assertThat(extracted).contains("Viikonloppu", "Retkeily")
             assertThat(extracted).doesNotContain("<strong>", "&amp;#39;")
+
+            val renderedText = positions.joinToString("") { it.unicode }
+            val positionsByCharacter = positions.flatMap { position -> position.unicode.map { position } }
+            val firstCell = positionsByCharacter[renderedText.indexOf("Viikonloppu") + "Viikonloppu".lastIndex]
+            val secondCell = positionsByCharacter[renderedText.indexOf("Retkeily")]
+            assertThat(secondCell.yDirAdj).isEqualTo(firstCell.yDirAdj)
+            assertThat(secondCell.xDirAdj - (firstCell.xDirAdj + firstCell.widthDirAdj)).isGreaterThan(8f)
         }
         assertThat(engine.process(template, context))
             .contains(html, vahvuudet, tulevaisuudenVisiointi, osaamisenKartuttaminen, elamankentta, motivaatiokirje)
