@@ -644,7 +644,7 @@
     vaativuustasot
   } from '@/utils/constants'
   import { mapFile } from '@/utils/fileMapper'
-  import { sanitizeRichText } from '@/utils/richText'
+  import { hasRichTextContent } from '@/utils/richText'
   import { sortByAsc } from '@/utils/sort'
 
   @Component({
@@ -681,11 +681,7 @@
           }
         },
         sanallinenArviointi: {
-          required: (html: string | null) => {
-            const content = document.createElement('template')
-            content.innerHTML = sanitizeRichText(html)
-            return Boolean(content.content.textContent?.trim())
-          }
+          required: hasRichTextContent
         },
         arviointiPerustuu: {
           required: requiredIf((value) => {

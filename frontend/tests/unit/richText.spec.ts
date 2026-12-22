@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 
 import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
-import { restrictedRichTextEditorOptions } from '@/utils/richText'
+import { hasRichTextContent, restrictedRichTextEditorOptions } from '@/utils/richText'
 
 // The same corpus is executed by RichTextContractTest on the JVM.
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -13,6 +13,29 @@ const cases: Array<{
   contains: string[]
   blockedLink?: boolean
 }> = corpus
+
+describe('hasRichTextContent', () => {
+  it.each([
+    undefined,
+    null,
+    '',
+    ' \t\n ',
+    '<p><br></p>',
+    '<p>&nbsp;<strong> </strong></p>',
+    '<p><script>hidden text</script><br></p>'
+  ])('returns false for %p', (html) => {
+    expect(hasRichTextContent(html)).toBe(false)
+  })
+
+  it.each([
+    'Tavoite',
+    '<p><strong>Tavoite</strong></p>',
+    '<p>&lt; &amp; &gt;</p>',
+    '<table><tbody><tr><td>Tavoite</td></tr></tbody></table>'
+  ])('returns true for %p', (html) => {
+    expect(hasRichTextContent(html)).toBe(true)
+  })
+})
 
 describe.each(cases)('Rich text contract: $name', ({ name, html, text, contains, blockedLink }) => {
   it('renders permitted content without executable elements, attributes or URLs', () => {

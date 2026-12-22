@@ -918,7 +918,7 @@
   } from '@/types'
   import { resolveRolePath } from '@/utils/apiRolePathResolver'
   import { formatList } from '@/utils/kouluttajaAndVastuuhenkiloListFormatter'
-  import { sanitizeRichText } from '@/utils/richText'
+  import { hasRichTextContent } from '@/utils/richText'
   import { toastFail, toastSuccess } from '@/utils/toast'
   import { ajankohtaLabel } from '@/utils/tyoskentelyjakso'
   import SuoritemerkintaDetails from '@/views/suoritemerkinnat/suoritemerkinta-details.vue'
@@ -944,18 +944,13 @@
     },
     validations() {
       const vm = this as SeurantajaksoForm
-      const hasRichText = (html?: string | null) => {
-        const content = document.createElement('template')
-        content.innerHTML = sanitizeRichText(html)
-        return Boolean(content.content.textContent?.trim())
-      }
       return {
         form: {
           kouluttaja: {
             required
           },
           omaArviointi: {
-            required: hasRichText
+            required: hasRichTextContent
           },
           seurantakeskustelunYhteisetMerkinnat: {
             required: requiredIf(function () {
@@ -973,7 +968,7 @@
             })
           },
           kouluttajanArvio: {
-            required: (html?: string | null) => vm.$isErikoistuva() || hasRichText(html)
+            required: (html?: string | null) => vm.$isErikoistuva() || hasRichTextContent(html)
           }
         }
       }

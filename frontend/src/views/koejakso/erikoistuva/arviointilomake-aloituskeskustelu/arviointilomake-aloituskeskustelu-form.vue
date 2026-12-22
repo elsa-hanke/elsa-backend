@@ -298,7 +298,7 @@
     Opintooikeus
   } from '@/types'
   import { resolveOpintooikeusKaytossa } from '@/utils/opintooikeus'
-  import { sanitizeRichText } from '@/utils/richText'
+  import { hasRichTextContent } from '@/utils/richText'
 
   @Component({
     mixins: [validationMixin],
@@ -362,11 +362,7 @@
             }
           },
           koejaksonOsaamistavoitteet: {
-            required: (html: string | null) => {
-              const content = document.createElement('template')
-              content.innerHTML = sanitizeRichText(html)
-              return Boolean(content.content.textContent?.trim())
-            }
+            required: hasRichTextContent
           }
         }
       }
