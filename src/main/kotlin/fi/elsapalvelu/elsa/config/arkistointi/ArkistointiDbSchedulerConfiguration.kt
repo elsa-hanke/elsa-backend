@@ -1,6 +1,6 @@
 package fi.elsapalvelu.elsa.config.arkistointi
 
-import com.github.kagkarlsson.scheduler.boot.config.DbSchedulerCustomizer
+import com.github.kagkarlsson.scheduler.boot.config.DbSchedulerOverrides
 import com.github.kagkarlsson.scheduler.task.CompletionHandler
 import com.github.kagkarlsson.scheduler.task.ExecutionContext
 import com.github.kagkarlsson.scheduler.task.TaskDescriptor
@@ -17,7 +17,6 @@ import fi.elsapalvelu.elsa.service.arkistointi.job.processing.ArkistointiJobProc
 import fi.elsapalvelu.elsa.service.arkistointi.job.processing.ArkistointiRetryPolicy
 import fi.elsapalvelu.elsa.service.arkistointi.job.processing.StaleArkistointiExecutionException
 import java.sql.Connection
-import java.util.Optional
 import javax.sql.DataSource
 import org.springframework.beans.factory.ObjectProvider
 import org.springframework.context.annotation.Bean
@@ -79,11 +78,10 @@ class ArkistointiDbSchedulerConfiguration {
     }
 
     @Bean
-    fun dbSchedulerCustomizer(dataSource: DataSource): DbSchedulerCustomizer =
-        object : DbSchedulerCustomizer {
-            override fun dataSource(): Optional<DataSource> =
-                Optional.of(AutoCommitDataSource(dataSource))
-        }
+    fun dbSchedulerOverrides(dataSource: DataSource): DbSchedulerOverrides =
+        DbSchedulerOverrides.builder()
+            .dataSource(AutoCommitDataSource(dataSource))
+            .build()
 
     private class AutoCommitDataSource(dataSource: DataSource) : DelegatingDataSource(dataSource) {
         override fun getConnection(): Connection =

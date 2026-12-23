@@ -1,5 +1,6 @@
 package fi.elsapalvelu.elsa.externalintegration.arkistointi.tampere
 
+import fi.elsapalvelu.elsa.NightlyTest
 import fi.elsapalvelu.elsa.config.Aikakonfiguraatio
 import fi.elsapalvelu.elsa.config.ApplicationProperties
 import fi.elsapalvelu.elsa.externalintegration.ExternalIntegrationTestSupport
@@ -38,6 +39,7 @@ import java.util.stream.Stream
  * Sends real SÄHKE2 packages through Tampere Louhi and verifies both remote destination routes:
  * Finished/ELSA and Finished/YEK.
  */
+@NightlyTest
 @SpringBootTest(classes = [TampereArkistointiExternalIntegrationTestApplication::class])
 @ActiveProfiles("external-integration")
 class TampereArkistointiExternalIntegrationTests : ExternalIntegrationTestSupport() {
