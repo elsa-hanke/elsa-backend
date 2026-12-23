@@ -1,6 +1,7 @@
 package fi.elsapalvelu.elsa.externalintegration.arkistointi.uef
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import fi.elsapalvelu.elsa.NightlyTest
 import fi.elsapalvelu.elsa.config.ApplicationProperties
 import fi.elsapalvelu.elsa.domain.perustiedot.YliopistoEnum
 import fi.elsapalvelu.elsa.externalintegration.arkistointi.dynasty.DynastyArkistointiExternalTestSupport
@@ -22,6 +23,7 @@ import org.springframework.context.annotation.Profile
 import org.springframework.test.context.ActiveProfiles
 import java.time.Clock
 
+@NightlyTest
 @SpringBootTest(classes = [UefArkistointiExternalIntegrationTestApplication::class])
 @ActiveProfiles("external-integration")
 class UefArkistointiExternalIntegrationTests : DynastyArkistointiExternalTestSupport() {

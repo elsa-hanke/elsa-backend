@@ -2,7 +2,7 @@ package fi.elsapalvelu.elsa.config.arkistointi
 
 import com.github.kagkarlsson.scheduler.Scheduler
 import com.github.kagkarlsson.scheduler.boot.autoconfigure.DbSchedulerAutoConfiguration
-import com.github.kagkarlsson.scheduler.boot.config.DbSchedulerCustomizer
+import com.github.kagkarlsson.scheduler.boot.config.DbSchedulerOverrides
 import fi.elsapalvelu.elsa.ElsaBackendApp
 import fi.elsapalvelu.elsa.config.ApplicationProperties
 import fi.elsapalvelu.elsa.service.arkistointi.job.creation.ArkistointiJobScheduler
@@ -72,7 +72,7 @@ class DbSchedulerArkistointiJobSchedulerIT {
     private lateinit var transactionTemplate: TransactionTemplate
 
     @Autowired
-    private lateinit var dbSchedulerCustomizer: DbSchedulerCustomizer
+    private lateinit var dbSchedulerOverrides: DbSchedulerOverrides
 
     @Autowired
     private lateinit var backgroundScheduler: Scheduler
@@ -195,7 +195,7 @@ class DbSchedulerArkistointiJobSchedulerIT {
 
     @Test
     fun `tausta scheduler kayttaa automaattisesti commitoivaa yhteytta`() {
-        dbSchedulerCustomizer.dataSource().orElseThrow().connection.use {
+        dbSchedulerOverrides.dataSource().orElseThrow().connection.use {
             assertThat(it.autoCommit).isTrue
         }
     }

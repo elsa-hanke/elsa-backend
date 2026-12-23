@@ -183,29 +183,40 @@ class TampereLouhiTransferIT {
 
     @ParameterizedTest
     @ValueSource(strings = ["DELETE", "MOVE"])
-    fun `generic failure in either internal rename step remains uncertain`(step: String) {
+    fun `legacy rename classifies failed target removal and failed source move`(step: String) {
         SftpModuleProperties.SFTP_VERSION.set(server, 3)
         val destination = remote.resolve("Finished/ELSA/$legacyFilename")
         Files.writeString(destination, "previous unconsumed package")
+        val removalAttempted = AtomicBoolean(false)
         subsystem.addSftpEventListener(object : SftpEventListener {
             override fun removing(session: ServerSession, path: Path, isDirectory: Boolean) {
-                if (step == "DELETE" && path.fileName.toString() == legacyFilename) {
-                    throw SftpException(SftpConstants.SSH_FX_FAILURE, "private deletion details")
-                }
+                if (path.fileName.toString() != legacyFilename) return
+                removalAttempted.set(true)
+                if (step == "DELETE") throw SftpException(SftpConstants.SSH_FX_FAILURE, "private deletion details")
             }
             override fun moving(session: ServerSession, source: Path, target: Path, options: Collection<CopyOption>) {
-                if (step == "MOVE") throw SftpException(SftpConstants.SSH_FX_FAILURE, "private move details")
+                if (Files.exists(target)) {
+                    throw SftpException(SftpConstants.SSH_FX_FILE_ALREADY_EXISTS, "private destination details")
+                }
+                throw SftpException(SftpConstants.SSH_FX_FAILURE, "private move details")
             }
         })
 
         assertThatThrownBy { client().laheta(source().toString(), false) }
             .isInstanceOfSatisfying(LouhiTransferException::class.java) {
                 assertThat(it.stage).isEqualTo(LouhiTransferStage.RENAME)
-                assertThat(it.sftpStatus).isEqualTo(SftpConstants.SSH_FX_FAILURE)
-                assertThat(it.failure).isEqualTo(LouhiTransferFailure.DELIVERY_UNCERTAIN)
+                if (step == "DELETE") {
+                    // Spring Integration preserves the first rename refusal when target removal fails.
+                    assertThat(it.sftpStatus).isEqualTo(SftpConstants.SSH_FX_FILE_ALREADY_EXISTS)
+                    assertThat(it.failure).isEqualTo(LouhiTransferFailure.TARGET_EXISTS)
+                } else {
+                    assertThat(it.sftpStatus).isEqualTo(SftpConstants.SSH_FX_FAILURE)
+                    assertThat(it.failure).isEqualTo(LouhiTransferFailure.DELIVERY_UNCERTAIN)
+                }
                 assertThat(it.failure.retryable).isFalse()
                 assertThat(it.message).doesNotContain("private", legacyFilename)
             }
+        assertThat(removalAttempted.get()).isTrue()
         if (step == "DELETE") {
             assertThat(Files.readString(destination)).isEqualTo("previous unconsumed package")
         } else {
