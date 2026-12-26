@@ -70,7 +70,7 @@ class YekKoulutettavaValmistumispyyntoResourceIT {
         val valmistumispyynto = Valmistumispyynto(
             opintooikeus = opintooikeus,
             erikoistujanKuittausaika = LocalDate.now(),
-            selvitysVanhentuneistaSuorituksista = ORIGINAL_EXPLANATION
+            selvitysVanhentuneistaSuorituksista = ORIGINAL_EXPLANATION + "<script>ignored</script>"
         )
         em.persist(valmistumispyynto)
         em.flush()
@@ -78,7 +78,7 @@ class YekKoulutettavaValmistumispyyntoResourceIT {
         mockMvc.perform(
             multipart(VALMISTUMISPYYNTO_ENDPOINT)
                 .with { request -> request.method = "PUT"; request }
-                .param("selvitysVanhentuneistaSuorituksista", UPDATED_EXPLANATION)
+                .param("selvitysVanhentuneistaSuorituksista", UPDATED_EXPLANATION + "<script>ignored</script>")
                 .with(csrf())
         ).andExpect(status().isOk)
 
@@ -135,8 +135,8 @@ class YekKoulutettavaValmistumispyyntoResourceIT {
 
     companion object {
         private const val VALMISTUMISPYYNTO_ENDPOINT = "/api/yek-koulutettava/valmistumispyynto"
-        private const val ORIGINAL_EXPLANATION = "original explanation"
-        private const val UPDATED_EXPLANATION = "updated explanation"
+        private const val ORIGINAL_EXPLANATION = "<p><strong>Alkuperäinen selvitys</strong><br />Perustelut</p>"
+        private const val UPDATED_EXPLANATION = "<p><em>Päivitetty selvitys</em><br />Perustelut &amp; vertailu</p>"
         private const val YEK_VALMISTUMISPYYNTO_ENTITY_NAME = "valmistumispyyntö"
     }
 }

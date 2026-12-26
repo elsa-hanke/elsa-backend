@@ -11,12 +11,14 @@ class SeurantajaksoPdfTextValidator(
     fun validateErikoistujanKentat(seurantajakso: SeurantajaksoDTO) {
         validate(
             seurantajakso,
-            listOf(
-                "oma-arviointi-seurantajaksolta" to seurantajakso.omaArviointi,
-                "lisahuomioita" to seurantajakso.lisahuomioita,
-                "seuraavan-jakson-tavoitteet" to seurantajakso.seuraavanJaksonTavoitteet,
+            fields = listOf(
                 "yhteiset-merkinnat-keskustelusta-ja-jatkosuunnitelmista" to
                     seurantajakso.seurantakeskustelunYhteisetMerkinnat
+            ),
+            htmlFields = listOf(
+                "oma-arviointi-seurantajaksolta" to seurantajakso.omaArviointi,
+                "lisahuomioita" to seurantajakso.lisahuomioita,
+                "seuraavan-jakson-tavoitteet" to seurantajakso.seuraavanJaksonTavoitteet
             )
         )
     }
@@ -24,11 +26,10 @@ class SeurantajaksoPdfTextValidator(
     fun validateKouluttajanKentat(seurantajakso: SeurantajaksoDTO) {
         validate(
             seurantajakso,
-            listOf(
-                "huolenaiheet" to seurantajakso.huolenaiheet,
+            fields = listOf("huolenaiheet" to seurantajakso.huolenaiheet),
+            htmlFields = listOf(
                 "lahikouluttajan-arviointi-jaksosta" to seurantajakso.kouluttajanArvio,
-                "erikoisalan-tyoskentelyvalmiudet" to
-                    seurantajakso.erikoisalanTyoskentelyvalmiudet,
+                "erikoisalan-tyoskentelyvalmiudet" to seurantajakso.erikoisalanTyoskentelyvalmiudet,
                 "jatkotoimet-ja-raportointi" to seurantajakso.jatkotoimetJaRaportointi
             )
         )
@@ -41,10 +42,12 @@ class SeurantajaksoPdfTextValidator(
 
     private fun validate(
         seurantajakso: SeurantajaksoDTO,
-        fields: List<Pair<String, String?>>
+        fields: List<Pair<String, String?>>,
+        htmlFields: List<Pair<String, String?>> = emptyList()
     ) {
         pdfTextFieldValidator.validate(
             fields = fields,
+            htmlFields = htmlFields,
             pdfSource = PDF_SOURCE,
             sourceId = seurantajakso.id,
             sourceDate = seurantajakso.alkamispaiva,

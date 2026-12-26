@@ -46,6 +46,7 @@ class ValmistumispyynnonPaivamaaratTest {
     private val osapuolet = mock<ValmistumispyynnonOsapuoliService>()
     private val ilmoitukset = mock<ValmistumispyynnonIlmoitusService>()
     private val viimeistely = mock<ValmistumispyynnonViimeistelyService>()
+    private val tarkistusService = mock<ValmistumispyynnonTarkistusService>()
     private val aiempiPaiva: LocalDate = LocalDate.of(2019, 1, 1)
     private val yliopisto = Yliopisto(id = 7L, nimi = YliopistoEnum.TURUN_YLIOPISTO)
     private val kasittelija = Kayttaja(id = 3L, user = User(id = "kasittelija"), yliopistot = mutableSetOf(yliopisto))
@@ -81,7 +82,10 @@ class ValmistumispyynnonPaivamaaratTest {
         whenever(osapuolet.haeValmistumispyyntoOpintooikeudella(11L)).thenReturn(pyynto)
         whenever(osapuolet.haeOsaamisenArvioija(7L, 2L)).thenReturn(kasittelija)
 
-        luoPalvelu(tapaus.aika.kello()).update(11L, UusiValmistumispyyntoDTO(selvitysVanhentuneistaSuorituksista = "Selvitys"))
+        val dto = UusiValmistumispyyntoDTO(selvitysVanhentuneistaSuorituksista = "Selvitys")
+        whenever(tarkistusService.validoituSelvitys(dto)).thenReturn("Selvitys")
+
+        luoPalvelu(tapaus.aika.kello()).update(11L, dto)
 
         assertThat(pyynto.erikoistujanKuittausaika).isEqualTo(tapaus.aika.odotettu)
         assertThat(pyynto.vastuuhenkiloOsaamisenArvioijaPalautusaika).isNull()
@@ -253,7 +257,7 @@ class ValmistumispyynnonPaivamaaratTest {
             arviointienTilaService = mock(),
             viimeistelyService = viimeistely,
             ilmoitusService = ilmoitukset,
-            tarkistusService = mock()
+            tarkistusService = tarkistusService
         )
     }
 

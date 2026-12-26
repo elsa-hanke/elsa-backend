@@ -1,12 +1,19 @@
 package fi.elsapalvelu.elsa.service.pdf
 
+import org.springframework.web.util.HtmlUtils
 import org.thymeleaf.context.Context
 import java.time.LocalDate
 import java.time.Period
 import java.util.Locale
 
 /** Non-empty view models for the real templates, independent of database setup. */
-class PdfTemplateTestFixture(private val text: String) {
+class PdfTemplateTestFixture(
+    private val text: String,
+    muutOsaamistavoitteet: String = "<p>Potilastyö</p>",
+    lisatiedot: String = text,
+    private val paivakirjamerkinnanReflektio: String = text,
+    private val selvitysVanhentuneistaSuorituksista: String = HtmlUtils.htmlEscape(text)
+) {
     private val date = LocalDate.of(2026, 10, 1)
     private val person = model(
         "nimi" to "Ääkkönen", "nimike" to "Lääkäri", "kuittausaika" to date,
@@ -32,10 +39,10 @@ class PdfTemplateTestFixture(private val text: String) {
     private val procedure = model(
         "tyoskentelyjakso" to work, "suorite" to model("nimi" to "Potilastyö"),
         "arviointiasteikko" to scale, "arviointiasteikonTaso" to 4,
-        "vaativuustaso" to 3, "suorituspaiva" to date, "lisatiedot" to text
+        "vaativuustaso" to 3, "suorituspaiva" to date, "lisatiedot" to lisatiedot
     )
     private val trainingPeriod = model(
-        "nimi" to "Koulutusjakso", "muutOsaamistavoitteet" to "Potilastyö",
+        "nimi" to "Koulutusjakso", "muutOsaamistavoitteet" to muutOsaamistavoitteet,
         "tyoskentelyjaksot" to listOf(work), "osaamistavoitteet" to listOf(model("nimi" to "Potilastyö"))
     )
     private val theory = model(
@@ -48,6 +55,9 @@ class PdfTemplateTestFixture(private val text: String) {
     fun context(template: String): Context {
         val variables = summaryVariables() + mapOf(
             "koulutussuunnitelma" to plan(), "paivakirjamerkinnat" to listOf(diary()),
+            "opiskeluJaTyohistoriaHtml" to "Työhistoria", "vahvuudetHtml" to "Potilastyö",
+            "tulevaisuudenVisiointiHtml" to "Erikoislääkäri", "osaamisenKartuttaminenHtml" to "Koulutus",
+            "elamankenttaHtml" to "Jyväskylä", "motivaatiokirjeHtml" to text,
             "arviointi" to assessment, "arvioinninKategoriat" to categories,
             "arviointiasteikko" to scale,
             "arviointiasteikonTasot" to if (template == "pdf/valmistumisenyhteenveto.html") listOf(level) else mapOf(4 to level),
@@ -63,17 +73,17 @@ class PdfTemplateTestFixture(private val text: String) {
     }
 
     private fun plan() = model(
-        "koulutusjaksot" to listOf(trainingPeriod), "motivaatiokirje" to text,
+        "koulutusjaksot" to listOf(trainingPeriod),
         "motivaatiokirjeAsiakirja" to null, "motivaatiokirjeYksityinen" to false,
-        "opiskeluJaTyohistoria" to "Työhistoria", "opiskeluJaTyohistoriaYksityinen" to false,
-        "vahvuudet" to "Potilastyö", "vahvuudetYksityinen" to false,
-        "tulevaisuudenVisiointi" to "Erikoislääkäri", "tulevaisuudenVisiointiYksityinen" to false,
-        "osaamisenKartuttaminen" to "Koulutus", "osaamisenKartuttaminenYksityinen" to false,
-        "elamankentta" to "Jyväskylä", "elamankenttaYksityinen" to false
+        "opiskeluJaTyohistoriaYksityinen" to false,
+        "vahvuudetYksityinen" to false,
+        "tulevaisuudenVisiointiYksityinen" to false,
+        "osaamisenKartuttaminenYksityinen" to false,
+        "elamankenttaYksityinen" to false
     )
 
     private fun diary() = model(
-        "oppimistapahtumanNimi" to "Oppimistapahtuma", "paivamaara" to date, "reflektio" to text,
+        "oppimistapahtumanNimi" to "Oppimistapahtuma", "paivamaara" to date, "reflektio" to paivakirjamerkinnanReflektio,
         "aihekategoriat" to listOf(model("nimi" to "Koulutus", "teoriakoulutus" to true, "muunAiheenNimi" to false)),
         "teoriakoulutus" to theory, "muunAiheenNimi" to null
     )
@@ -150,7 +160,7 @@ class PdfTemplateTestFixture(private val text: String) {
         "vastuuhenkiloOsaamisenArvioijaKuittausaika" to date, "vastuuhenkiloHyvaksyjaNimi" to "Ääkkönen",
         "vastuuhenkiloHyvaksyjaNimike" to "Lääkäri", "vastuuhenkiloHyvaksyjaKuittausaika" to date,
         "virkailijaNimi" to "Ääkkönen", "virkailijanKuittausaika" to date, "virkailijanSaate" to text,
-        "selvitysVanhentuneistaSuorituksista" to text
+        "selvitysVanhentuneistaSuorituksista" to selvitysVanhentuneistaSuorituksista
     )
 
     private fun inspection() = model(

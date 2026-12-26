@@ -1,4 +1,5 @@
 import { E2E_ERIKOISTUVA_EMAIL } from '../../support/commands/credentials'
+import { assertTextParagraph, editorBody } from '../../support/rich-text'
 
 const SIVU = 'main[role="main"]'
 const VAHVISTUS = '#confirm-modal'
@@ -15,12 +16,14 @@ const MERKINTARIVIT = [
   'E2E: Sovittiin ohjatusta harjoittelusta ja edistymisen seurannasta.'
 ]
 const YHTEISET_MERKINNAT = MERKINTARIVIT.join('\n\n')
+const VALMIUDET = 'E2E: Erikoistuja työskentelee ohjatusti vastaanotolla.'
+const RAPORTOINTI = 'E2E: Sovitaan viikoittainen ohjaus ja seurataan etenemistä.'
 const ALKUPERAINEN_ARVIO = {
   edistyminenTavoitteidenMukaista: false,
   huolenaiheet: 'E2E: Itsenäinen päätöksenteko tarvitsee vielä harjoittelua.',
   kouluttajanArvio: 'E2E: Osaaminen kehittyy, mutta erikoistuja tarvitsee vielä ohjausta.',
-  erikoisalanTyoskentelyvalmiudet: 'E2E: Erikoistuja työskentelee ohjatusti vastaanotolla.',
-  jatkotoimetJaRaportointi: 'E2E: Sovitaan viikoittainen ohjaus ja seurataan etenemistä.'
+  erikoisalanTyoskentelyvalmiudet: `<p>${VALMIUDET}</p>`,
+  jatkotoimetJaRaportointi: `<p>${RAPORTOINTI}</p>`
 }
 const TARKENNETTU_ARVIO =
   'E2E: Yhteiset merkinnät vastaavat keskustelua ja jatkosuunnitelma on sovittu.'
@@ -35,12 +38,14 @@ type Seurantajakso = {
   seuraavanJaksonTavoitteet: string
   opintooikeusId: number
   kouluttaja: { id: number; nimi: string }
+  kouluttajanArvio: string | null
   koulutusjaksot: unknown[]
   tila: string | null
 }
 
 const kentta = (label: string) => cy.get(SIVU).contains('label', label).closest('.form-group')
-const arvio = () => kentta(ARVION_OTSIKKO).find('textarea')
+const arvioEditorBody = (text: string) =>
+  editorBody(text, kentta(ARVION_OTSIKKO).find<HTMLIFrameElement>('iframe.tox-edit-area__iframe'))
 const lahetaPainike = () => cy.get(SIVU).contains('button', /^\s*Tallenna ja lähetä\s*$/)
 
 const seuraavaKeskustelupaiva = () => {
@@ -96,9 +101,9 @@ describe('Kouluttajan seurantajakson lopullinen hyväksyntä käyttöliittymäss
     expect(tallennettu).to.include({
       edistyminenTavoitteidenMukaista: edistyminen,
       huolenaiheet: edistyminen ? null : ALKUPERAINEN_ARVIO.huolenaiheet,
-      kouluttajanArvio: TARKENNETTU_ARVIO,
       hyvaksytty: true
     })
+    assertTextParagraph(tallennettu.kouluttajanArvio, TARKENNETTU_ARVIO)
   }
 
   const tarkistaYhteisetMerkinnatNakyvissa = () => {
@@ -119,11 +124,11 @@ describe('Kouluttajan seurantajakson lopullinen hyväksyntä käyttöliittymäss
     kentta(EDISTYMINEN).find('input').should('not.exist')
     for (const [label, teksti] of [
       [ARVION_OTSIKKO, TARKENNETTU_ARVIO],
-      ['Erikoisalan työskentelyvalmiudet', ALKUPERAINEN_ARVIO.erikoisalanTyoskentelyvalmiudet],
-      ['Jatkotoimet ja raportointi', ALKUPERAINEN_ARVIO.jatkotoimetJaRaportointi]
+      ['Erikoisalan työskentelyvalmiudet', VALMIUDET],
+      ['Jatkotoimet ja raportointi', RAPORTOINTI]
     ]) {
       kentta(label).should('be.visible').and('contain.text', teksti)
-      kentta(label).find('textarea').should('not.exist')
+      kentta(label).find('textarea, iframe').should('not.exist')
     }
     if (edistyminen) {
       cy.get(SIVU).contains('label', 'Huolenaiheet').should('not.exist')
@@ -212,7 +217,8 @@ describe('Kouluttajan seurantajakson lopullinen hyväksyntä käyttöliittymäss
     })
     cy.get(SIVU).contains('a', 'Muokkaa arviointia').should('be.visible').click()
     cy.get(SIVU).contains('h1', 'Seurantajakson yhteenveto').should('be.visible')
-    arvio().should('be.visible').and('have.value', ALKUPERAINEN_ARVIO.kouluttajanArvio)
+    arvioEditorBody(ALKUPERAINEN_ARVIO.kouluttajanArvio).find('p')
+      .should('be.visible').and('have.text', ALKUPERAINEN_ARVIO.kouluttajanArvio)
     kentta(EDISTYMINEN).find('input[type="radio"]:checked').should('have.value', 'false')
     tarkistaYhteisetMerkinnatNakyvissa()
     kentta('Oma arviointi seurantajaksolta').find('textarea').should('not.exist')
@@ -229,7 +235,7 @@ describe('Kouluttajan seurantajakson lopullinen hyväksyntä käyttöliittymäss
         ? 'hyväksyy tarkennetun myönteisen arvion ja poistaa aiemmat huolenaiheet'
         : 'hyväksyy yhteiset merkinnät säilyttäen huolenaiheet ja jatkotoimet',
       () => {
-        arvio().clear().type(TARKENNETTU_ARVIO)
+        arvioEditorBody(ALKUPERAINEN_ARVIO.kouluttajanArvio).find('p').type(`{selectall}${TARKENNETTU_ARVIO}`)
         if (edistyminen) {
           kentta(EDISTYMINEN)
             .contains('label', /^\s*Kyllä\s*$/)
@@ -248,7 +254,7 @@ describe('Kouluttajan seurantajakson lopullinen hyväksyntä käyttöliittymäss
         cy.get(VAHVISTUS).contains('button', 'Peruuta').click()
         cy.get('body').find(`${VAHVISTUS}:visible`).should('have.length', 0)
         cy.get('@hyvaksymispyynto').should('not.have.been.called')
-        arvio().should('have.value', TARKENNETTU_ARVIO)
+        arvioEditorBody(TARKENNETTU_ARVIO).find('p').should('have.text', TARKENNETTU_ARVIO)
         kentta(EDISTYMINEN)
           .find('input[type="radio"]:checked')
           .should('have.value', String(edistyminen))
@@ -267,10 +273,10 @@ describe('Kouluttajan seurantajakson lopullinen hyväksyntä käyttöliittymäss
           tarkistaSailyvatTiedot(request.body)
           expect(request.body).to.include({
             edistyminenTavoitteidenMukaista: edistyminen,
-            kouluttajanArvio: TARKENNETTU_ARVIO,
             // Approval is performed by the server, not by toggling a client-side flag.
             hyvaksytty: false
           })
+          assertTextParagraph(request.body.kouluttajanArvio, TARKENNETTU_ARVIO)
           if (!edistyminen) {
             expect(request.body.huolenaiheet).to.eq(ALKUPERAINEN_ARVIO.huolenaiheet)
           }

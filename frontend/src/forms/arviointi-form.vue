@@ -219,7 +219,7 @@
         </b-row>
         <elsa-form-group :label="$t('sanallinen-kokonaisarviointi')">
           <template #default="{ uid }">
-            <p :id="uid" class="text-preline text-break">{{ value.sanallinenArviointi }}</p>
+            <rich-text-content :id="uid" class="text-break" :html="value.sanallinenArviointi" />
           </template>
         </elsa-form-group>
         <div
@@ -264,9 +264,7 @@
         <hr />
         <elsa-form-group :label="$t('sanallinen-itsearviointi')">
           <template #default="{ uid }">
-            <p :id="uid" class="text-preline text-break">
-              {{ value.sanallinenItsearviointi }}
-            </p>
+            <rich-text-content :id="uid" class="text-break" :html="value.sanallinenItsearviointi" />
           </template>
         </elsa-form-group>
         <elsa-form-group
@@ -477,14 +475,18 @@
                 {{ $t('sanallinen-itsearviointi-ohjeteksti') }}
               </p>
             </div>
-            <b-form-textarea
+            <elsa-text-editor
               :id="uid"
               v-model="form.sanallinenArviointi"
-              :state="validateState('sanallinenArviointi')"
-              rows="5"
+              restricted-rich-text
+              :aria-invalid="validateState('sanallinenArviointi') === false"
+              :aria-describedby="`${uid}-feedback`"
               @input="$emit('skipRouteExitConfirm', false)"
-            ></b-form-textarea>
-            <b-form-invalid-feedback :id="`${uid}-feedback`">
+            />
+            <b-form-invalid-feedback
+              :id="`${uid}-feedback`"
+              :state="validateState('sanallinenArviointi')"
+            >
               {{ $t('pakollinen-tieto') }}
             </b-form-invalid-feedback>
           </template>
@@ -617,6 +619,7 @@
   import ElsaFormMultiselect from '@/components/multiselect/multiselect.vue'
   import ElsaPopover from '@/components/popover/popover.vue'
   import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
+  import ElsaTextEditor from '@/components/text-editor/text-editor.vue'
   import TyokertymalaskuriModal from '@/components/tyokertymalaskuri/tyokertymalaskuri-modal.vue'
   import UserAvatar from '@/components/user-avatar/user-avatar.vue'
   import ElsaVaativuustasoTooltipContent from '@/components/vaativuustaso/vaativuustaso-tooltip-content.vue'
@@ -641,11 +644,13 @@
     vaativuustasot
   } from '@/utils/constants'
   import { mapFile } from '@/utils/fileMapper'
+  import { hasRichTextContent } from '@/utils/richText'
   import { sortByAsc } from '@/utils/sort'
 
   @Component({
     components: {
       RichTextContent,
+      ElsaTextEditor,
       ElsaConfirmationModal,
       ElsaAccordian,
       ArviointityokaluKysymysLomakeVastauksilla,
@@ -676,7 +681,7 @@
           }
         },
         sanallinenArviointi: {
-          required
+          required: hasRichTextContent
         },
         arviointiPerustuu: {
           required: requiredIf((value) => {

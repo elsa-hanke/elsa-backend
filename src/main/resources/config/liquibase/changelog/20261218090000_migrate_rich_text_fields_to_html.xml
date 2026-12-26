@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.9.xsd">
+    <!-- One transaction: either every field is converted to HTML or none is. -->
+    <changeSet id="20261218090000" author="elsa" dbms="postgresql" runInTransaction="true">
+        <comment>Convert legacy plain-text fields to HTML for the rich-text editor and back up the original values.</comment>
+        <sqlFile path="config/liquibase/sql/rich_text_migration_support.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_paivakirjamerkinta_reflektio_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_koulutusjakso_muut_osaamistavoitteet_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_suoritemerkinta_lisatiedot_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_koulutussuunnitelma_opiskelu_ja_tyohistoria_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_koulutussuunnitelma_vahvuudet_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_koulutussuunnitelma_tulevaisuuden_visiointi_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_koulutussuunnitelma_osaamisen_kartuttaminen_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_koulutussuunnitelma_elamankentta_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_koulutussuunnitelma_motivaatiokirje_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_koejakson_aloituskeskustelu_osaamistavoitteet_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_suoritusarviointi_sanallinen_arviointi_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_suoritusarviointi_sanallinen_itsearviointi_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_seurantajakso_kouluttajan_arvio_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_seurantajakso_erikoisalan_tyoskentelyvalmiudet_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_seurantajakso_jatkotoimet_ja_raportointi_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_seurantajakso_oma_arviointi_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_seurantajakso_lisahuomioita_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_seurantajakso_seuraavan_jakson_tavoitteet_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_koejakson_valiarviointi_vahvuudet_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_koejakson_valiarviointi_kehittamistoimenpiteet_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_valmistumispyynto_selvitys_vanhentuneista_suorituksista_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+    </changeSet>
+</databaseChangeLog>

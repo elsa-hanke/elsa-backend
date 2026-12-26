@@ -60,7 +60,7 @@
     <p class="mb-1" th:text="${#temporals.format(suoritemerkinta.suorituspaiva, 'dd.MM.yyyy')}"></p>
     <div th:if="${suoritemerkinta.lisatiedot != null}">
         <h4 th:text="#{erikoistujantiedot.lisatiedot}"></h4>
-        <p class="mb-1" th:text="${suoritemerkinta.lisatiedot}"></p>
+        <div class="mb-1" th:utext="${suoritemerkinta.lisatiedot}"></div>
     </div>
 </div>
 </body>

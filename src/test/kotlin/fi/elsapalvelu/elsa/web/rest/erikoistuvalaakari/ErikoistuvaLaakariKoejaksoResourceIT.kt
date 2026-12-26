@@ -67,6 +67,7 @@ class ErikoistuvaLaakariKoejaksoResourceIT : ResourceIntegrationTestBase() {
         initKoejakso()
 
         em.persist(koejaksonKoulutussopimus)
+        koejaksonAloituskeskustelu.koejaksonOsaamistavoitteet = UNSANITIZED_OSAAMISTAVOITTEET
         em.persist(koejaksonAloituskeskustelu)
         em.persist(koejaksonValiarviointi)
         em.persist(koejaksonKehittamistoimenpiteet)
@@ -77,6 +78,9 @@ class ErikoistuvaLaakariKoejaksoResourceIT : ResourceIntegrationTestBase() {
             .andExpect(jsonPath("$.koulutussopimus").value(IsNull.notNullValue())).andExpect(jsonPath("$.aloituskeskustelu").value(IsNull.notNullValue()))
             .andExpect(jsonPath("$.valiarviointi").value(IsNull.notNullValue())).andExpect(jsonPath("$.kehittamistoimenpiteet").value(IsNull.notNullValue()))
             .andExpect(jsonPath("$.loppukeskustelu").value(IsNull.notNullValue())).andExpect(jsonPath("$.vastuuhenkilonArvio").value(IsNull.notNullValue()))
+            .andExpect(jsonPath("$.aloituskeskustelu.koejaksonOsaamistavoitteet").value(RICH_OSAAMISTAVOITTEET))
+            .andExpect(jsonPath("$.valiarviointi.koejaksonOsaamistavoitteet").value(RICH_OSAAMISTAVOITTEET))
+            .andExpect(jsonPath("$.loppukeskustelu.koejaksonOsaamistavoitteet").value(RICH_OSAAMISTAVOITTEET))
 
         em.clear()
     }
@@ -363,15 +367,18 @@ class ErikoistuvaLaakariKoejaksoResourceIT : ResourceIntegrationTestBase() {
         val aloituskeskusteluDTO = koejaksonAloituskeskusteluMapper.toDto(updatedAloituskeskustelu)
 
         aloituskeskusteluDTO.erikoistuvanSahkoposti = UPDATED_EMAIL
+        aloituskeskusteluDTO.koejaksonOsaamistavoitteet = UNSANITIZED_OSAAMISTAVOITTEET
 
         restKoejaksoMockMvc.perform(put("/api/erikoistuva-laakari/koejakso/aloituskeskustelu")
                 .contentType(MediaType.APPLICATION_JSON).content(convertObjectToJsonBytes(aloituskeskusteluDTO)).with(csrf())).andExpect(status().isOk)
+            .andExpect(jsonPath("$.koejaksonOsaamistavoitteet").value(RICH_OSAAMISTAVOITTEET))
 
         val aloituskeskusteluList = koejaksonAloituskeskusteluRepository.findAll()
         assertThat(aloituskeskusteluList).hasSize(databaseSizeBeforeUpdate)
         val testAloituskeskustelu = aloituskeskusteluList[aloituskeskusteluList.size - 1]
         assertThat(testAloituskeskustelu.koejaksonAlkamispaiva).isEqualTo(UPDATED_ALKAMISPAIVA)
         assertThat(testAloituskeskustelu.koejaksonPaattymispaiva).isEqualTo(UPDATED_PAATTYMISPAIVA)
+        assertThat(testAloituskeskustelu.koejaksonOsaamistavoitteet).isEqualTo(RICH_OSAAMISTAVOITTEET)
         assertThat(testAloituskeskustelu.opintooikeus?.erikoistuvaLaakari?.kayttaja?.user?.email).isEqualTo(UPDATED_EMAIL)
 
         val testLahikouluttaja = kayttajaRepository.findById(testAloituskeskustelu.lahikouluttaja?.id!!)
@@ -390,6 +397,10 @@ class ErikoistuvaLaakariKoejaksoResourceIT : ResourceIntegrationTestBase() {
         val databaseSizeBeforeCreate = koejaksonValiarviointiRepository.findAll().size
 
         val koejaksonValiarviointiDTO = koejaksonValiarviointiMapper.toDto(koejaksonValiarviointi)
+        val vahvuudet = "<p><strong>Vahvuudet</strong><br />Potilaan kohtaaminen</p>"
+        val developmentActions = "<p><strong>Suunnitelma</strong><br />Ohjattu työskentely</p>"
+        koejaksonValiarviointiDTO.vahvuudet = vahvuudet + "<script>ignored</script>"
+        koejaksonValiarviointiDTO.kehittamistoimenpiteet = developmentActions + "<script>ignored</script>"
         val request = objectMapper.valueToTree<ObjectNode>(koejaksonValiarviointiDTO)
         request.putPOJO("lahikouluttaja", KayttajaHelper.valintalistanKentat(requireNotNull(koejaksonValiarviointi.lahikouluttaja)))
         request.putPOJO("lahiesimies", KayttajaHelper.valintalistanKentat(requireNotNull(koejaksonValiarviointi.lahiesimies)))
@@ -403,6 +414,8 @@ class ErikoistuvaLaakariKoejaksoResourceIT : ResourceIntegrationTestBase() {
         val valiarviointiList = koejaksonValiarviointiRepository.findAll()
         assertThat(valiarviointiList).hasSize(databaseSizeBeforeCreate + 1)
         val arviointi = valiarviointiList[valiarviointiList.size - 1]
+        assertThat(arviointi.vahvuudet).isEqualTo(vahvuudet)
+        assertThat(arviointi.kehittamistoimenpiteet).isEqualTo(developmentActions)
         assertThat(arviointi.opintooikeus?.erikoistuvaLaakari?.kayttaja?.getNimi()).isEqualTo(koejaksonValiarviointiDTO.erikoistuvanNimi)
         assertThat(arviointi.opintooikeus?.erikoisala?.nimi).isEqualTo(koejaksonValiarviointiDTO.erikoistuvanErikoisala)
         assertThat(arviointi.opintooikeus?.opiskelijatunnus).isEqualTo(koejaksonValiarviointiDTO.erikoistuvanOpiskelijatunnus)
@@ -750,6 +763,9 @@ class ErikoistuvaLaakariKoejaksoResourceIT : ResourceIntegrationTestBase() {
         private val DEFAULT_YLIOPISTO = YliopistoEnum.TAMPEREEN_YLIOPISTO
         private const val UPDATED_KOULUTUSPAIKKA = "HUS Päivystyskeskus"
         private const val DEFAULT_OSAAMISTAVOITTEET = "Lorem ipsum"
+        private const val RICH_OSAAMISTAVOITTEET = "<p><strong>Tavoitteet</strong><br />Toinen tavoite</p>"
+        private const val UNSANITIZED_OSAAMISTAVOITTEET =
+            """<p style="color:red"><strong>Tavoitteet</strong><br />Toinen tavoite</p><img alt="Poistetaan">"""
         private const val DEFAULT_VAHVUUDET = "Lorem ipsum"
         private const val DEFAULT_KEHITTAMISTOIMENPITEET = "Lorem ipsum"
 

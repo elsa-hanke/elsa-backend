@@ -1,4 +1,5 @@
 import { E2E_ERIKOISTUVA_EMAIL, KOULUTTAJA_EMAIL } from '../../support/commands/credentials'
+import { editorBody } from '../../support/rich-text'
 
 export {}
 
@@ -84,10 +85,10 @@ describe('Koejakson arvioinnit', () => {
     )
 
     // Koejakson osaamistavoitteet
-    cy.contains('label', /osaamistavoitteet/i)
-      .parent()
-      .find('textarea, input[type="text"]')
-      .first().clear().type('E2E-testiosaamistavoitteet')
+    const tavoitteet = 'E2E-testiosaamistavoitteet'
+    editorBody('').find('p').type(`${tavoitteet}{selectall}`)
+    cy.get('.tox-toolbar__primary button[aria-label="Bold"]').click()
+    editorBody(tavoitteet).contains('strong', tavoitteet).should('be.visible')
 
     cy.contains('button', 'Lähetä').click()
     // Vahvistetaan lähetys-modaalin "Lähetä"-painikkeella (confirm-send -modaali)
@@ -96,11 +97,12 @@ describe('Koejakson arvioinnit', () => {
       expect(response?.statusCode).to.eq(201)
       expect(response?.body?.id).to.be.a('number')
       expect(response?.body?.koejaksonSuorituspaikka).to.eq('E2E Testisairaala')
+      expect(response?.body?.koejaksonOsaamistavoitteet).to.contain(`<strong>${tavoitteet}</strong>`)
       expect(response?.body?.erikoistuvanKuittausaika).to.not.be.null
     })
     // Lomake lähetetty – sivu pysyy samalla URL:lla mutta näyttää vain luku -tilan
     cy.contains('lähetetty kouluttajan', { timeout: 15000 }).should('be.visible')
-    cy.contains('E2E-testiosaamistavoitteet').should('be.visible')
+    cy.contains('strong', tavoitteet).should('be.visible')
 
     // Simuloidaan kouluttajan ja esihenkilön hyväksyntä tietokannassa
     // (korvaa käyttötapauksen 9b, joka vaatii dev-kirjautumispisteen)

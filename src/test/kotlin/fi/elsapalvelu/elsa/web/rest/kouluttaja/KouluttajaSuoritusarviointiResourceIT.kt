@@ -23,10 +23,13 @@ import org.assertj.core.api.Assertions.assertThat
 import org.hamcrest.collection.IsCollectionWithSize
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.MockitoAnnotations
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockMultipartFile
 import org.springframework.security.core.authority.SimpleGrantedAuthority
@@ -130,6 +133,40 @@ class KouluttajaSuoritusarviointiResourceIT {
         assertThat(testSuoritusarviointi.arviointiAsiakirjat.first().tyyppi).isEqualTo(AsiakirjaHelper.ASIAKIRJA_PDF_TYYPPI)
         val asiakirjaData = testSuoritusarviointi.arviointiAsiakirjat.first().asiakirjaData
         assertThat(asiakirjaData?.data).isEqualTo(AsiakirjaHelper.ASIAKIRJA_PDF_DATA)
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = [true, false])
+    @Transactional
+    fun updateSuoritusarviointiRejectsEmptyRichTextAssessment(sisaltaaArvioitavanKokonaisuuden: Boolean) {
+        initTest()
+        if (!sisaltaaArvioitavanKokonaisuuden) suoritusarviointi.arvioitavatKokonaisuudet.clear()
+        val id = requireNotNull(suoritusarviointiRepository.saveAndFlush(suoritusarviointi).id)
+        val dto = suoritusarviointiMapper.toDto(suoritusarviointi).apply {
+            sanallinenArviointi = "<p>&nbsp;<br /></p>"
+            arviointiPerustuu = ArvioinninPerustuminen.LASNA
+            vaativuustaso = 5
+            arvioitavatKokonaisuudet?.forEach { it.arviointiasteikonTaso = 5 }
+            keskenerainen = false
+        }
+        val expectedMessage = if (sisaltaaArvioitavanKokonaisuuden) {
+            "error.dataillegal.kouluttajan-arvioinnin-taytyy-sisaltaa-arviointiasteikon-taso-ja-sanallinen-arviointi"
+        } else {
+            "error.dataillegal.sanallinen-arviointi-pakollinen"
+        }
+
+        restSuoritusarviointiMockMvc.perform(
+            multipart(HttpMethod.PUT, "/api/kouluttaja/suoritusarvioinnit")
+                .param("suoritusarviointiJson", objectMapper.writeValueAsString(dto))
+                .with(csrf())
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.message").value(expectedMessage))
+
+        em.clear()
+        val stored = suoritusarviointiRepository.findById(id).orElseThrow()
+        assertThat(stored.sanallinenArviointi).isNull()
+        assertThat(stored.arviointiAika).isNull()
     }
 
     @Test

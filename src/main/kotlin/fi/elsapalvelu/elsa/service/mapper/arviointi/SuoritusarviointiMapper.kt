@@ -1,9 +1,12 @@
 package fi.elsapalvelu.elsa.service.mapper.arviointi
 
 import fi.elsapalvelu.elsa.domain.arviointi.Suoritusarviointi
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.dto.arviointi.SuoritusarviointiDTO
+import org.mapstruct.AfterMapping
 import org.mapstruct.Mapper
 import org.mapstruct.Mapping
+import org.mapstruct.MappingTarget
 import org.mapstruct.Mappings
 import org.mapstruct.ReportingPolicy
 
@@ -40,6 +43,12 @@ interface SuoritusarviointiMapper :
         )
     )
     override fun toDto(entity: Suoritusarviointi): SuoritusarviointiDTO
+
+    @AfterMapping
+    fun sanitizeArvioinnit(@MappingTarget dto: SuoritusarviointiDTO) {
+        dto.sanallinenArviointi = RichTextHtmlSanitizer.sanitize(dto.sanallinenArviointi)
+        dto.sanallinenItsearviointi = RichTextHtmlSanitizer.sanitize(dto.sanallinenItsearviointi)
+    }
 
     @Mappings(
         Mapping(target = "kommentit", ignore = true),

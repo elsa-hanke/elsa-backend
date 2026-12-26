@@ -232,6 +232,16 @@
             vertical-align: top;
             border-bottom: 1px solid #dee2e6;
         }
+        .vanhentuneet-suoritukset-rich-text table {
+            border-collapse: collapse;
+            max-width: 100%;
+        }
+
+        .vanhentuneet-suoritukset-rich-text th,
+        .vanhentuneet-suoritukset-rich-text td {
+            border: 1px solid #dee2e6;
+            padding: 0.25rem 0.5rem;
+        }
     </style>
 </head>
 <body>
@@ -470,7 +480,7 @@
     <div th:if="${tarkistus.valmistumispyynto.selvitysVanhentuneistaSuorituksista != null}">
         <h4 th:text="#{valmistumisenyhteenveto.selvitysVanhentuneistaSuorituksista}"
             style="margin-top: 1rem"></h4>
-        <p th:text="${tarkistus.valmistumispyynto.selvitysVanhentuneistaSuorituksista}"></p>
+        <div class="vanhentuneet-suoritukset-rich-text" th:utext="${tarkistus.valmistumispyynto.selvitysVanhentuneistaSuorituksista}"></div>
     </div>
     <hr/>
     <h3 th:text="#{valmistumisenyhteenveto.tarkistanut}"></h3>

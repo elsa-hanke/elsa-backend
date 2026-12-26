@@ -131,7 +131,7 @@
                     </b-badge>
                   </div>
                   <div class="line-clamp">
-                    {{ paivittainenMerkinta.reflektio }}
+                    {{ reflektioPreview(paivittainenMerkinta.reflektio) }}
                   </div>
                 </div>
                 <elsa-pagination
@@ -168,6 +168,7 @@
     Paivakirjamerkinta,
     PaivakirjamerkintaRajaimet
   } from '@/types'
+  import { sanitizeRichText } from '@/utils/richText'
   import { toastFail } from '@/utils/toast'
 
   @Component({
@@ -219,6 +220,15 @@
 
     get account() {
       return store.getters['auth/account']
+    }
+
+    reflektioPreview(html: string | null): string {
+      const template = document.createElement('template')
+      template.innerHTML = sanitizeRichText(html)
+      template.content
+        .querySelectorAll('p, br, h2, h3, h4, li, blockquote, caption, th, td')
+        .forEach((element) => element.after(' '))
+      return template.content.textContent?.trim() ?? ''
     }
 
     async fetchRajaimet() {

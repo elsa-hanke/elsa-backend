@@ -199,15 +199,18 @@
         <h3>{{ $t('aloituskeskustelu-tavoitteet') }}</h3>
         <elsa-form-group :label="$t('koejakso-osaamistavoitteet')" :required="true">
           <template #default="{ uid }">
-            <b-form-textarea
+            <elsa-text-editor
               :id="uid"
               v-model="form.koejaksonOsaamistavoitteet"
-              :state="validateState('koejaksonOsaamistavoitteet')"
-              rows="7"
-              class="textarea-min-height"
+              restricted-rich-text
+              :aria-invalid="validateState('koejaksonOsaamistavoitteet') === false"
+              :aria-describedby="`${uid}-feedback`"
               @input="$emit('skipRouteExitConfirm', false)"
-            ></b-form-textarea>
-            <b-form-invalid-feedback :id="`${uid}-feedback`">
+            />
+            <b-form-invalid-feedback
+              :id="`${uid}-feedback`"
+              :state="validateState('koejaksonOsaamistavoitteet')"
+            >
               {{ $t('pakollinen-tieto') }}
             </b-form-invalid-feedback>
           </template>
@@ -286,6 +289,7 @@
   import ElsaConfirmationModal from '@/components/modal/confirmation-modal.vue'
   import ElsaFormMultiselect from '@/components/multiselect/multiselect.vue'
   import ElsaPopover from '@/components/popover/popover.vue'
+  import ElsaTextEditor from '@/components/text-editor/text-editor.vue'
   import {
     AloituskeskusteluLomake,
     UserAccount,
@@ -294,6 +298,7 @@
     Opintooikeus
   } from '@/types'
   import { resolveOpintooikeusKaytossa } from '@/utils/opintooikeus'
+  import { hasRichTextContent } from '@/utils/richText'
 
   @Component({
     mixins: [validationMixin],
@@ -303,6 +308,7 @@
       ElsaFormDatepicker,
       ElsaButton,
       ElsaPopover,
+      ElsaTextEditor,
       ElsaFormMultiselect,
       ElsaConfirmationModal,
       KoulutuspaikanArvioijat
@@ -356,7 +362,7 @@
             }
           },
           koejaksonOsaamistavoitteet: {
-            required
+            required: hasRichTextContent
           }
         }
       }
@@ -569,12 +575,6 @@
 </script>
 
 <style lang="scss" scoped>
-  ::v-deep {
-    .textarea-min-height {
-      min-height: 200px;
-    }
-  }
-
   .tyotunnit-viikossa-input {
     width: 5rem;
   }

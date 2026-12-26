@@ -38,6 +38,7 @@ import org.mockito.MockitoAnnotations
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import fi.elsapalvelu.elsa.security.testSamlPrincipal
@@ -196,6 +197,32 @@ class ErikoistuvaLaakariSuoritusarviointiResourceIT {
         assertThat(testSuoritusarviointi.arvioitavaTapahtuma).isEqualTo(UPDATED_ARVIOITAVA_TAPAHTUMA)
         assertThat(testSuoritusarviointi.lisatiedot).isEqualTo(UPDATED_LISATIEDOT)
         assertThat(testSuoritusarviointi.arviointiasteikko).isEqualTo(opintooikeus.opintoopas?.arviointiasteikko)
+    }
+
+    @Test
+    @Transactional
+    fun updateSuoritusarviointiRejectsEmptyRichTextSelfAssessment() {
+        initTest()
+        val id = requireNotNull(suoritusarviointiRepository.saveAndFlush(suoritusarviointi).id)
+        val dto = suoritusarviointiMapper.toDto(suoritusarviointi).apply {
+            arviointiasteikko = null
+            arvioitavaTapahtuma = UPDATED_ARVIOITAVA_TAPAHTUMA
+            sanallinenItsearviointi = "<p>&nbsp;<br /></p>"
+        }
+
+        restSuoritusarviointiMockMvc.perform(
+            multipart(HttpMethod.PUT, "/api/erikoistuva-laakari/suoritusarvioinnit")
+                .param("suoritusarviointiJson", objectMapper.writeValueAsString(dto))
+                .with(csrf())
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.message").value("error.dataillegal.sanallinen-arviointi-pakollinen"))
+
+        em.clear()
+        val stored = suoritusarviointiRepository.findById(id).orElseThrow()
+        assertThat(stored.sanallinenItsearviointi).isNull()
+        assertThat(stored.itsearviointiAika).isNull()
+        assertThat(stored.arvioitavaTapahtuma).isEqualTo(DEFAULT_ARVIOITAVA_TAPAHTUMA)
     }
 
     @Test

@@ -5,6 +5,7 @@ import fi.elsapalvelu.elsa.repository.koulutus.KoulutussuunnitelmaRepository
 import fi.elsapalvelu.elsa.repository.seuranta.PaivakirjamerkintaRepository
 import fi.elsapalvelu.elsa.required
 import fi.elsapalvelu.elsa.service.PdfContentValidator
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.impl.valmistuminen.ValmistumispyynnonAsiakirjanTallennusService
 import fi.elsapalvelu.elsa.service.seuranta.SeurantajaksoService
 import fi.elsapalvelu.elsa.service.seuranta.SeurantajaksoPdfTextValidator
@@ -77,6 +78,15 @@ class ValmistumispyynnonErikoistujanTiedotPdfService(
             "pdf/erikoistujantiedot/koulutussuunnitelma.html",
             Context(SUOMEN_LOCALE).apply {
                 setVariable("koulutussuunnitelma", koulutussuunnitelma)
+                setVariable(
+                    "opiskeluJaTyohistoriaHtml",
+                    RichTextHtmlSanitizer.sanitize(koulutussuunnitelma?.opiskeluJaTyohistoria)
+                )
+                setVariable("vahvuudetHtml", RichTextHtmlSanitizer.sanitize(koulutussuunnitelma?.vahvuudet))
+                setVariable("tulevaisuudenVisiointiHtml", RichTextHtmlSanitizer.sanitize(koulutussuunnitelma?.tulevaisuudenVisiointi))
+                setVariable("osaamisenKartuttaminenHtml", RichTextHtmlSanitizer.sanitize(koulutussuunnitelma?.osaamisenKartuttaminen))
+                setVariable("elamankenttaHtml", RichTextHtmlSanitizer.sanitize(koulutussuunnitelma?.elamankentta))
+                setVariable("motivaatiokirjeHtml", RichTextHtmlSanitizer.sanitize(koulutussuunnitelma?.motivaatiokirje))
             },
             koulutussuunnitelmaStream
         )
@@ -114,8 +124,18 @@ class ValmistumispyynnonErikoistujanTiedotPdfService(
         opintooikeusId: Long,
         assembler: PdfAssembler
     ) {
+        // Only the fields used by the template, so related entities are not mapped for every entry.
         val paivakirjamerkinnat =
-            paivakirjamerkintaRepository.findAllByOpintooikeusId(opintooikeusId)
+            paivakirjamerkintaRepository.findAllByOpintooikeusId(opintooikeusId).map {
+                mapOf(
+                    "oppimistapahtumanNimi" to it.oppimistapahtumanNimi,
+                    "paivamaara" to it.paivamaara,
+                    "aihekategoriat" to it.aihekategoriat,
+                    "teoriakoulutus" to it.teoriakoulutus,
+                    "muunAiheenNimi" to it.muunAiheenNimi,
+                    "reflektio" to RichTextHtmlSanitizer.sanitize(it.reflektio)
+                )
+            }
         val paivakirjamerkinnatStream = ByteArrayOutputStream()
         pdfService.luoPdf(
             "pdf/erikoistujantiedot/paivittaisetmerkinnat.html",
