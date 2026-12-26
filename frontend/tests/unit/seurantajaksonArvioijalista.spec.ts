@@ -2,7 +2,7 @@ import '@/plugins/registerComponentHooks'
 
 import { createLocalVue, shallowMount } from '@vue/test-utils'
 import { BootstrapVue, BSpinner } from 'bootstrap-vue'
-import Vue from 'vue'
+import Vue, { CreateElement } from 'vue'
 import VueI18n from 'vue-i18n'
 import Vuelidate from 'vuelidate'
 
@@ -15,6 +15,9 @@ import LisaaSeurantajakso from '@/views/seurantakeskustelut/erikoistuva/lisaa-se
 jest.mock('@/api/erikoistuva', () => ({
   getKoulutusjaksot: jest.fn(),
   getKoulutusjaksoLomake: jest.fn()
+}))
+jest.mock('@/components/text-editor/text-editor.vue', () => ({
+  render: (h: CreateElement) => h('div')
 }))
 jest.mock('@/store', () => ({ getters: {}, dispatch: jest.fn() }))
 

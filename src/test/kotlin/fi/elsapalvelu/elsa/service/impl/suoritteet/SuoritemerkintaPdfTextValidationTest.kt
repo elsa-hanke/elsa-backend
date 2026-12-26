@@ -26,7 +26,7 @@ class SuoritemerkintaPdfTextValidationTest {
 
     @Test
     fun `rejects batch creation before any procedure entry is mapped or saved`() {
-        val dto = UusiSuoritemerkintaDTO(tyoskentelyjaksoId = 1L, suorituspaiva = date, lisatiedot = "💗")
+        val dto = UusiSuoritemerkintaDTO(tyoskentelyjaksoId = 1L, suorituspaiva = date, lisatiedot = INVALID_HTML)
         val error = assertFailsWith<UnsupportedPdfCharactersException> { service.create(dto, "resident") }
         assertContext(error, null)
         verifyNoInteractions(repository, residentRepository, workRepository, mapper)
@@ -36,7 +36,7 @@ class SuoritemerkintaPdfTextValidationTest {
     @ValueSource(booleans = [false, true])
     fun `rejects individual create and update before any persistence`(update: Boolean) {
         val id = if (update) 42L else null
-        val dto = SuoritemerkintaDTO(id = id, tyoskentelyjaksoId = 1L, suorituspaiva = date, lisatiedot = "💗")
+        val dto = SuoritemerkintaDTO(id = id, tyoskentelyjaksoId = 1L, suorituspaiva = date, lisatiedot = INVALID_HTML)
         val error = assertFailsWith<UnsupportedPdfCharactersException> { service.save(dto, "resident") }
         assertContext(error, id)
         verifyNoInteractions(repository, residentRepository, workRepository, mapper)
@@ -48,5 +48,9 @@ class SuoritemerkintaPdfTextValidationTest {
         assertThat(error.sourceId).isEqualTo(id)
         assertThat(error.sourceDate).isEqualTo(date)
         assertThat(error.unsupportedCharacters).containsExactly("💗 (U+1F497)")
+    }
+
+    private companion object {
+        const val INVALID_HTML = "<p><strong>&#x1F497;</strong></p>"
     }
 }

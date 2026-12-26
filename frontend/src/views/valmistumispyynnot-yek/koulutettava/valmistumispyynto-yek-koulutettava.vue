@@ -296,16 +296,23 @@
                     class="mt-4"
                   >
                     <template #default="{ uid }">
-                      <b-form-textarea
+                      <elsa-text-editor
                         :id="uid"
                         v-model="valmistumispyyntoLomake.selvitysVanhentuneistaSuorituksista"
+                        restricted-rich-text
+                        :aria-invalid="
+                          validateValmistumispyyntoState('selvitysVanhentuneistaSuorituksista') ===
+                          false
+                        "
+                        :aria-describedby="`${uid}-feedback`"
+                        @input="$emit('skipRouteExitConfirm', false)"
+                      />
+                      <b-form-invalid-feedback
+                        :id="`${uid}-feedback`"
                         :state="
                           validateValmistumispyyntoState('selvitysVanhentuneistaSuorituksista')
                         "
-                        rows="5"
-                        @input="$emit('skipRouteExitConfirm', false)"
-                      ></b-form-textarea>
-                      <b-form-invalid-feedback :id="`${uid}-feedback`">
+                      >
                         {{ $t('pakollinen-tieto') }}
                       </b-form-invalid-feedback>
                     </template>
@@ -383,6 +390,7 @@
   import ElsaFormGroup from '@/components/form-group/form-group.vue'
   import ElsaConfirmationModal from '@/components/modal/confirmation-modal.vue'
   import ElsaPopover from '@/components/popover/popover.vue'
+  import ElsaTextEditor from '@/components/text-editor/text-editor.vue'
   import ValmistumispyyntoMixin from '@/mixins/valmistumispyynto'
   import store from '@/store'
   import {
@@ -395,11 +403,13 @@
   import { ErikoisalaTyyppi, ValmistumispyynnonTila, phoneNumber } from '@/utils/constants'
   import { mapFile, mapFiles } from '@/utils/fileMapper'
   import { formatPdfTextSaveError } from '@/utils/pdfTextError'
+  import { hasRichTextContent } from '@/utils/richText'
   import { toastFail, toastSuccess } from '@/utils/toast'
   import ValmistumispyynnonTilaKoulutettava from '@/views/valmistumispyynnot-yek/koulutettava/valmistumispyynnon-tila-koulutettava.vue'
 
   @Component({
     components: {
+      ElsaTextEditor,
       ValmistumispyynnonTilaKoulutettava,
       AsiakirjatContent,
       AsiakirjatUpload,
@@ -463,7 +473,8 @@
             phoneNumber
           },
           selvitysVanhentuneistaSuorituksista: {
-            required: requiredIf(() => this.hasVanhentuneitaSuorituksia)
+            required: (html?: string | null) =>
+              !this.hasVanhentuneitaSuorituksia || hasRichTextContent(html)
           },
           laillistamispaiva: {
             required

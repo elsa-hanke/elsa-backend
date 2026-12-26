@@ -118,7 +118,7 @@ class ValmistumispyyntoServiceImpl(
         opintooikeusId: Long,
         uusiValmistumispyyntoDTO: UusiValmistumispyyntoDTO
     ): ValmistumispyyntoDTO {
-        tarkistusService.validateValmistumispyyntoPdfText(uusiValmistumispyyntoDTO)
+        val selvitys = tarkistusService.validoituSelvitys(uusiValmistumispyyntoDTO)
         osapuoliService.haeOpintooikeus(opintooikeusId).let { opintooikeus ->
             osapuoliService.paivitaYhteystiedot(
                 opintooikeus.erikoistuvaLaakari?.kayttaja?.user,
@@ -127,7 +127,7 @@ class ValmistumispyyntoServiceImpl(
             )
             val valmistumispyynto = Valmistumispyynto(
                 opintooikeus = opintooikeus,
-                selvitysVanhentuneistaSuorituksista = uusiValmistumispyyntoDTO.selvitysVanhentuneistaSuorituksista,
+                selvitysVanhentuneistaSuorituksista = selvitys,
                 erikoistujanKuittausaika = LocalDate.now(clock)
             )
             valmistumispyyntoRepository.save(valmistumispyynto).let { saved ->
@@ -154,7 +154,7 @@ class ValmistumispyyntoServiceImpl(
         opintooikeusId: Long,
         uusiValmistumispyyntoDTO: UusiValmistumispyyntoDTO
     ): ValmistumispyyntoDTO {
-        tarkistusService.validateValmistumispyyntoPdfText(uusiValmistumispyyntoDTO)
+        val selvitys = tarkistusService.validoituSelvitys(uusiValmistumispyyntoDTO)
         osapuoliService.haeOpintooikeus(opintooikeusId).let { opintooikeus ->
             osapuoliService.paivitaYhteystiedot(
                 opintooikeus.erikoistuvaLaakari?.kayttaja?.user,
@@ -165,7 +165,7 @@ class ValmistumispyyntoServiceImpl(
                 vastuuhenkiloOsaamisenArvioijaKorjausehdotus = null
                 vastuuhenkiloOsaamisenArvioijaPalautusaika = null
                 erikoistujanKuittausaika = LocalDate.now(clock)
-                this.selvitysVanhentuneistaSuorituksista = uusiValmistumispyyntoDTO.selvitysVanhentuneistaSuorituksista
+                this.selvitysVanhentuneistaSuorituksista = selvitys
 
                 if (opintooikeus.isYek()) {
                     virkailijanPalautusaika = null

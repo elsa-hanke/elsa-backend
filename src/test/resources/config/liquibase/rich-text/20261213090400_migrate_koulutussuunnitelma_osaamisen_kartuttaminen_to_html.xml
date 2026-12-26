@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.9.xsd">
+    <!-- Single-field copy of the production changeset for migration tests. -->
+    <changeSet id="20261213090400" author="elsa" dbms="postgresql" runInTransaction="true">
+        <comment>Convert reviewed legacy training plan competence development text to HTML in the existing column.</comment>
+        <sqlFile path="config/liquibase/sql/rich_text_migration_support.sql" encoding="UTF-8" splitStatements="false"/>
+        <sqlFile path="config/liquibase/sql/migrate_koulutussuunnitelma_osaamisen_kartuttaminen_to_html.sql" encoding="UTF-8" splitStatements="false"/>
+    </changeSet>
+</databaseChangeLog>

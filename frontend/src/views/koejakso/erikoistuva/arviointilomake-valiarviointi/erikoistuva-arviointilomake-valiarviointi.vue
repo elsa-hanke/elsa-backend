@@ -84,13 +84,16 @@
           <b-row>
             <b-col v-if="valiarviointiLomake.vahvuudet">
               <h5>{{ $t('vahvuudet') }}</h5>
-              <p>{{ valiarviointiLomake.vahvuudet }}</p>
+              <rich-text-content class="text-break" :html="valiarviointiLomake.vahvuudet" />
             </b-col>
           </b-row>
           <b-row>
             <b-col v-if="valiarviointiLomake.kehittamistoimenpiteet">
               <h5>{{ $t('selvitys-kehittamistoimenpiteista') }}</h5>
-              <p>{{ valiarviointiLomake.kehittamistoimenpiteet }}</p>
+              <rich-text-content
+                class="text-break"
+                :html="valiarviointiLomake.kehittamistoimenpiteet"
+              />
             </b-col>
           </b-row>
           <hr />
@@ -179,6 +182,7 @@
   import KoulutuspaikanArvioijat from '@/components/koejakson-vaiheet/koulutuspaikan-arvioijat.vue'
   import ElsaConfirmationModal from '@/components/modal/confirmation-modal.vue'
   import ElsaFormMultiselect from '@/components/multiselect/multiselect.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import store from '@/store'
   import {
     ValiarviointiLomake,
@@ -194,6 +198,7 @@
 
   @Component({
     components: {
+      RichTextContent,
       ErikoistuvaDetails,
       ElsaFormGroup,
       ElsaFormMultiselect,

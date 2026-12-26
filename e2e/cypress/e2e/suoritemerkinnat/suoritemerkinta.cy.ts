@@ -1,4 +1,5 @@
 import { E2E_ERIKOISTUVA_EMAIL } from '../../support/commands'
+import { editorBody } from '../../support/rich-text'
 
 export {}
 
@@ -35,11 +36,8 @@ describe('Suoritemerkintä', () => {
       .type('01.02.2025')
       .blur()
 
-    cy.contains('label', 'Lisätiedot')
-      .parent()
-      .find('textarea')
-      .clear()
-      .type('E2E lisätiedot suoritemerkinnälle.')
+    const lisatiedot = 'E2E lisätiedot suoritemerkinnälle.'
+    editorBody('').find('p').type(lisatiedot)
 
     cy.intercept('POST', '**/erikoistuva-laakari/suoritemerkinnat').as('suoritemerkintaPost')
     cy.contains('button', 'Tallenna').click()
@@ -47,6 +45,7 @@ describe('Suoritemerkintä', () => {
     cy.wait('@suoritemerkintaPost', { timeout: 15000 }).then(({ response }) => {
       expect(response?.statusCode).to.eq(201)
       expect(response?.body).to.have.length(1)
+      expect(response?.body?.[0]?.lisatiedot).to.eq(`<p>${lisatiedot}</p>`)
       Cypress.expose('suoritemerkintaId', response?.body?.[0]?.id)
     })
 
@@ -56,7 +55,7 @@ describe('Suoritemerkintä', () => {
     cy.contains('h1', 'Suoritemerkintä').should('be.visible')
     cy.contains('E2E Testisairaala').should('be.visible')
     cy.contains(/1\.2\.2025|01\.02\.2025/).should('be.visible')
-    cy.contains('E2E lisätiedot suoritemerkinnälle.').should('be.visible')
+    cy.contains('p', lisatiedot).should('be.visible')
 
     cy.visit('/suoritemerkinnat')
     cy.contains(/1\.2\.2025|01\.02\.2025/).should('be.visible')

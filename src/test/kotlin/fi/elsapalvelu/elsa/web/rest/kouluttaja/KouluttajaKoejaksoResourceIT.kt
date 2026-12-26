@@ -39,6 +39,7 @@ import fi.elsapalvelu.elsa.web.rest.common.KayttajaResourceWithMockUserIT
 import fi.elsapalvelu.elsa.web.rest.convertObjectToJsonBytes
 import fi.elsapalvelu.elsa.web.rest.helpers.*
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -49,6 +50,11 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.*
 import org.springframework.transaction.annotation.Transactional
 import java.time.LocalDate
 import kotlin.test.assertNotNull
+
+private const val RICH_VAHVUUDET = "<p><strong>Vuorovaikutus &amp; palaute</strong><br />◦ Potilastyö</p>"
+private const val UNSANITIZED_VAHVUUDET = RICH_VAHVUUDET + "<script>ignored</script>"
+private const val RICH_KEHITTAMISTOIMENPITEET = "<p><strong>Ohjaus &amp; seuranta</strong><br />Seuraava tapaaminen</p>"
+private const val UNSANITIZED_KEHITTAMISTOIMENPITEET = RICH_KEHITTAMISTOIMENPITEET + "<script>ignored</script>"
 
 @SpringBootTest(classes = [ElsaBackendApp::class])
 @Transactional
@@ -129,43 +135,59 @@ class KouluttajaKoejaksoResourceIT : ResourceIntegrationTestBase() {
             .andExpect(jsonPath("$.lahiesimies.id").value(koejaksonAloituskeskustelu.lahiesimies?.id)).andExpect(jsonPath("$.korjausehdotus").isEmpty)
     }
 
-    @Test
-    fun getValiarviointi() {
-        initTest()
-        assertNotNull(koejaksonValiarviointi.id)
-        testMockMvc.perform(get("/api/kouluttaja/koejakso/valiarviointi/{id}", koejaksonValiarviointi.id))
-            .andExpect(status().isOk).andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE)).andExpect(jsonPath("$.id").value(koejaksonValiarviointi.id))
-            .andExpect(jsonPath("$.erikoistuvanNimi").value(koejaksonValiarviointi.opintooikeus?.erikoistuvaLaakari?.kayttaja?.getNimi()))
-            .andExpect(jsonPath("$.erikoistuvanOpiskelijatunnus").value(koejaksonValiarviointi.opintooikeus?.opiskelijatunnus))
-            .andExpect(jsonPath("$.erikoistuvanYliopisto").value(koejaksonValiarviointi.opintooikeus?.yliopisto?.nimi.toString()))
-            .andExpect(jsonPath("$.lahikouluttaja.id").value(koejaksonValiarviointi.lahikouluttaja?.id as Any))
-            .andExpect(jsonPath("$.lahiesimies.id").value(koejaksonValiarviointi.lahiesimies?.id as Any)).andExpect(jsonPath("$.korjausehdotus").isEmpty)
-    }
+    @Nested
+    inner class ValiarvioinninJaJatkovaiheidenHaku {
+        @Test
+        fun getValiarviointi() {
+            initTest()
+            koejaksonValiarviointi.vahvuudet = UNSANITIZED_VAHVUUDET
+            koejaksonValiarviointi.kehittamistoimenpiteet = UNSANITIZED_KEHITTAMISTOIMENPITEET
+            koejaksonValiarviointiRepository.saveAndFlush(koejaksonValiarviointi)
+            assertNotNull(koejaksonValiarviointi.id)
+            testMockMvc.perform(get("/api/kouluttaja/koejakso/valiarviointi/{id}", koejaksonValiarviointi.id))
+                .andExpect(status().isOk).andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE)).andExpect(jsonPath("$.id").value(koejaksonValiarviointi.id))
+                .andExpect(jsonPath("$.vahvuudet").value(RICH_VAHVUUDET))
+                .andExpect(jsonPath("$.kehittamistoimenpiteet").value(RICH_KEHITTAMISTOIMENPITEET))
+                .andExpect(jsonPath("$.erikoistuvanNimi").value(koejaksonValiarviointi.opintooikeus?.erikoistuvaLaakari?.kayttaja?.getNimi()))
+                .andExpect(jsonPath("$.erikoistuvanOpiskelijatunnus").value(koejaksonValiarviointi.opintooikeus?.opiskelijatunnus))
+                .andExpect(jsonPath("$.erikoistuvanYliopisto").value(koejaksonValiarviointi.opintooikeus?.yliopisto?.nimi.toString()))
+                .andExpect(jsonPath("$.lahikouluttaja.id").value(koejaksonValiarviointi.lahikouluttaja?.id as Any))
+                .andExpect(jsonPath("$.lahiesimies.id").value(koejaksonValiarviointi.lahiesimies?.id as Any)).andExpect(jsonPath("$.korjausehdotus").isEmpty)
+        }
 
-    @Test
-    fun getKehittamistoimenpiteet() {
-        initTest()
-        assertNotNull(koejaksonKehittamistoimenpiteet.id)
-        testMockMvc.perform(get("/api/kouluttaja/koejakso/kehittamistoimenpiteet/{id}", koejaksonKehittamistoimenpiteet.id))
-            .andExpect(status().isOk).andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE)).andExpect(jsonPath("$.id").value(koejaksonKehittamistoimenpiteet.id))
-            .andExpect(jsonPath("$.erikoistuvanNimi").value(koejaksonKehittamistoimenpiteet.opintooikeus?.erikoistuvaLaakari?.kayttaja?.getNimi()))
-            .andExpect(jsonPath("$.erikoistuvanOpiskelijatunnus").value(koejaksonKehittamistoimenpiteet.opintooikeus?.opiskelijatunnus))
-            .andExpect(jsonPath("$.erikoistuvanYliopisto").value(koejaksonKehittamistoimenpiteet.opintooikeus?.yliopisto?.nimi.toString()))
-            .andExpect(jsonPath("$.lahikouluttaja.id").value(koejaksonKehittamistoimenpiteet.lahikouluttaja?.id))
-            .andExpect(jsonPath("$.lahiesimies.id").value(koejaksonKehittamistoimenpiteet.lahiesimies?.id)).andExpect(jsonPath("$.korjausehdotus").isEmpty)
-    }
+        @Test
+        fun getKehittamistoimenpiteet() {
+            initTest()
+            koejaksonValiarviointi.kehittamistoimenpiteet = UNSANITIZED_KEHITTAMISTOIMENPITEET
+            koejaksonValiarviointiRepository.saveAndFlush(koejaksonValiarviointi)
+            assertNotNull(koejaksonKehittamistoimenpiteet.id)
+            testMockMvc.perform(get("/api/kouluttaja/koejakso/kehittamistoimenpiteet/{id}", koejaksonKehittamistoimenpiteet.id))
+                .andExpect(status().isOk).andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE)).andExpect(jsonPath("$.id").value(koejaksonKehittamistoimenpiteet.id))
+                .andExpect(jsonPath("$.kehittamistoimenpiteetKuvaus").value(RICH_KEHITTAMISTOIMENPITEET))
+                .andExpect(jsonPath("$.erikoistuvanNimi").value(koejaksonKehittamistoimenpiteet.opintooikeus?.erikoistuvaLaakari?.kayttaja?.getNimi()))
+                .andExpect(jsonPath("$.erikoistuvanOpiskelijatunnus").value(koejaksonKehittamistoimenpiteet.opintooikeus?.opiskelijatunnus))
+                .andExpect(jsonPath("$.erikoistuvanYliopisto").value(koejaksonKehittamistoimenpiteet.opintooikeus?.yliopisto?.nimi.toString()))
+                .andExpect(jsonPath("$.lahikouluttaja.id").value(koejaksonKehittamistoimenpiteet.lahikouluttaja?.id))
+                .andExpect(jsonPath("$.lahiesimies.id").value(koejaksonKehittamistoimenpiteet.lahiesimies?.id)).andExpect(jsonPath("$.korjausehdotus").isEmpty)
+        }
 
-    @Test
-    fun getLoppukeskustelu() {
-        initTest()
-        assertNotNull(koejaksonLoppukeskustelu.id)
-        testMockMvc.perform(get("/api/kouluttaja/koejakso/loppukeskustelu/{id}", koejaksonLoppukeskustelu.id))
-            .andExpect(status().isOk).andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE)).andExpect(jsonPath("$.id").value(koejaksonLoppukeskustelu.id))
-            .andExpect(jsonPath("$.erikoistuvanNimi").value(koejaksonLoppukeskustelu.opintooikeus?.erikoistuvaLaakari?.kayttaja?.getNimi()))
-            .andExpect(jsonPath("$.erikoistuvanOpiskelijatunnus").value(koejaksonLoppukeskustelu.opintooikeus?.opiskelijatunnus))
-            .andExpect(jsonPath("$.erikoistuvanYliopisto").value(koejaksonLoppukeskustelu.opintooikeus?.yliopisto?.nimi.toString()))
-            .andExpect(jsonPath("$.lahikouluttaja.id").value(koejaksonLoppukeskustelu.lahikouluttaja?.id))
-            .andExpect(jsonPath("$.lahiesimies.id").value(koejaksonLoppukeskustelu.lahiesimies?.id)).andExpect(jsonPath("$.korjausehdotus").isEmpty)
+        @Test
+        fun getLoppukeskustelu() {
+            initTest()
+            koejaksonValiarviointi.vahvuudet = UNSANITIZED_VAHVUUDET
+            koejaksonValiarviointi.kehittamistoimenpiteet = UNSANITIZED_KEHITTAMISTOIMENPITEET
+            koejaksonValiarviointiRepository.saveAndFlush(koejaksonValiarviointi)
+            assertNotNull(koejaksonLoppukeskustelu.id)
+            testMockMvc.perform(get("/api/kouluttaja/koejakso/loppukeskustelu/{id}", koejaksonLoppukeskustelu.id))
+                .andExpect(status().isOk).andExpect(content().contentType(MediaType.APPLICATION_JSON_VALUE)).andExpect(jsonPath("$.id").value(koejaksonLoppukeskustelu.id))
+                .andExpect(jsonPath("$.vahvuudet").value(RICH_VAHVUUDET))
+                .andExpect(jsonPath("$.kehittamistoimenpiteet").value(RICH_KEHITTAMISTOIMENPITEET))
+                .andExpect(jsonPath("$.erikoistuvanNimi").value(koejaksonLoppukeskustelu.opintooikeus?.erikoistuvaLaakari?.kayttaja?.getNimi()))
+                .andExpect(jsonPath("$.erikoistuvanOpiskelijatunnus").value(koejaksonLoppukeskustelu.opintooikeus?.opiskelijatunnus))
+                .andExpect(jsonPath("$.erikoistuvanYliopisto").value(koejaksonLoppukeskustelu.opintooikeus?.yliopisto?.nimi.toString()))
+                .andExpect(jsonPath("$.lahikouluttaja.id").value(koejaksonLoppukeskustelu.lahikouluttaja?.id))
+                .andExpect(jsonPath("$.lahiesimies.id").value(koejaksonLoppukeskustelu.lahiesimies?.id)).andExpect(jsonPath("$.korjausehdotus").isEmpty)
+        }
     }
 
     @Test
@@ -385,13 +407,14 @@ class KouluttajaKoejaksoResourceIT : ResourceIntegrationTestBase() {
         assertNotNull(koejaksonValiarviointi.id)
         val updatedValiarviointi = koejaksonValiarviointiRepository.findById(koejaksonValiarviointi.id!!).get()
         em.detach(updatedValiarviointi)
-        updatedValiarviointi.kehittamistoimenpiteet = KoejaksonVaiheetHelper.DEFAULT_KEHITTAMISTOIMENPITEET
         updatedValiarviointi.edistyminenTavoitteidenMukaista = false
-        updatedValiarviointi.vahvuudet = KoejaksonVaiheetHelper.DEFAULT_VAHVUUDET
         updatedValiarviointi.lahikouluttajaHyvaksynyt = true
         updatedValiarviointi.lahikouluttajanKuittausaika = KoejaksonVaiheetHelper.DEFAULT_MYONTAMISPAIVA
 
-        val valiarvointiDTO = koejaksonValiarviointiMapper.toDto(updatedValiarviointi)
+        val valiarvointiDTO = koejaksonValiarviointiMapper.toDto(updatedValiarviointi).apply {
+            vahvuudet = UNSANITIZED_VAHVUUDET
+            kehittamistoimenpiteet = UNSANITIZED_KEHITTAMISTOIMENPITEET
+        }
         testMockMvc.perform(put("/api/kouluttaja/koejakso/valiarviointi").contentType(MediaType.APPLICATION_JSON)
                 .content(convertObjectToJsonBytes(valiarvointiDTO)).with(csrf())).andExpect(status().isOk)
         val valiarviointiList = koejaksonValiarviointiRepository.findAll()
@@ -403,8 +426,8 @@ class KouluttajaKoejaksoResourceIT : ResourceIntegrationTestBase() {
         assertThat(testValiarviointi.lahiesimiesHyvaksynyt).isEqualTo(false)
         assertThat(testValiarviointi.lahiesimiehenKuittausaika).isNull()
         assertThat(testValiarviointi.edistyminenTavoitteidenMukaista).isEqualTo(false)
-        assertThat(testValiarviointi.kehittamistoimenpiteet).isEqualTo(KoejaksonVaiheetHelper.DEFAULT_KEHITTAMISTOIMENPITEET)
-        assertThat(testValiarviointi.vahvuudet).isEqualTo(KoejaksonVaiheetHelper.DEFAULT_VAHVUUDET)
+        assertThat(testValiarviointi.kehittamistoimenpiteet).isEqualTo(RICH_KEHITTAMISTOIMENPITEET)
+        assertThat(testValiarviointi.vahvuudet).isEqualTo(RICH_VAHVUUDET)
     }
 
     @Test

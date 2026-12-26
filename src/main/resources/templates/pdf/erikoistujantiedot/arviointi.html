@@ -46,6 +46,17 @@
             border-top: 1px solid #dee2e6;
         }
 
+        .arviointi-rich-text table {
+            border-collapse: collapse;
+            max-width: 100%;
+        }
+
+        .arviointi-rich-text th,
+        .arviointi-rich-text td {
+            border: 1px solid #dee2e6;
+            padding: 0.25rem 0.5rem;
+        }
+
         .border-left {
             border-left: 1px solid #dee2e6;
         }
@@ -199,7 +210,7 @@
             </tbody>
         </table>
         <h4 th:text="#{erikoistujantiedot.sanallinenArviointi}"></h4>
-        <p class="mb-1" th:text="${arviointi.sanallinenArviointi}"></p>
+        <div class="arviointi-rich-text mb-1" th:utext="${arviointi.sanallinenArviointi}"></div>
         <div th:unless="${#lists.isEmpty(arviointi.arviointiAsiakirjat)}">
             <h4 th:text="#{erikoistujantiedot.liitetiedostot}"></h4>
             <div th:each="asiakirja: ${arviointi.arviointiAsiakirjat}">
@@ -208,7 +219,7 @@
             <hr/>
         </div>
         <h4 th:text="#{erikoistujantiedot.sanallinenItsearviointi}"></h4>
-        <p class="mb-1" th:text="${arviointi.sanallinenItsearviointi}"></p>
+        <div class="arviointi-rich-text mb-1" th:utext="${arviointi.sanallinenItsearviointi}"></div>
         <div th:unless="${#lists.isEmpty(arviointi.itsearviointiAsiakirjat)}">
             <h4 th:text="#{erikoistujantiedot.liitetiedostot}"></h4>
             <div th:each="asiakirja: ${arviointi.itsearviointiAsiakirjat}">

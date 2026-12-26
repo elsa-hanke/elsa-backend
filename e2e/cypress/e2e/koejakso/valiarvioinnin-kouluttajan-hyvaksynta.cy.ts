@@ -3,6 +3,7 @@ import {
   ESIHENKILÖ_EMAIL,
   KOULUTTAJA_EMAIL
 } from '../../support/commands/credentials'
+import { editorBody } from '../../support/rich-text'
 
 const SIVU = 'main[role="main"]'
 const VAHVISTUS = '#confirm-send'
@@ -12,7 +13,9 @@ const KATEGORIAT =
   'Keskustelu ja mahdolliset toimenpiteet ovat tarpeen ennen koejakson hyväksymistä, liittyen:'
 const TOIMENPITEET = 'Selvitys keskustelussa sovituista kehittämistoimenpiteistä'
 const VAHVUUDET = 'E2E: Erikoistuja kohtaa potilaat rauhallisesti ja kuuntelee huolellisesti.'
+const VAHVUUDET_HTML = `<p>${VAHVUUDET}</p>`
 const KEHITTAMISTOIMENPITEET = 'E2E: Sovittiin viikoittaisesta ohjauskeskustelusta.'
+const KEHITTAMISTOIMENPITEET_HTML = `<p>${KEHITTAMISTOIMENPITEET}</p>`
 const MUU_KATEGORIA = 'E2E: Ajankäytön suunnittelu vastaanotolla'
 
 type Hyvaksyja = {
@@ -37,6 +40,8 @@ type Valiarviointi = ArvionSisalto & {
 }
 
 const kentta = (label: string) => cy.get(SIVU).contains('label', label).closest('.form-group')
+const tekstieditori = (label: string, text = '') =>
+  editorBody(text, kentta(label).find<HTMLIFrameElement>('iframe.tox-edit-area__iframe'))
 const hyvaksyPainike = () => cy.get(SIVU).contains('button', /^\s*Hyväksy ja lähetä\s*$/)
 
 const tarkistaSisalto = (lomake: ArvionSisalto, odotettu: ArvionSisalto) => {
@@ -58,8 +63,8 @@ const tarkistaEtteiLahetetty = () => {
 }
 
 const taytaTekstikentat = () => {
-  kentta('Vahvuudet').find('textarea').clear().type(VAHVUUDET)
-  kentta(TOIMENPITEET).find('textarea').clear().type(KEHITTAMISTOIMENPITEET)
+  tekstieditori('Vahvuudet').find('p').type(VAHVUUDET)
+  tekstieditori(TOIMENPITEET).find('p').type(KEHITTAMISTOIMENPITEET)
 }
 
 describe('Väliarvioinnin täyttäminen ja hyväksyminen kouluttajan käyttöliittymässä', () => {
@@ -108,8 +113,8 @@ describe('Väliarvioinnin täyttäminen ja hyväksyminen kouluttajan käyttölii
       tarkistaHyvaksynnat(body, false)
       tarkistaSisalto(body, valiarviointi)
     })
-    kentta('Vahvuudet').find('textarea').should('have.value', VAHVUUDET)
-    kentta(TOIMENPITEET).find('textarea').should('have.value', KEHITTAMISTOIMENPITEET)
+    tekstieditori('Vahvuudet', VAHVUUDET).find('p').should('have.text', VAHVUUDET)
+    tekstieditori(TOIMENPITEET, KEHITTAMISTOIMENPITEET).find('p').should('have.text', KEHITTAMISTOIMENPITEET)
   }
 
   const hyvaksyJaTarkistaTallennus = (arvio: ArvionSisalto) => {
@@ -265,8 +270,8 @@ describe('Väliarvioinnin täyttäminen ja hyväksyminen kouluttajan käyttölii
       edistyminenTavoitteidenMukaista: true,
       kehittamistoimenpideKategoriat: [],
       muuKategoria: null,
-      vahvuudet: VAHVUUDET,
-      kehittamistoimenpiteet: KEHITTAMISTOIMENPITEET
+      vahvuudet: VAHVUUDET_HTML,
+      kehittamistoimenpiteet: KEHITTAMISTOIMENPITEET_HTML
     })
   })
 
@@ -290,8 +295,8 @@ describe('Väliarvioinnin täyttäminen ja hyväksyminen kouluttajan käyttölii
       edistyminenTavoitteidenMukaista: false,
       kehittamistoimenpideKategoriat: ['TYOSSASUORIUTUMINEN', 'MUU'],
       muuKategoria: MUU_KATEGORIA,
-      vahvuudet: VAHVUUDET,
-      kehittamistoimenpiteet: KEHITTAMISTOIMENPITEET
+      vahvuudet: VAHVUUDET_HTML,
+      kehittamistoimenpiteet: KEHITTAMISTOIMENPITEET_HTML
     })
   })
 })

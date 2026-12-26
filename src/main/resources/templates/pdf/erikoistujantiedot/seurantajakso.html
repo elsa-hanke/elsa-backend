@@ -25,6 +25,17 @@
             border-spacing: 0;
         }
 
+        .seurantajakso-rich-text table {
+            border-collapse: collapse;
+            max-width: 100%;
+        }
+
+        .seurantajakso-rich-text th,
+        .seurantajakso-rich-text td {
+            border: 1px solid #dee2e6;
+            padding: 0.25rem 0.5rem;
+        }
+
         .alert {
             padding: 1rem;
             background-color: #e8e9ec;
@@ -146,7 +157,7 @@
             </span>
             <div th:if="${koulutusjakso.muutOsaamistavoitteet != null}">
                 <h5 th:text="#{erikoistujantiedot.muutOsaamistavoitteet}"></h5>
-                <p th:text="${koulutusjakso.muutOsaamistavoitteet}"></p>
+                <div th:utext="${koulutusjakso.muutOsaamistavoitteet}"></div>
             </div>
             <hr/>
         </div>
@@ -248,11 +259,11 @@
     </table>
     <h3 th:text="#{erikoistujantiedot.erikoistujanOmaArviointi}"></h3>
     <h4 th:text="#{erikoistujantiedot.omaArviointiSeurantajaksolta}"></h4>
-    <p class="mb-1" th:text="${seurantajakso.omaArviointi}"></p>
+    <div class="seurantajakso-rich-text mb-1" th:utext="${seurantajakso.omaArviointi}"></div>
     <h4 th:text="#{erikoistujantiedot.lisahuomioita}"></h4>
-    <p class="mb-1" th:text="${seurantajakso.lisahuomioita}"></p>
+    <div class="seurantajakso-rich-text mb-1" th:utext="${seurantajakso.lisahuomioita}"></div>
     <h4 th:text="#{erikoistujantiedot.seuraavanJaksonTavoitteet}"></h4>
-    <p class="mb-1" th:text="${seurantajakso.seuraavanJaksonTavoitteet}"></p>
+    <div class="seurantajakso-rich-text mb-1" th:utext="${seurantajakso.seuraavanJaksonTavoitteet}"></div>
     <hr/>
     <h3 th:text="#{erikoistujantiedot.seurantakeskustelunOsapuoli}"></h3>
     <h4 th:text="#{erikoistujantiedot.lahikouluttaja}"></h4>
@@ -266,13 +277,13 @@
         <p class="mb-1" th:text="${seurantajakso.huolenaiheet}"></p>
     </div>
     <h4 th:text="#{erikoistujantiedot.lahikouluttajanArviointiJaksosta}"></h4>
-    <p class="mb-1" th:text="${seurantajakso.kouluttajanArvio}"></p>
+    <div class="seurantajakso-rich-text mb-1" th:utext="${seurantajakso.kouluttajanArvio}"></div>
     <div th:if="${seurantajakso.erikoisalanTyoskentelyvalmiudet != null}">
         <h4 th:text="#{erikoistujantiedot.erikoisalanTyoskentelyvalmiudet}"></h4>
-        <p class="mb-1" th:text="${seurantajakso.erikoisalanTyoskentelyvalmiudet}"></p>
+        <div class="seurantajakso-rich-text mb-1" th:utext="${seurantajakso.erikoisalanTyoskentelyvalmiudet}"></div>
     </div>
     <h4 th:text="#{erikoistujantiedot.jatkotoimetJaRaportointi}"></h4>
-    <p class="mb-1" th:text="${seurantajakso.jatkotoimetJaRaportointi}"></p>
+    <div class="seurantajakso-rich-text mb-1" th:utext="${seurantajakso.jatkotoimetJaRaportointi}"></div>
     <hr/>
     <div th:if="${seurantajakso.seurantakeskustelunYhteisetMerkinnat != null}">
         <h3 th:text="#{erikoistujantiedot.seurantakeskustelunMerkinnat}"></h3>

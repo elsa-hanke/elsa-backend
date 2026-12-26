@@ -8,6 +8,7 @@ const SIVU = 'main[role="main"]'
 const VAHVISTUS = '#confirm-send'
 const API = '/api/kouluttaja/koejakso/aloituskeskustelu'
 const TAVOITTEET = 'E2E aloituskeskustelun yhteiset osaamistavoitteet'
+const TAVOITTEET_HTML = `<p><strong>${TAVOITTEET}</strong></p>`
 const HYVAKSYTTY_TEKSTI = 'Aloituskeskustelu on hyväksytty kaikkien osapuolten toimesta.'
 const ESIHENKILO_NIMI = 'Tessa Testilä'
 
@@ -79,7 +80,7 @@ describe('Aloituskeskustelun hyväksyminen kouluttajan ja lähiesihenkilön käy
       lahetetty: true,
       erikoistuvanSahkoposti: E2E_ERIKOISTUVA_EMAIL,
       koejaksonSuorituspaikka: 'E2E Testisairaala',
-      koejaksonOsaamistavoitteet: TAVOITTEET
+      koejaksonOsaamistavoitteet: TAVOITTEET_HTML
     })
     expect(lomake.erikoistuvanKuittausaika).to.eq(aloituskeskustelu.erikoistuvanKuittausaika)
     expect(lomake.lahikouluttaja).to.include({
@@ -156,7 +157,7 @@ describe('Aloituskeskustelun hyväksyminen kouluttajan ja lähiesihenkilön käy
             koejaksonAlkamispaiva: paikallinenPaiva(alku),
             koejaksonPaattymispaiva: paikallinenPaiva(loppu),
             suoritettuKokoaikatyossa: true,
-            koejaksonOsaamistavoitteet: TAVOITTEET,
+            koejaksonOsaamistavoitteet: TAVOITTEET_HTML,
             lahikouluttaja: { id: Cypress.expose('kouluttajaId'), sopimusHyvaksytty: false },
             lahiesimies: { id: esihenkiloId, sopimusHyvaksytty: false },
             lahetetty: true
@@ -182,7 +183,7 @@ describe('Aloituskeskustelun hyväksyminen kouluttajan ja lähiesihenkilön käy
     cy.task<string | null>('tokens:get', 'kouluttajaToken', { log: false }).then((token) => cy.loginAsKouluttaja(token ?? undefined))
     seuraaHyvaksyntaa()
     avaaLomake().then((lomake) => tarkistaHyvaksynnat(lomake, false, false))
-    cy.get(SIVU).contains('p', TAVOITTEET).should('be.visible')
+    cy.get(SIVU).contains('strong', TAVOITTEET).should('be.visible')
     hyvaksyPainike().click()
     cy.get(VAHVISTUS)
       .contains('Lähetyksen jälkeen lomake menee lähiesihenkilölle')
@@ -240,7 +241,7 @@ describe('Aloituskeskustelun hyväksyminen kouluttajan ja lähiesihenkilön käy
     cy.loginAsEsihenkilo(esihenkiloToken)
     seuraaHyvaksyntaa()
     avaaLomake().then((lomake) => tarkistaHyvaksynnat(lomake, true, false))
-    cy.get(SIVU).contains('p', TAVOITTEET).should('be.visible')
+    cy.get(SIVU).contains('strong', TAVOITTEET).should('be.visible')
     hyvaksyPainike().click()
     cy.get(VAHVISTUS).contains('on hyväksytty kaikkien osapuolten toimesta.').should('be.visible')
     peruutaVahvistus()
@@ -289,7 +290,7 @@ describe('Aloituskeskustelun hyväksyminen kouluttajan ja lähiesihenkilön käy
       expect(response?.body.valiarvioinninTila).to.eq('UUSI')
     })
     cy.get(SIVU).contains('.alert-success', HYVAKSYTTY_TEKSTI).should('be.visible')
-    cy.get(SIVU).contains('p', TAVOITTEET).should('be.visible')
+    cy.get(SIVU).contains('strong', TAVOITTEET).should('be.visible')
     cy.get(SIVU)
       .find('.hyvaksynta-pvm')
       .should('have.length', 3)

@@ -67,6 +67,12 @@ export function sanitizeRichText(html?: string | null): string {
   })
 }
 
+export function hasRichTextContent(html?: string | null): boolean {
+  const content = document.createElement('template')
+  content.innerHTML = sanitizeRichText(html)
+  return Boolean(content.content.textContent?.trim())
+}
+
 // Opt-in: the shared editor also serves fields with different formatting requirements.
 export const restrictedRichTextEditorOptions = {
   valid_elements: tags

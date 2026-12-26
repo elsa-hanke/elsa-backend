@@ -48,11 +48,11 @@ class KoejaksonAloituskeskusteluPdfTextValidationTest {
     )
 
     @Test
-    fun `supported Finnish text and draft save remain allowed`() {
+    fun `draft save sanitizes formatted objectives`() {
         val dto = KoejaksonAloituskeskusteluDTO(lahetetty = false)
         val entity = KoejaksonAloituskeskustelu(
             koejaksonSuorituspaikka = "Terveyskeskus – Jyväskylä",
-            koejaksonOsaamistavoitteet = "Ensimmäinen tavoite\nToinen tavoite"
+            koejaksonOsaamistavoitteet = """<p style="color:red"><strong>Ensimmäinen tavoite</strong><br />Toinen tavoite</p>"""
         )
         whenever(opintooikeusRepository.findById(1L)).thenReturn(Optional.of(Opintooikeus()))
         whenever(mapper.toEntity(dto)).thenReturn(entity)
@@ -61,6 +61,7 @@ class KoejaksonAloituskeskusteluPdfTextValidationTest {
 
         assertThat(service.create(dto, 1L)).isEqualTo(dto)
 
+        assertThat(entity.koejaksonOsaamistavoitteet).isEqualTo("<p><strong>Ensimmäinen tavoite</strong><br />Toinen tavoite</p>")
         verify(repository).save(entity)
         verifyNoInteractions(mailService)
     }
@@ -135,7 +136,7 @@ class KoejaksonAloituskeskusteluPdfTextValidationTest {
         when (field) {
             "koejakson-suorituspaikka" -> koejaksonSuorituspaikka = "Teksti 💗"
             "koejakson-toinen-suorituspaikka" -> koejaksonToinenSuorituspaikka = "Teksti 💗"
-            "koejakso-osaamistavoitteet" -> koejaksonOsaamistavoitteet = "Teksti 💗"
+            "koejakso-osaamistavoitteet" -> koejaksonOsaamistavoitteet = "<p><strong>Teksti &#x1F497;</strong></p>"
         }
     }
 }

@@ -471,9 +471,10 @@
                 <h5>
                   {{ $t('yek.selvitys-vanhentuneista-suorituksista-virkailija') }}
                 </h5>
-                <p class="mb-1">
-                  {{ valmistumispyynto.selvitysVanhentuneistaSuorituksista }}
-                </p>
+                <rich-text-content
+                  class="text-break mb-1"
+                  :html="valmistumispyynto.selvitysVanhentuneistaSuorituksista"
+                />
               </div>
               <hr />
               <h2 class="mb-3">{{ $t('huomiot') }}</h2>
@@ -671,6 +672,7 @@
   import ElsaFormGroup from '@/components/form-group/form-group.vue'
   import ElsaConfirmationModal from '@/components/modal/confirmation-modal.vue'
   import ElsaReturnToSenderModal from '@/components/modal/return-to-sender-modal.vue'
+  import RichTextContent from '@/components/rich-text-content/rich-text-content.vue'
   import YekTyoskentelyjaksotList from '@/components/tyoskentelyjaksot-list/yek-tyoskentelyjaksot-list.vue'
   import ValmistumispyyntoMixin from '@/mixins/valmistumispyynto'
   import {
@@ -687,6 +689,7 @@
 
   @Component({
     components: {
+      RichTextContent,
       AsiakirjaButton,
       AsiakirjatContent,
       AsiakirjatUpload,

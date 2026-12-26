@@ -37,6 +37,7 @@ import fi.elsapalvelu.elsa.service.dto.perustiedot.*
 import fi.elsapalvelu.elsa.service.dto.enumeration.SeurantajaksoTila
 import fi.elsapalvelu.elsa.service.mapper.arviointi.ArviointiasteikkoMapper
 import fi.elsapalvelu.elsa.service.mapper.seuranta.SeurantajaksoMapper
+import fi.elsapalvelu.elsa.web.rest.errors.BadRequestAlertException
 import org.springframework.data.repository.findByIdOrNull
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -66,10 +67,13 @@ class SeurantajaksoServiceImpl(
         seurantajaksoDTO: SeurantajaksoDTO,
         opintooikeusId: Long
     ): SeurantajaksoDTO? {
-        seurantajaksoPdfTextValidator.validateErikoistujanKentat(seurantajaksoDTO)
+        val arvio = validoidutErikoistujanKentat(seurantajaksoDTO)
 
         opintooikeusRepository.findByIdOrNull(opintooikeusId)?.let { opintooikeus ->
             var seurantajakso = seurantajaksoMapper.toEntity(seurantajaksoDTO)
+            seurantajakso.omaArviointi = arvio.omaArviointi
+            seurantajakso.lisahuomioita = arvio.lisahuomioita
+            seurantajakso.seuraavanJaksonTavoitteet = arvio.seuraavanJaksonTavoitteet
             seurantajakso.opintooikeus = opintooikeus
             seurantajakso = seurantajaksoRepository.save(seurantajakso)
 
@@ -123,11 +127,10 @@ class SeurantajaksoServiceImpl(
 
         if (seurantajakso.opintooikeus?.erikoistuvaLaakari?.kayttaja?.user?.id == userId
             && (seurantajakso.seurantakeskustelunYhteisetMerkinnat == null || seurantajakso.korjausehdotus != null)) {
-            seurantajaksoPdfTextValidator.validateErikoistujanKentat(seurantajaksoDTO)
-
-            seurantajakso.omaArviointi = updatedSeurantajakso.omaArviointi
-            seurantajakso.lisahuomioita = updatedSeurantajakso.lisahuomioita
-            seurantajakso.seuraavanJaksonTavoitteet = updatedSeurantajakso.seuraavanJaksonTavoitteet
+            val arvio = validoidutErikoistujanKentat(seurantajaksoDTO)
+            seurantajakso.omaArviointi = arvio.omaArviointi
+            seurantajakso.lisahuomioita = arvio.lisahuomioita
+            seurantajakso.seuraavanJaksonTavoitteet = arvio.seuraavanJaksonTavoitteet
             seurantajakso.seurantakeskustelunYhteisetMerkinnat = updatedSeurantajakso.seurantakeskustelunYhteisetMerkinnat
             seurantajakso.seuraavanKeskustelunAjankohta = updatedSeurantajakso.seuraavanKeskustelunAjankohta
             seurantajakso.korjausehdotus = null
@@ -142,13 +145,13 @@ class SeurantajaksoServiceImpl(
             if (updatedSeurantajakso.korjausehdotus != null) {
                 seurantajakso.korjausehdotus = updatedSeurantajakso.korjausehdotus
             } else {
-                seurantajaksoPdfTextValidator.validateKouluttajanKentat(seurantajaksoDTO)
+                val arvio = validoidutKouluttajanKentat(seurantajaksoDTO)
 
                 seurantajakso.edistyminenTavoitteidenMukaista = updatedSeurantajakso.edistyminenTavoitteidenMukaista
                 seurantajakso.huolenaiheet = updatedSeurantajakso.huolenaiheet
-                seurantajakso.kouluttajanArvio = updatedSeurantajakso.kouluttajanArvio
-                seurantajakso.erikoisalanTyoskentelyvalmiudet = updatedSeurantajakso.erikoisalanTyoskentelyvalmiudet
-                seurantajakso.jatkotoimetJaRaportointi = updatedSeurantajakso.jatkotoimetJaRaportointi
+                seurantajakso.kouluttajanArvio = arvio.kouluttajanArvio
+                seurantajakso.erikoisalanTyoskentelyvalmiudet = arvio.erikoisalanTyoskentelyvalmiudet
+                seurantajakso.jatkotoimetJaRaportointi = arvio.jatkotoimetJaRaportointi
 
                 if (seurantajakso.seurantakeskustelunYhteisetMerkinnat != null && seurantajakso.korjausehdotus == null) {
                     seurantajakso.hyvaksytty = true
@@ -182,6 +185,44 @@ class SeurantajaksoServiceImpl(
         }
 
         return seurantajaksoMapper.toDto(seurantajakso)
+    }
+
+    private fun validoidutErikoistujanKentat(seurantajaksoDTO: SeurantajaksoDTO): SeurantajaksoDTO {
+        val omaArviointi = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.omaArviointi)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
+            ?: throw BadRequestAlertException(
+                "Oma arviointi seurantajaksolta on pakollinen.",
+                "seurantajakso",
+                "dataillegal.oma-arviointi-pakollinen"
+            )
+        val arvio = seurantajaksoDTO.copy(
+            omaArviointi = omaArviointi,
+            lisahuomioita = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.lisahuomioita)
+                ?.takeIf(RichTextHtmlSanitizer::hasText),
+            seuraavanJaksonTavoitteet = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.seuraavanJaksonTavoitteet)
+                ?.takeIf(RichTextHtmlSanitizer::hasText)
+        )
+        seurantajaksoPdfTextValidator.validateErikoistujanKentat(arvio)
+        return arvio
+    }
+
+    private fun validoidutKouluttajanKentat(seurantajaksoDTO: SeurantajaksoDTO): SeurantajaksoDTO {
+        val kouluttajanArvio = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.kouluttajanArvio)
+            ?.takeIf(RichTextHtmlSanitizer::hasText)
+            ?: throw BadRequestAlertException(
+                "Kouluttajan arviointi on pakollinen.",
+                "seurantajakso",
+                "dataillegal.kouluttajan-arvio-pakollinen"
+            )
+        val arvio = seurantajaksoDTO.copy(
+            kouluttajanArvio = kouluttajanArvio,
+            erikoisalanTyoskentelyvalmiudet = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.erikoisalanTyoskentelyvalmiudet)
+                ?.takeIf(RichTextHtmlSanitizer::hasText),
+            jatkotoimetJaRaportointi = RichTextHtmlSanitizer.sanitize(seurantajaksoDTO.jatkotoimetJaRaportointi)
+                ?.takeIf(RichTextHtmlSanitizer::hasText)
+        )
+        seurantajaksoPdfTextValidator.validateKouluttajanKentat(arvio)
+        return arvio
     }
 
     @Transactional(readOnly = true)

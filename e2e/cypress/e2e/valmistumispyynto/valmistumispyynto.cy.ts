@@ -6,6 +6,7 @@ import {
   stubApprovalInProgress,
 } from '../../support/approval-in-progress'
 import { downloadPdfPages, expectTextInOrder } from '../../support/pdf'
+import { editorBody } from '../../support/rich-text'
 
 export {}
 
@@ -64,7 +65,11 @@ describe('Valmistumispyyntö', () => {
   // ── Käyttötapaus 13a: Erikoistuja tekee valmistumispyynnön ──────────────────
 
   it('Käyttötapaus 13: Valmistumispyyntö hyväksytään', () => {
-    const selvitys = 'E2E: Aiempi työskentelyjakso vastaa koulutuksen tavoitteita.'
+    const selvitys = 'E2E: Aiempi työskentelyjakso & koulutuksen tavoitteet.'
+    const tarkistaSelvitys = (html: string) => {
+      const { body } = new DOMParser().parseFromString(html, 'text/html')
+      expect(body.querySelector('p > strong')?.textContent).to.eq(selvitys)
+    }
 
     // Varmistetaan esiehto tietokannassa: loppukeskustelu hyväksytty
     cy.task('db:ensureLoppukeskusteluHyvaksytty', {
@@ -138,10 +143,12 @@ describe('Valmistumispyyntö', () => {
     })
 
     cy.contains('label', 'Selvitys vanhentuneiden suoritusten hyväksymisen perusteista')
-      .parent()
-      .find('textarea')
-      .should('be.visible')
-      .type(selvitys)
+      .closest('.form-group')
+      .within(() => {
+        editorBody('').find('p').type(`${selvitys}{selectall}`)
+        cy.get('.tox-toolbar__primary button[aria-label="Bold"]').click()
+        editorBody(selvitys).contains('strong', selvitys).should('be.visible')
+      })
 
     // 4. Lähetetään valmistumispyyntö
     cy.contains('button', 'Lähetä pyyntö').click()
@@ -150,7 +157,7 @@ describe('Valmistumispyyntö', () => {
     cy.wait('@postValmistumispyynto').then(({ response }) => {
       expect(response?.statusCode).to.eq(201)
       expect(response?.body?.id).to.be.a('number')
-      expect(response?.body?.selvitysVanhentuneistaSuorituksista).to.eq(selvitys)
+      tarkistaSelvitys(response?.body?.selvitysVanhentuneistaSuorituksista)
       Cypress.expose('valmistumispyyntoId', response?.body?.id)
     })
 
@@ -187,7 +194,7 @@ describe('Valmistumispyyntö', () => {
         url: `/api/virkailija/valmistumispyynnon-tarkistus/${valmistumispyyntoId}`,
       }).then(({ status, body }) => {
         expect(status).to.eq(200)
-        expect(body.valmistumispyynto.selvitysVanhentuneistaSuorituksista).to.eq(selvitys)
+        tarkistaSelvitys(body.valmistumispyynto.selvitysVanhentuneistaSuorituksista)
       })
       cy.apiRequest({
         method: 'PUT',
@@ -372,8 +379,12 @@ describe('Valmistumispyyntö', () => {
             'Työskentelyjaksot',
             'Koulutukset',
             'Muut tarkistukset',
+            'Vanhat suoritukset',
+            'Erikoistujan selvitys vanhentuneiden suoritusten hyväksymisen perusteista',
+            selvitys,
             'Tarkistanut'
           )
+          expect(text).not.to.match(/<\/?(?:p|strong)>|&amp;/i)
         })
 
         // The attachments PDF is a valid, parseable PDF.

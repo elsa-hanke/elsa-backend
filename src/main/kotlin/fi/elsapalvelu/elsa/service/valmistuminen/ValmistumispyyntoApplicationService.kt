@@ -1,5 +1,6 @@
 package fi.elsapalvelu.elsa.service.valmistuminen
 
+import fi.elsapalvelu.elsa.service.RichTextHtmlSanitizer
 import fi.elsapalvelu.elsa.service.dto.suoritteet.VanhentuneetSuorituksetDTO
 import fi.elsapalvelu.elsa.service.dto.valmistuminen.UusiValmistumispyyntoDTO
 import fi.elsapalvelu.elsa.service.dto.valmistuminen.ValmistumispyyntoDTO
@@ -163,9 +164,9 @@ class ValmistumispyyntoApplicationService(
         vanhentuneetSuoritukset: VanhentuneetSuorituksetDTO,
         entityName: String
     ) {
-        if (uusiValmistumispyyntoDTO.selvitysVanhentuneistaSuorituksista == null &&
-            (vanhentuneetSuoritukset.vanhojaTyoskentelyjaksojaOrSuorituksiaExists == true ||
-                vanhentuneetSuoritukset.kuulusteluVanhentunut == true)
+        if ((vanhentuneetSuoritukset.vanhojaTyoskentelyjaksojaOrSuorituksiaExists == true ||
+                vanhentuneetSuoritukset.kuulusteluVanhentunut == true) &&
+            !RichTextHtmlSanitizer.hasText(RichTextHtmlSanitizer.sanitize(uusiValmistumispyyntoDTO.selvitysVanhentuneistaSuorituksista))
         ) {
             throw BadRequestAlertException(
                 "Selvitys vanhentuneista suorituksista vaaditaan",

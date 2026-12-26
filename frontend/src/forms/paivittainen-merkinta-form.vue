@@ -92,12 +92,12 @@
         </elsa-popover>
       </template>
       <template #default="{ uid }">
-        <b-form-textarea
+        <elsa-text-editor
           :id="uid"
           v-model="form.reflektio"
-          rows="5"
+          restricted-rich-text
           @input="$emit('skipRouteExitConfirm', false)"
-        ></b-form-textarea>
+        />
       </template>
     </elsa-form-group>
     <b-form-checkbox
@@ -133,6 +133,7 @@
   import ElsaFormGroup from '@/components/form-group/form-group.vue'
   import ElsaFormMultiselect from '@/components/multiselect/multiselect.vue'
   import ElsaPopover from '@/components/popover/popover.vue'
+  import ElsaTextEditor from '@/components/text-editor/text-editor.vue'
   import {
     PaivakirjaAihekategoria,
     Paivakirjamerkinta,
@@ -148,6 +149,7 @@
       ElsaFormDatepicker,
       ElsaButton,
       ElsaPopover,
+      ElsaTextEditor,
       ElsaFormMultiselect
     },
     validations: {
