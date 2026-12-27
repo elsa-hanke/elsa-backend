@@ -104,6 +104,7 @@ class SuoritusarvioinninKommenttiResourceIT : ResourceIntegrationTestBase() {
                 .with(csrf())
         ).andExpect(status().isForbidden)
 
+        em.flush()
         em.clear()
         val persisted = kommenttiRepository.findById(uhri.kommentti.id!!).get()
         assertThat(persisted.teksti).isEqualTo("Uhrin kommentti")
@@ -139,6 +140,7 @@ class SuoritusarvioinninKommenttiResourceIT : ResourceIntegrationTestBase() {
             .andExpect(jsonPath("$.suoritusarviointiId").value(skene.suoritusarviointi.id))
             .andExpect(jsonPath("$.kommentoija.id").value(skene.omistajaKayttaja.id))
 
+        em.flush()
         em.clear()
         val persisted = kommenttiRepository.findById(skene.kommentti.id!!).get()
         assertThat(persisted.teksti).isEqualTo("Päivitetty teksti")
