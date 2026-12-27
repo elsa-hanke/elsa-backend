@@ -1,15 +1,20 @@
 package fi.elsapalvelu.elsa.service.impl.kayttaja
 
+import fi.elsapalvelu.elsa.domain.kayttaja.Authority
 import fi.elsapalvelu.elsa.domain.kayttaja.ErikoistuvaLaakari
 import fi.elsapalvelu.elsa.domain.kayttaja.Kayttaja
 import fi.elsapalvelu.elsa.domain.kayttaja.Kouluttajavaltuutus
 import fi.elsapalvelu.elsa.domain.kayttaja.Opintooikeus
+import fi.elsapalvelu.elsa.domain.kayttaja.User
 import fi.elsapalvelu.elsa.repository.kayttaja.ErikoistuvaLaakariRepository
 import fi.elsapalvelu.elsa.repository.kayttaja.KayttajaRepository
 import fi.elsapalvelu.elsa.repository.kayttaja.KouluttajavaltuutusRepository
+import fi.elsapalvelu.elsa.security.ERIKOISTUVA_LAAKARI
+import fi.elsapalvelu.elsa.service.dto.kayttaja.KayttajaDTO
 import fi.elsapalvelu.elsa.service.dto.kayttaja.KouluttajavaltuutusDTO
 import fi.elsapalvelu.elsa.service.kayttaja.MailService
 import fi.elsapalvelu.elsa.service.mapper.kayttaja.KouluttajavaltuutusMapper
+import fi.elsapalvelu.elsa.web.rest.errors.BadRequestAlertException
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -71,6 +76,48 @@ class KouluttajavaltuutusServiceImplTest {
 
         verify(kouluttajavaltuutusRepository, never()).save(any())
         verifyNoInteractions(kouluttajavaltuutusMapper, erikoistuvaLaakariRepository, mailService)
+    }
+
+    @Test
+    fun `creating authorization for user without kouluttaja or vastuuhenkilo role is rejected`() {
+        val dto = KouluttajavaltuutusDTO(
+            paattymispaiva = LocalDate.of(2026, 6, 30),
+            valtuutettu = KayttajaDTO(id = 7L)
+        )
+        whenever(kouluttajavaltuutusMapper.toEntity(dto)).thenReturn(Kouluttajavaltuutus())
+        whenever(erikoistuvaLaakariRepository.findOneByKayttajaUserId("user-1"))
+            .thenReturn(erikoistuvaWithOpintooikeus(1L))
+        whenever(kayttajaRepository.findById(7L)).thenReturn(
+            Optional.of(
+                Kayttaja(
+                    id = 7L,
+                    user = User(id = "erikoistuva-2", authorities = mutableSetOf(Authority(name = ERIKOISTUVA_LAAKARI)))
+                )
+            )
+        )
+
+        assertThatThrownBy { palvelu().save("user-1", dto, true) }
+            .isInstanceOf(BadRequestAlertException::class.java)
+            .extracting("errorKey").isEqualTo("dataillegal.valtuutettu-ei-ole-kouluttaja")
+
+        verifyNoInteractions(kouluttajavaltuutusRepository, mailService)
+    }
+
+    @Test
+    fun `creating authorization for nonexistent user is rejected`() {
+        val dto = KouluttajavaltuutusDTO(
+            paattymispaiva = LocalDate.of(2026, 6, 30),
+            valtuutettu = KayttajaDTO(id = 404L)
+        )
+        whenever(kouluttajavaltuutusMapper.toEntity(dto)).thenReturn(Kouluttajavaltuutus())
+        whenever(erikoistuvaLaakariRepository.findOneByKayttajaUserId("user-1"))
+            .thenReturn(erikoistuvaWithOpintooikeus(1L))
+        whenever(kayttajaRepository.findById(404L)).thenReturn(Optional.empty())
+
+        assertThatThrownBy { palvelu().save("user-1", dto, true) }
+            .isInstanceOf(BadRequestAlertException::class.java)
+
+        verifyNoInteractions(kouluttajavaltuutusRepository, mailService)
     }
 
     @Test

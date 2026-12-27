@@ -1,6 +1,7 @@
 package fi.elsapalvelu.elsa.web.rest.erikoistuvalaakari
 
 import fi.elsapalvelu.elsa.ElsaBackendApp
+import fi.elsapalvelu.elsa.domain.kayttaja.Authority
 import fi.elsapalvelu.elsa.domain.kayttaja.Kayttaja
 import fi.elsapalvelu.elsa.domain.kayttaja.Kouluttajavaltuutus
 import fi.elsapalvelu.elsa.domain.kayttaja.Opintooikeus
@@ -8,6 +9,8 @@ import fi.elsapalvelu.elsa.domain.kayttaja.User
 import fi.elsapalvelu.elsa.repository.kayttaja.ErikoistuvaLaakariRepository
 import fi.elsapalvelu.elsa.repository.kayttaja.KouluttajavaltuutusRepository
 import fi.elsapalvelu.elsa.security.ERIKOISTUVA_LAAKARI
+import fi.elsapalvelu.elsa.security.KOULUTTAJA
+import fi.elsapalvelu.elsa.security.VASTUUHENKILO
 import fi.elsapalvelu.elsa.service.dto.kayttaja.KouluttajavaltuutusDTO
 import fi.elsapalvelu.elsa.service.mapper.kayttaja.KayttajaMapper
 import fi.elsapalvelu.elsa.web.rest.common.KayttajaResourceWithMockUserIT
@@ -146,6 +149,43 @@ class ErikoistuvaLaakariKouluttajavaltuutusResourceIT {
 
     @Test
     @Transactional
+    fun createKouluttajavaltuutusForNonKouluttajaIsRejected() {
+        initTest()
+
+        val toinenErikoistuva = createValtuutettava(ERIKOISTUVA_LAAKARI)
+        val databaseSizeBeforeCreate = kouluttajavaltuutusRepository.findAll().size
+
+        restKouluttajavaltuutusMockMvc.perform(
+            post("/api/erikoistuva-laakari/kouluttajavaltuutus")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(convertObjectToJsonBytes(kayttajaMapper.toDto(toinenErikoistuva)))
+                .with(csrf())
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.message").value("error.dataillegal.valtuutettu-ei-ole-kouluttaja"))
+
+        assertThat(kouluttajavaltuutusRepository.findAll()).hasSize(databaseSizeBeforeCreate)
+    }
+
+    @Test
+    @Transactional
+    fun createKouluttajavaltuutusForVastuuhenkilo() {
+        initTest()
+
+        val vastuuhenkilo = createValtuutettava(VASTUUHENKILO)
+
+        restKouluttajavaltuutusMockMvc.perform(
+            post("/api/erikoistuva-laakari/kouluttajavaltuutus")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(convertObjectToJsonBytes(kayttajaMapper.toDto(vastuuhenkilo)))
+                .with(csrf())
+        ).andExpect(status().isCreated)
+
+        assertThat(kouluttajavaltuutusRepository.findAll().map { it.valtuutettu?.id }).contains(vastuuhenkilo.id)
+    }
+
+    @Test
+    @Transactional
     fun createKouluttajavaltuutusWithExisting() {
         initTest()
 
@@ -273,10 +313,18 @@ class ErikoistuvaLaakariKouluttajavaltuutusResourceIT {
         val erikoistuvaLaakari = ErikoistuvaLaakariHelper.createEntity(em, user)
         em.persist(erikoistuvaLaakari)
 
-        kouluttaja = KayttajaHelper.createEntity(em)
-        em.persist(kouluttaja)
+        kouluttaja = createValtuutettava(KOULUTTAJA)
 
         kouluttajavaltuutus = createKouluttajavaltuutus(erikoistuvaLaakari.getOpintooikeusKaytossa()!!, kouluttaja)
+    }
+
+    private fun createValtuutettava(authority: String): Kayttaja {
+        val valtuutettavaUser = KayttajaResourceWithMockUserIT.createEntity(authority = Authority(name = authority))
+        em.persist(valtuutettavaUser)
+        em.flush()
+        val valtuutettava = KayttajaHelper.createEntity(em, valtuutettavaUser)
+        em.persist(valtuutettava)
+        return valtuutettava
     }
 
     companion object {

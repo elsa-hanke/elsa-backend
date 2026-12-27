@@ -287,6 +287,7 @@
       "arvioitavan-kokonaisuuden-voimassaoloa-ei-saa-lyhentaa": "arvioitavan kokonaisuuden voimassaoloa ei saa lyhentää, jos siihen liittyy suoritusarviointeja",
       "arvioitavan-kokonaisuuden-voimassaolon-paattymispaiva-ei-saa-olla-ennen-alkamisaikaa": "arvioitavan kokonaisuuden voimassaolon päättymispäivä ei saa olla ennen alkamisaikaa",
       "erikoistuva-on-jo-valtuuttanut-kouluttajan": "erikoistuja on jo valtuuttanut kouluttajan",
+      "valtuutettu-ei-ole-kouluttaja": "katseluoikeuden voi myöntää vain kouluttajalle tai vastuuhenkilölle",
       "kaikkia-valmistumispyynnon-tarvitsemia-tietoja-ei-loytynyt": "kaikkia valmistumispyynnön tarvitsemia tietoja ei löytynyt",
       "oma-arviointi-pakollinen": "Oma arviointi seurantajaksolta on pakollinen.",
       "kouluttajan-arvio-pakollinen": "Kouluttajan arviointi on pakollinen.",
