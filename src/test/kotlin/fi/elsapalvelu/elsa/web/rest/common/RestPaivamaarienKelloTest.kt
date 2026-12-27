@@ -47,6 +47,7 @@ class RestPaivamaarienKelloTest {
         val lomake = SuoritusarvioinninKommenttiDTO()
         whenever(kayttajat.getAuthenticatedUser(null)).thenReturn(UserDTO(id = "kirjoittaja"))
         whenever(kommentit.save(lomake, "kirjoittaja")).thenAnswer { lomake.apply { id = 1L } }
+        whenever(kommentit.update(1L, lomake, "kirjoittaja")).thenAnswer { lomake }
         val resurssi = ErikoistuvaLaakariSuoritusarvioinninKommenttiResource(kommentit, kayttajat, aika.kello())
 
         resurssi.createSuoritusarvioinninKommentti(1L, lomake, null)
@@ -54,7 +55,7 @@ class RestPaivamaarienKelloTest {
         assertThat(lomake.muokkausaika).isEqualTo(aika.aikaleima())
         val aiempiAika = Instant.parse("2018-01-01T00:00:00Z")
         lomake.luontiaika = aiempiAika
-        resurssi.updateSuoritusarvioinninKommentti(lomake, null)
+        resurssi.updateSuoritusarvioinninKommentti(1L, lomake, null)
         assertThat(lomake.muokkausaika).isEqualTo(aika.aikaleima())
         assertThat(lomake.luontiaika).isEqualTo(aiempiAika)
     }

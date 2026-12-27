@@ -53,6 +53,7 @@ class ErikoistuvaLaakariSuoritusarvioinninKommenttiResource(
 
     @PutMapping("/suoritusarvioinnit/{id}/kommentti")
     fun updateSuoritusarvioinninKommentti(
+        @PathVariable id: Long,
         @Valid @RequestBody suoritusarvioinninKommenttiDTO: SuoritusarvioinninKommenttiDTO,
         principal: Principal?
     ): ResponseEntity<SuoritusarvioinninKommenttiDTO> {
@@ -62,7 +63,7 @@ class ErikoistuvaLaakariSuoritusarvioinninKommenttiResource(
         val user = userService.getAuthenticatedUser(principal)
         suoritusarvioinninKommenttiDTO.muokkausaika = Instant.now(clock)
         val result =
-            suoritusarvioinninKommenttiService.save(suoritusarvioinninKommenttiDTO, user.id.required())
+            suoritusarvioinninKommenttiService.update(id, suoritusarvioinninKommenttiDTO, user.id.required())
         return ResponseEntity.ok(result)
     }
 }
