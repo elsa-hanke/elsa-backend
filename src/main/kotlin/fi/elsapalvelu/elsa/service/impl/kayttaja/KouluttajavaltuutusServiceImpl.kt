@@ -14,6 +14,7 @@ import fi.elsapalvelu.elsa.service.kayttaja.MailService
 import fi.elsapalvelu.elsa.service.dto.kayttaja.KayttajaDTO
 import fi.elsapalvelu.elsa.service.dto.kayttaja.KouluttajavaltuutusDTO
 import fi.elsapalvelu.elsa.service.mapper.kayttaja.KouluttajavaltuutusMapper
+import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
@@ -52,41 +53,47 @@ class KouluttajavaltuutusServiceImpl(
                 kouluttajavaltuutus.valtuutuksenLuontiaika = Instant.now(clock)
             })
         } else {
-            kouluttajavaltuutusRepository.findById(kouluttajavaltuutus.id.required()).ifPresent {
-                kouluttajavaltuutus = it
-                kouluttajavaltuutus.paattymispaiva = kouluttajavaltuutusDTO.paattymispaiva
+            // Omistajuus tarkistetaan ennen entiteetin muokkaamista, jotta JPA:n dirty checking ei kirjoita
+            // luvattomia muutoksia kantaan. Vieraan ja olemattoman valtuutuksen osalta vastaus on sama (403).
+            val opintooikeusId = opintooikeus?.id
+                ?: throw AccessDeniedException("Kouluttajavaltuutus ei kuulu käyttäjän opintooikeuteen")
+            val existing = kouluttajavaltuutusRepository.findById(kouluttajavaltuutus.id.required())
+                .orElse(null)
+            if (existing == null || existing.valtuuttajaOpintooikeus?.id != opintooikeusId) {
+                throw AccessDeniedException("Kouluttajavaltuutus ei kuulu käyttäjän opintooikeuteen")
             }
+            kouluttajavaltuutus = existing
+            kouluttajavaltuutus.paattymispaiva = kouluttajavaltuutusDTO.paattymispaiva
         }
-        if (kouluttajavaltuutus.valtuuttajaOpintooikeus?.id == opintooikeus?.id) {
-            kouluttajavaltuutus.valtuutuksenMuokkausaika = Instant.now(clock)
-            kouluttajavaltuutus = kouluttajavaltuutusRepository.save(kouluttajavaltuutus)
 
-            if (sendMail) {
-                mailService.sendEmailFromTemplate(
-                    kouluttajavaltuutus.valtuutettu?.user.required(),
-                    templateName = "katseluoikeudet.html",
-                    titleKey = "email.katseluoikeudet.title",
-                    properties = mapOf(
-                        Pair(
-                            MailProperty.NAME,
-                            erikoistuvaLaakari?.kayttaja.required().getNimi()
-                        ),
-                        Pair(
-                            MailProperty.ERIKOISALA,
-                            opintooikeus?.erikoisala?.nimi.required()
-                        ),
-                        Pair(
-                            MailProperty.YLIOPISTO,
-                            requireNotNull(opintooikeus).yliopisto?.nimi?.toString().required()
-                        ),
-                        Pair(
-                            MailProperty.DATE, kouluttajavaltuutus.paattymispaiva.required().format(
-                                DateTimeFormatter.ofPattern("dd.MM.yyyy")
-                            )
+        kouluttajavaltuutus.valtuutuksenMuokkausaika = Instant.now(clock)
+        kouluttajavaltuutus = kouluttajavaltuutusRepository.save(kouluttajavaltuutus)
+
+        if (sendMail) {
+            mailService.sendEmailFromTemplate(
+                kouluttajavaltuutus.valtuutettu?.user.required(),
+                templateName = "katseluoikeudet.html",
+                titleKey = "email.katseluoikeudet.title",
+                properties = mapOf(
+                    Pair(
+                        MailProperty.NAME,
+                        erikoistuvaLaakari?.kayttaja.required().getNimi()
+                    ),
+                    Pair(
+                        MailProperty.ERIKOISALA,
+                        opintooikeus?.erikoisala?.nimi.required()
+                    ),
+                    Pair(
+                        MailProperty.YLIOPISTO,
+                        requireNotNull(opintooikeus).yliopisto?.nimi?.toString().required()
+                    ),
+                    Pair(
+                        MailProperty.DATE, kouluttajavaltuutus.paattymispaiva.required().format(
+                            DateTimeFormatter.ofPattern("dd.MM.yyyy")
                         )
                     )
                 )
-            }
+            )
         }
 
         return kouluttajavaltuutusMapper.toDto(kouluttajavaltuutus)

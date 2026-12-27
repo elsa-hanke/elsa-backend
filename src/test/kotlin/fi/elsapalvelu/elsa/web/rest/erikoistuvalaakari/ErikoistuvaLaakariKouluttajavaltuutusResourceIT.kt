@@ -198,6 +198,65 @@ class ErikoistuvaLaakariKouluttajavaltuutusResourceIT {
         assertThat(testValtuutus.valtuutettu?.id).isEqualTo(kouluttaja.id)
     }
 
+    @Test
+    @Transactional
+    fun updateKouluttajavaltuutusOfAnotherUserIsForbiddenAndDoesNotModifyData() {
+        initTest()
+
+        val otherUser = KayttajaResourceWithMockUserIT.createEntity()
+        em.persist(otherUser)
+        em.flush()
+        val otherErikoistuva = ErikoistuvaLaakariHelper.createEntity(em, otherUser)
+        em.persist(otherErikoistuva)
+        val otherValtuutus = createKouluttajavaltuutus(otherErikoistuva.getOpintooikeusKaytossa()!!, kouluttaja)
+        val originalEndDate = LocalDate.now().plusDays(10)
+        val originalModified = Instant.parse("2025-12-01T08:00:00Z")
+        otherValtuutus.paattymispaiva = originalEndDate
+        otherValtuutus.valtuutuksenMuokkausaika = originalModified
+        kouluttajavaltuutusRepository.saveAndFlush(otherValtuutus)
+        val otherValtuutusId = otherValtuutus.id!!
+
+        val kouluttajavaltuutusDTO =
+            KouluttajavaltuutusDTO(paattymispaiva = LocalDate.now().plusMonths(6))
+
+        restKouluttajavaltuutusMockMvc.perform(
+            put("/api/erikoistuva-laakari/kouluttajavaltuutus/$otherValtuutusId")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(convertObjectToJsonBytes(kouluttajavaltuutusDTO))
+                .with(csrf())
+        )
+            .andExpect(status().isForbidden)
+            .andExpect(jsonPath("$.valtuutettu").doesNotExist())
+            .andExpect(jsonPath("$.alkamispaiva").doesNotExist())
+            .andExpect(jsonPath("$.paattymispaiva").doesNotExist())
+
+        // Flush and clear so any Hibernate dirty checking change would be visible when reloaded.
+        em.flush()
+        em.clear()
+
+        val reloaded = kouluttajavaltuutusRepository.findById(otherValtuutusId).orElseThrow()
+        assertThat(reloaded.paattymispaiva).isEqualTo(originalEndDate)
+        assertThat(reloaded.valtuutuksenMuokkausaika).isEqualTo(originalModified)
+        assertThat(reloaded.valtuutettu?.id).isEqualTo(kouluttaja.id)
+    }
+
+    @Test
+    @Transactional
+    fun updateNonExistentKouluttajavaltuutusIsForbidden() {
+        initTest()
+
+        val kouluttajavaltuutusDTO =
+            KouluttajavaltuutusDTO(paattymispaiva = LocalDate.now().plusMonths(2))
+
+        restKouluttajavaltuutusMockMvc.perform(
+            put("/api/erikoistuva-laakari/kouluttajavaltuutus/999999999")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(convertObjectToJsonBytes(kouluttajavaltuutusDTO))
+                .with(csrf())
+        )
+            .andExpect(status().isForbidden)
+    }
+
     fun initTest(userId: String? = null) {
         user = KayttajaResourceWithMockUserIT.createEntity()
         em.persist(user)
