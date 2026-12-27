@@ -115,6 +115,51 @@ class SuoritusarvioinninKommenttiResourceIT : ResourceIntegrationTestBase() {
 
     @Test
     @Transactional
+    fun `omistaja ei voi siirtaa omaa kommenttiaan toisen suoritusarvioinnin alle`() {
+        val alkuperainenAika = Instant.parse("2025-05-01T08:00:00Z")
+        val skene = luoSkene("Alkuperäinen teksti", alkuperainenAika)
+        val toinenArviointi = SuoritusarviointiHelper.createEntity(
+            em,
+            user = skene.omistajaUser,
+            arvioinninAntaja = skene.suoritusarviointi.arvioinninAntaja!!
+        ).also(em::persist)
+        em.flush()
+        kirjaudu(skene.omistajaUser)
+
+        val bodyMismatch = SuoritusarvioinninKommenttiDTO(
+            id = skene.kommentti.id,
+            teksti = "Siirretty",
+            suoritusarviointiId = toinenArviointi.id
+        )
+        testMockMvc.perform(
+            put("/api/suoritusarvioinnit/${skene.suoritusarviointi.id}/kommentti")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(convertObjectToJsonBytes(bodyMismatch))
+                .with(csrf())
+        ).andExpect(status().isForbidden)
+
+        val pathMismatch = SuoritusarvioinninKommenttiDTO(
+            id = skene.kommentti.id,
+            teksti = "Siirretty",
+            suoritusarviointiId = skene.suoritusarviointi.id
+        )
+        testMockMvc.perform(
+            put("/api/suoritusarvioinnit/${toinenArviointi.id}/kommentti")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(convertObjectToJsonBytes(pathMismatch))
+                .with(csrf())
+        ).andExpect(status().isForbidden)
+
+        em.flush()
+        em.clear()
+        val persisted = kommenttiRepository.findById(skene.kommentti.id!!).get()
+        assertThat(persisted.teksti).isEqualTo("Alkuperäinen teksti")
+        assertThat(persisted.suoritusarviointi?.id).isEqualTo(skene.suoritusarviointi.id)
+        assertThat(persisted.kommentoija?.id).isEqualTo(skene.omistajaKayttaja.id)
+    }
+
+    @Test
+    @Transactional
     fun `omistaja voi muokata omaa kommenttiaan ilman etta luontiaika tai omistajuus muuttuu`() {
         val alkuperainenAika = Instant.parse("2025-05-01T08:00:00Z")
         val skene = luoSkene("Alkuperäinen teksti", alkuperainenAika)
