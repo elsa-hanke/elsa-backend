@@ -2,6 +2,8 @@
 
 ## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.4...HEAD)
 
+- Kouluttajavaltuutus: require kouluttaja or vastuuhenkilö role [`#875`](https://github.com/elsa-hanke/elsa-backend/pull/875)(28 December 2026)
+- ELSAINSI-62 Suoritusarviointikommentin omistajuutta ei tarkisteta päivityksessä, mahdollistaen muiden käyttäjien kommenttien ylikirjoituksen [`#874`](https://github.com/elsa-hanke/elsa-backend/pull/874)(27 December 2026)
 - Bump postcss-selector-parser from 6.1.5 to 6.1.6 in /frontend [`#872`](https://github.com/elsa-hanke/elsa-backend/pull/872)(26 December 2026)
 - Bump axios from 1.20.0 to 1.22.0 in /frontend [`#871`](https://github.com/elsa-hanke/elsa-backend/pull/871)(26 December 2026)
 - ELSAINSI-69 Tekstikenttien muotoilu (rich text editor) [`#862`](https://github.com/elsa-hanke/elsa-backend/pull/862)(26 December 2026)
