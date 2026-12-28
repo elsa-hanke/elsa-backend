@@ -1,5 +1,8 @@
 package fi.elsapalvelu.elsa.service.impl.kayttaja
 
+import fi.elsapalvelu.elsa.domain.kayttaja.ErikoistuvaLaakari
+import fi.elsapalvelu.elsa.domain.kayttaja.Kouluttajavaltuutus
+import fi.elsapalvelu.elsa.domain.kayttaja.Opintooikeus
 import fi.elsapalvelu.elsa.required
 
 import java.time.Clock
@@ -84,33 +87,41 @@ class KouluttajavaltuutusServiceImpl(
         kouluttajavaltuutus = kouluttajavaltuutusRepository.save(kouluttajavaltuutus)
 
         if (sendMail) {
-            mailService.sendEmailFromTemplate(
-                kouluttajavaltuutus.valtuutettu?.user.required(),
-                templateName = "katseluoikeudet.html",
-                titleKey = "email.katseluoikeudet.title",
-                properties = mapOf(
-                    Pair(
-                        MailProperty.NAME,
-                        erikoistuvaLaakari?.kayttaja.required().getNimi()
-                    ),
-                    Pair(
-                        MailProperty.ERIKOISALA,
-                        opintooikeus?.erikoisala?.nimi.required()
-                    ),
-                    Pair(
-                        MailProperty.YLIOPISTO,
-                        requireNotNull(opintooikeus).yliopisto?.nimi?.toString().required()
-                    ),
-                    Pair(
-                        MailProperty.DATE, kouluttajavaltuutus.paattymispaiva.required().format(
-                            DateTimeFormatter.ofPattern("dd.MM.yyyy")
-                        )
-                    )
-                )
-            )
+            sendEmail(kouluttajavaltuutus, erikoistuvaLaakari, opintooikeus)
         }
 
         return kouluttajavaltuutusMapper.toDto(kouluttajavaltuutus)
+    }
+
+    private fun sendEmail(
+        kouluttajavaltuutus: Kouluttajavaltuutus,
+        erikoistuvaLaakari: ErikoistuvaLaakari?,
+        opintooikeus: Opintooikeus?
+    ) {
+        mailService.sendEmailFromTemplate(
+            kouluttajavaltuutus.valtuutettu?.user.required(),
+            templateName = "katseluoikeudet.html",
+            titleKey = "email.katseluoikeudet.title",
+            properties = mapOf(
+                Pair(
+                    MailProperty.NAME,
+                    erikoistuvaLaakari?.kayttaja.required().getNimi()
+                ),
+                Pair(
+                    MailProperty.ERIKOISALA,
+                    opintooikeus?.erikoisala?.nimi.required()
+                ),
+                Pair(
+                    MailProperty.YLIOPISTO,
+                    requireNotNull(opintooikeus).yliopisto?.nimi?.toString().required()
+                ),
+                Pair(
+                    MailProperty.DATE, kouluttajavaltuutus.paattymispaiva.required().format(
+                        DateTimeFormatter.ofPattern("dd.MM.yyyy")
+                    )
+                )
+            )
+        )
     }
 
     @Transactional(readOnly = true)
