@@ -1,5 +1,8 @@
 package fi.elsapalvelu.elsa.service.impl.kayttaja
 
+import fi.elsapalvelu.elsa.domain.kayttaja.ErikoistuvaLaakari
+import fi.elsapalvelu.elsa.domain.kayttaja.Kouluttajavaltuutus
+import fi.elsapalvelu.elsa.domain.kayttaja.Opintooikeus
 import fi.elsapalvelu.elsa.required
 
 import java.time.Clock
@@ -8,18 +11,22 @@ import fi.elsapalvelu.elsa.repository.kayttaja.ErikoistuvaLaakariRepository
 import fi.elsapalvelu.elsa.repository.kayttaja.KayttajaRepository
 import fi.elsapalvelu.elsa.repository.kayttaja.KouluttajavaltuutusRepository
 import fi.elsapalvelu.elsa.security.KOULUTTAJA
+import fi.elsapalvelu.elsa.security.VASTUUHENKILO
 import fi.elsapalvelu.elsa.service.kayttaja.KouluttajavaltuutusService
 import fi.elsapalvelu.elsa.service.kayttaja.MailProperty
 import fi.elsapalvelu.elsa.service.kayttaja.MailService
 import fi.elsapalvelu.elsa.service.dto.kayttaja.KayttajaDTO
 import fi.elsapalvelu.elsa.service.dto.kayttaja.KouluttajavaltuutusDTO
 import fi.elsapalvelu.elsa.service.mapper.kayttaja.KouluttajavaltuutusMapper
+import fi.elsapalvelu.elsa.web.rest.errors.BadRequestAlertException
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.*
+
+private const val ENTITY_NAME = "kouluttajavaltuutus"
 
 @Service
 @Transactional
@@ -42,9 +49,19 @@ class KouluttajavaltuutusServiceImpl(
         val opintooikeus = erikoistuvaLaakari?.getOpintooikeusKaytossa()
 
         if (kouluttajavaltuutus.id == null) {
+            // Vastuuhenkilö voi toimia yksittäisen erikoistujan kouluttajana ilman kouluttajan roolia.
+            val valtuutettuUser = kouluttajavaltuutusDTO.valtuutettu?.id
+                ?.let { kayttajaRepository.findById(it).orElse(null) }
+                ?.user
+                ?.takeIf { user -> user.authorities.any { it.name == KOULUTTAJA || it.name == VASTUUHENKILO } }
+                ?: throw BadRequestAlertException(
+                    "Valtuutettu ei ole kouluttaja",
+                    ENTITY_NAME,
+                    "dataillegal.valtuutettu-ei-ole-kouluttaja"
+                )
             kouluttajavaltuutusRepository.findByValtuuttajaOpintooikeusIdAndValtuutettuUserId(
                 opintooikeus?.id.required(),
-                kayttajaRepository.findById(kouluttajavaltuutusDTO.valtuutettu?.id.required()).get().user?.id.required()
+                valtuutettuUser.id.required()
             ).ifPresentOrElse({
                 kouluttajavaltuutus = it
                 kouluttajavaltuutus.paattymispaiva = kouluttajavaltuutusDTO.paattymispaiva
@@ -70,33 +87,41 @@ class KouluttajavaltuutusServiceImpl(
         kouluttajavaltuutus = kouluttajavaltuutusRepository.save(kouluttajavaltuutus)
 
         if (sendMail) {
-            mailService.sendEmailFromTemplate(
-                kouluttajavaltuutus.valtuutettu?.user.required(),
-                templateName = "katseluoikeudet.html",
-                titleKey = "email.katseluoikeudet.title",
-                properties = mapOf(
-                    Pair(
-                        MailProperty.NAME,
-                        erikoistuvaLaakari?.kayttaja.required().getNimi()
-                    ),
-                    Pair(
-                        MailProperty.ERIKOISALA,
-                        opintooikeus?.erikoisala?.nimi.required()
-                    ),
-                    Pair(
-                        MailProperty.YLIOPISTO,
-                        requireNotNull(opintooikeus).yliopisto?.nimi?.toString().required()
-                    ),
-                    Pair(
-                        MailProperty.DATE, kouluttajavaltuutus.paattymispaiva.required().format(
-                            DateTimeFormatter.ofPattern("dd.MM.yyyy")
-                        )
-                    )
-                )
-            )
+            sendEmail(kouluttajavaltuutus, erikoistuvaLaakari, opintooikeus)
         }
 
         return kouluttajavaltuutusMapper.toDto(kouluttajavaltuutus)
+    }
+
+    private fun sendEmail(
+        kouluttajavaltuutus: Kouluttajavaltuutus,
+        erikoistuvaLaakari: ErikoistuvaLaakari?,
+        opintooikeus: Opintooikeus?
+    ) {
+        mailService.sendEmailFromTemplate(
+            kouluttajavaltuutus.valtuutettu?.user.required(),
+            templateName = "katseluoikeudet.html",
+            titleKey = "email.katseluoikeudet.title",
+            properties = mapOf(
+                Pair(
+                    MailProperty.NAME,
+                    erikoistuvaLaakari?.kayttaja.required().getNimi()
+                ),
+                Pair(
+                    MailProperty.ERIKOISALA,
+                    opintooikeus?.erikoisala?.nimi.required()
+                ),
+                Pair(
+                    MailProperty.YLIOPISTO,
+                    requireNotNull(opintooikeus).yliopisto?.nimi?.toString().required()
+                ),
+                Pair(
+                    MailProperty.DATE, kouluttajavaltuutus.paattymispaiva.required().format(
+                        DateTimeFormatter.ofPattern("dd.MM.yyyy")
+                    )
+                )
+            )
+        )
     }
 
     @Transactional(readOnly = true)
