@@ -64,8 +64,8 @@ ext {
     set('kotlin.version', kotlinVersion)
     set('hibernate.version', hibernateVersion)
     // Security fixes newer than the Boot BOM; Jackson 2 remains for application/AWS compatibility.
-    set('jackson-2-bom.version', '2.21.9')
-    set('jackson-bom.version', '3.1.9')
+    set('jackson-2-bom.version', '2.21.10')
+    set('jackson-bom.version', '3.1.10')
     set('postgresql.version', '42.7.15')
     set('tomcat.version', '11.0.30')
 }
