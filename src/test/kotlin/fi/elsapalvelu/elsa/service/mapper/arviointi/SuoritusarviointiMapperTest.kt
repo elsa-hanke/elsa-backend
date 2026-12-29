@@ -1,6 +1,7 @@
 package fi.elsapalvelu.elsa.service.mapper.arviointi
 
 import fi.elsapalvelu.elsa.domain.arviointi.Suoritusarviointi
+import fi.elsapalvelu.elsa.domain.arviointi.SuoritusarvioinninKommentti
 import fi.elsapalvelu.elsa.service.dto.arviointi.SuoritusarviointiDTO
 import fi.elsapalvelu.elsa.service.mapper.kayttaja.KayttajaMapper
 import fi.elsapalvelu.elsa.service.mapper.tyoskentely.TyoskentelyjaksoMapper
@@ -52,6 +53,18 @@ class SuoritusarviointiMapperTest {
         assertThat(entity.lisatiedot).isEqualTo("Updated details")
         assertThat(entity.lukittu).isTrue
         assertThat(entity.keskenerainen).isTrue
+    }
+
+    @Test
+    fun partialUpdateShouldPreserveExistingCommentsWhenDtoCommentsAreNull() {
+        val comment = SuoritusarvioinninKommentti(id = 1L, teksti = "Existing comment")
+        val entity = Suoritusarviointi(kommentit = mutableSetOf(comment))
+        val dto = SuoritusarviointiDTO(lisatiedot = "Updated details", kommentit = null)
+
+        mapper.partialUpdate(entity, dto)
+
+        assertThat(entity.kommentit).singleElement().isSameAs(comment)
+        assertThat(entity.lisatiedot).isEqualTo("Updated details")
     }
 
     @Test
