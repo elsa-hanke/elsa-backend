@@ -35,6 +35,7 @@ management:
             "caches",
             "liquibase",
             "jobtrigger",
+            "cleanup",
           ]
   endpoint:
     health:
