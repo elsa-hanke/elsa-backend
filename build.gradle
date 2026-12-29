@@ -78,11 +78,13 @@ dependencyManagement {
     }
     dependencies {
         // Keep the crypto modules used by SAML and iText on the same release.
-        dependency "org.bouncycastle:bcprov-jdk18on:1.87"
-        dependency "org.bouncycastle:bcpkix-jdk18on:1.87"
-        dependency "org.bouncycastle:bcutil-jdk18on:1.87"
+        dependencySet(group: "org.bouncycastle", version: "1.87") {
+            entry "bcprov-jdk18on"
+            entry "bcpkix-jdk18on"
+            entry "bcutil-jdk18on"
+        }
         // OpenSAML and Shibboleth bring an older Guava release.
-        dependency "com.google.guava:guava:33.7.2-jre"
+        dependency "com.google.guava:guava:33.8.0-jre"
     }
 }
 
