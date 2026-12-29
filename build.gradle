@@ -75,14 +75,10 @@ dependencyManagement {
         mavenBom "io.awspring.cloud:spring-cloud-aws-dependencies:${springCloudAwsVersion}"
         // Keep the OkHttp client, TLS helper and test server on the same release.
         mavenBom "com.squareup.okhttp3:okhttp-bom:${okhttpVersion}"
+        // Keep the crypto modules used by SAML and iText on the same release.
+        mavenBom "org.bouncycastle:bc-jdk18on-bom:1.87"
     }
     dependencies {
-        // Keep the crypto modules used by SAML and iText on the same release.
-        dependencySet(group: "org.bouncycastle", version: "1.87") {
-            entry "bcprov-jdk18on"
-            entry "bcpkix-jdk18on"
-            entry "bcutil-jdk18on"
-        }
         // OpenSAML and Shibboleth bring an older Guava release.
         dependency "com.google.guava:guava:33.8.0-jre"
     }
