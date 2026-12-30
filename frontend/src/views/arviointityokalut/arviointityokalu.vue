@@ -102,7 +102,7 @@
                 {{ $t('palauta-luonnostilaan') }}
               </elsa-button>
               <elsa-button
-                v-if="form.kaytossa"
+                v-if="form.kaytossa && form.id && form.id > 0"
                 variant="primary"
                 class="mb-3 ml-3"
                 :to="{
