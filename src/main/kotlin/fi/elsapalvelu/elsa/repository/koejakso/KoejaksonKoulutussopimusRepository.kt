@@ -3,12 +3,15 @@ package fi.elsapalvelu.elsa.repository.koejakso
 import fi.elsapalvelu.elsa.domain.koejakso.KoejaksonKoulutussopimus
 import fi.elsapalvelu.elsa.domain.perustiedot.YliopistoEnum
 import jakarta.persistence.LockModeType
-import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.*
 
 @Repository
@@ -84,4 +87,10 @@ interface KoejaksonKoulutussopimusRepository : JpaRepository<KoejaksonKoulutusso
     fun changeAvoinKouluttaja(currentKayttaja: Long, newKayttaja: Long)
 
     fun existsByKouluttajatIdAndVastuuhenkiloHyvaksynytFalse(id: Long): Boolean
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    @Modifying
+    @Query("update koejakson_koulutussopimus set muokkauspaiva = :muokkausPvm, vastuuhenkilo_hyvaksynyt = null, vastuuhenkilon_kuittausaika=null, vastuuhenkilon_korjausehdotus=null where opintooikeus_id = :opintooikeusId returning id",
+        nativeQuery = true)
+    fun clean(muokkausPvm: LocalDate, opintooikeusId: Long) : List<Long>
 }

@@ -17,7 +17,8 @@ class OpintooikeusCleanupService(
     private val tyoskentelyjaksoCleanupService: TyoskentelyjaksoCleanupService,
     private val koejaksonAloituskeskusteluCleanupService: KoejaksonAloituskeskusteluCleanupService,
     private val koejaksonValiArviointiCleanupService: KoejaksonValiArviointiCleanupService,
-    private val koejaksonVastuuhenkilonArvioCleanupService: KoejaksonVastuuhenkilonArvioCleanupService
+    private val koejaksonVastuuhenkilonArvioCleanupService: KoejaksonVastuuhenkilonArvioCleanupService,
+    private val koulutussopimuksenCleanupService: KoulutussopimuksenCleanupService
 
 ) {
 
@@ -48,6 +49,8 @@ class OpintooikeusCleanupService(
         log.debug("Koejakson aloituskeskustelu cleared for opintooikeus in ${System.currentTimeMillis() - start} ms")
         koejaksonValiArviointiCleanupService.cleanKoejaksonValiArviointi(opintooikeus.id ?: return)
         log.debug("Koejakson vali arviointi cleared for opintooikeus in ${System.currentTimeMillis() - start} ms")
+        koulutussopimuksenCleanupService.cleanup(opintooikeus.id ?: return)
+        log.debug("Koulutussopimuksen cleared for opintooikeus in ${System.currentTimeMillis() - start} ms")
         koejaksonVastuuhenkilonArvioCleanupService.cleanupKoejaksonVastuuhenkilonArvio(opintooikeus.id ?: return)
         log.debug("Koejakson vastuuhenkilon arvio cleared for opintooikeus in ${System.currentTimeMillis() - start} ms")
         opintooikeus.isCleared = true
