@@ -2,6 +2,7 @@
 
 ## [Unreleased](https://github.com/elsa-hanke/elsa-backend/compare/v2.6.4...HEAD)
 
+- arvioitavaTapahtuma maxlength 255 validation [`#878`](https://github.com/elsa-hanke/elsa-backend/pull/878)(31 December 2026)
 - Bump node-forge from 1.4.4 to 1.5.0 in /frontend [`#876`](https://github.com/elsa-hanke/elsa-backend/pull/876)(29 December 2026)
 - Bump libs 122026 [`#877`](https://github.com/elsa-hanke/elsa-backend/pull/877)(29 December 2026)
 - Kouluttajavaltuutus: require kouluttaja or vastuuhenkilö role [`#875`](https://github.com/elsa-hanke/elsa-backend/pull/875)(28 December 2026)
