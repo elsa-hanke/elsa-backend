@@ -38,7 +38,6 @@ class AsiakirjaCleanupServiceImpl(private val asiakirjaRepository: AsiakirjaRepo
         }
         log.debug("Cleaning asiakirja content for asiakirja with id: ${asiakirja.id}")
         asiakirjaDataRepository.updateDataById(byteArrayOf(), asiakirja.asiakirjaData?.id ?: return)
-        asiakirja.nimi = ""
         asiakirjaRepository.save(asiakirja)
 
     }

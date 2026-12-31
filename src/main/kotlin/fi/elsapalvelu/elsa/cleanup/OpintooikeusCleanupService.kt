@@ -42,8 +42,8 @@ class OpintooikeusCleanupService(
         teoriakoulutusCleanupService.cleanTeoriakoulutusByOpintoOikeus(opintooikeus.id ?: return)
         log.debug("Teoriakoulutukset cleared for opintooikeus in ${System.currentTimeMillis() - start} ms")
 
-        // opintooikeus.tyoskentelyjaksot?.let { tyoskentelyjaksoCleanupService.cleanTyoskentelyjaksot(it) }
-        tyoskentelyjaksoCleanupService.cleanTyoskentelyjaksotByOpintoOikeusId(opintooikeus.id ?: return)
+        opintooikeus.tyoskentelyjaksot?.let { tyoskentelyjaksoCleanupService.cleanTyoskentelyjaksot(it) }
+        //tyoskentelyjaksoCleanupService.cleanTyoskentelyjaksotByOpintoOikeusId(opintooikeus.id ?: return)
         log.debug("Tyoskentelyjaksot cleared for opintooikeus in ${System.currentTimeMillis() - start} ms")
         koejaksonAloituskeskusteluCleanupService.cleanKoejaksonAloituskeskustelu(opintooikeus.id ?: return)
         log.debug("Koejakson aloituskeskustelu cleared for opintooikeus in ${System.currentTimeMillis() - start} ms")
