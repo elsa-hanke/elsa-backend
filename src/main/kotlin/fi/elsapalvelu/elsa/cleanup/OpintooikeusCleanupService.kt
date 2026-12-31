@@ -14,14 +14,21 @@ class OpintooikeusCleanupService(
     private val koulutusSuunnitelmaCleanupService: KoulutusSuunnitelmaCleanupService,
     private val opintosuorituksetCleanupService: OpintosuorituksetCleanupService,
     private val teoriakoulutusCleanupService: TeoriakoulutusCleanupService,
-    private val tyoskentelyjaksoCleanupService: TyoskentelyjaksoCleanupService
+    private val tyoskentelyjaksoCleanupService: TyoskentelyjaksoCleanupService,
+    private val koejaksonAloituskeskusteluCleanupService: KoejaksonAloituskeskusteluCleanupService,
+    private val koejaksonValiArviointiCleanupService: KoejaksonValiArviointiCleanupService,
+    private val koejaksonVastuuhenkilonArvioCleanupService: KoejaksonVastuuhenkilonArvioCleanupService
+
 ) {
 
     private val log = LoggerFactory.getLogger(OpintooikeusCleanupService::class.java)
     @Transactional(propagation = Propagation.MANDATORY, readOnly = false)
     fun clearOpintooikeus(opintooikeus: Opintooikeus) {
-        val start = System.currentTimeMillis()
 
+
+
+
+        val start = System.currentTimeMillis()
         opintooikeus.koulutussuunnitelma?.let { koulutusSuunnitelmaCleanupService.clearKoulutusSuunnitelma(it) }
         log.debug("Koulutussuunnitelma cleared for opintooikeus in ${System.currentTimeMillis() - start} ms")
         // opintooikeus.opintoopas?
@@ -37,6 +44,12 @@ class OpintooikeusCleanupService(
         // opintooikeus.tyoskentelyjaksot?.let { tyoskentelyjaksoCleanupService.cleanTyoskentelyjaksot(it) }
         tyoskentelyjaksoCleanupService.cleanTyoskentelyjaksotByOpintoOikeusId(opintooikeus.id ?: return)
         log.debug("Tyoskentelyjaksot cleared for opintooikeus in ${System.currentTimeMillis() - start} ms")
+        koejaksonAloituskeskusteluCleanupService.cleanKoejaksonAloituskeskustelu(opintooikeus.id ?: return)
+        log.debug("Koejakson aloituskeskustelu cleared for opintooikeus in ${System.currentTimeMillis() - start} ms")
+        koejaksonValiArviointiCleanupService.cleanKoejaksonValiArviointi(opintooikeus.id ?: return)
+        log.debug("Koejakson vali arviointi cleared for opintooikeus in ${System.currentTimeMillis() - start} ms")
+        koejaksonVastuuhenkilonArvioCleanupService.cleanupKoejaksonVastuuhenkilonArvio(opintooikeus.id ?: return)
+        log.debug("Koejakson vastuuhenkilon arvio cleared for opintooikeus in ${System.currentTimeMillis() - start} ms")
         opintooikeus.isCleared = true
         opintooikeusRepository.save(opintooikeus)
         val end = System.currentTimeMillis()

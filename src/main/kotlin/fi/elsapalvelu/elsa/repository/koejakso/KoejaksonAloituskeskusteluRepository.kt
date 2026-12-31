@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import java.util.*
 
@@ -73,4 +74,9 @@ interface KoejaksonAloituskeskusteluRepository : JpaRepository<KoejaksonAloitusk
         """
     )
     fun existsAvoinForKouluttaja(kouluttajaId: Long): Boolean
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    @Modifying
+    @Query("update KoejaksonAloituskeskustelu a set a.koejaksonOsaamistavoitteet = null, a.korjausehdotus = null where a.opintooikeus.id = :opintoOikeusId")
+    fun cleanKeskustelu(opintoOikeusId: Long)
 }

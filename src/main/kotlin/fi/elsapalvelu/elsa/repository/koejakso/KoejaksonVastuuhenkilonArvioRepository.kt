@@ -3,11 +3,10 @@ package fi.elsapalvelu.elsa.repository.koejakso
 import fi.elsapalvelu.elsa.domain.koejakso.KoejaksonVastuuhenkilonArvio
 import fi.elsapalvelu.elsa.domain.perustiedot.YliopistoEnum
 import jakarta.persistence.LockModeType
-import org.springframework.data.jpa.repository.Lock
-import org.springframework.data.jpa.repository.JpaRepository
-import org.springframework.data.jpa.repository.JpaSpecificationExecutor
-import org.springframework.data.jpa.repository.Query
+import org.springframework.data.jpa.repository.*
 import org.springframework.stereotype.Repository
+import org.springframework.transaction.annotation.Propagation
+import org.springframework.transaction.annotation.Transactional
 import java.util.*
 
 @Repository
@@ -72,4 +71,11 @@ interface KoejaksonVastuuhenkilonArvioRepository :
         id: Long,
         yliopistoId: Long
     ): Optional<KoejaksonVastuuhenkilonArvio>
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    @Modifying
+    @Query("update koejakson_vastuuhenkilon_arvio set perustelu_hylkaamiselle= null, lisatiedot_virkailijalta=null, sarakesign_request_id = null where opintooikeus_id = :opintooikeusId",
+        nativeQuery = true)
+    fun cleanup(opintooikeusId: Long)
+
 }
