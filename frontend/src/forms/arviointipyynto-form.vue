@@ -71,11 +71,13 @@
           <b-form-input
             :id="uid"
             v-model="form.arvioitavaTapahtuma"
+            :state="validateState('arvioitavaTapahtuma')"
             :aria-describedby="`${uid}-feedback`"
+            @blur="touchArvioitavaTapahtuma"
             @input="$emit('skipRouteExitConfirm', false)"
           ></b-form-input>
           <b-form-invalid-feedback :id="`${uid}-feedback`">
-            {{ $t('pakollinen-tieto') }}
+            {{ $t('tieto-on-liian-pitka-enintaan-255-merkkia') }}
           </b-form-invalid-feedback>
         </template>
       </elsa-form-group>
@@ -177,7 +179,7 @@
   import { BModal } from 'bootstrap-vue'
   import Component from 'vue-class-component'
   import { Prop, Mixins } from 'vue-property-decorator'
-  import { required } from 'vuelidate/lib/validators'
+  import { maxLength, required } from 'vuelidate/lib/validators'
 
   import ElsaButton from '@/components/button/button.vue'
   import ElsaFormDatepicker from '@/components/datepicker/datepicker.vue'
@@ -221,6 +223,9 @@
         },
         arvioinninAntaja: {
           required
+        },
+        arvioitavaTapahtuma: {
+          maxLength: maxLength(255)
         }
       },
       arvioitavatKokonaisuudet: {
@@ -300,6 +305,10 @@
     validateState(name: string) {
       const { $dirty, $error } = this.$v.form[name] as any
       return $dirty ? ($error ? false : null) : null
+    }
+
+    touchArvioitavaTapahtuma() {
+      this.$v.form.arvioitavaTapahtuma?.$touch()
     }
 
     validateArvioitavatKokonaisuudet() {

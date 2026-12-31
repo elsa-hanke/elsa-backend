@@ -56,7 +56,8 @@ describe('Arviointityökalut – tekninen pääkäyttäjä', () => {
   function openForEditing(text: string) {
     // Use links: these routes pass the tool ID in Vue router params, not the URL.
     cy.contains('.arviointityokalut-table a', toolName).click()
-    cy.contains('a', 'Muokkaa arviointityökalua').click()
+    cy.contains('.arviointityokalu span', toolName).should('be.visible')
+    cy.contains('.arviointityokalu a', 'Muokkaa arviointityökalua').click()
     cy.contains('h1', 'Muokkaa arviointityökalua').should('be.visible')
     cy.contains('label', 'Arviotyökalun nimi').parent().find('input').should('have.value', toolName)
     instructionEditor().should('contain.text', text)
